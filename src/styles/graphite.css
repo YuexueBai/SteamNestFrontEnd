@@ -1,0 +1,70 @@
+/* SteamNest unslop 石墨 × 回执 —— 全局设计 token
+   只在 main.ts 引入一次；组件通过 var(--sn-*, fallback) 使用，单独预览也成立。 */
+
+:root {
+  color-scheme: dark;
+
+  /* 石墨中性阶：层次全部是明度差，界面不画 1px 边框 */
+  --sn-bg: #141415;
+  --sn-band: #171718;
+  --sn-surface: #19191b;
+  --sn-surface-top: #1c1c1e;
+  --sn-step-1: #0f0f10; /* 下沉：输入框、Tab 槽 */
+  --sn-step-2: #232325; /* 抬起：选中 Tab、次级按钮 */
+  --sn-step-3: #2a2a2d; /* 控件：复选框、头像底 */
+  --sn-step-4: #333336; /* 悬停 */
+
+  /* 三个文字角色 */
+  --sn-text: #ededed;
+  --sn-text-2: #a1a1a6;
+  --sn-text-3: #85858b;
+
+  /* 主按钮：纸白，不是彩色 */
+  --sn-paper: #ededed;
+  --sn-paper-hover: #f7f7f7;
+  --sn-paper-ink: #101011;
+
+  /* 唯一强调色：余烬橙，只用于小面积 */
+  --sn-accent: #e2603c;
+  --sn-accent-ink: #1b1009;
+  --sn-accent-soft: rgba(226, 96, 60, 0.14);
+
+  /* 语义色（降饱和，融进石墨） */
+  --sn-danger: #e5484d;
+  --sn-danger-text: #f0a3a6;
+  --sn-danger-soft: rgba(229, 72, 77, 0.14);
+  --sn-success: #4cc38a;
+  --sn-success-soft: rgba(76, 195, 138, 0.12);
+  --sn-warn: #c9a227;
+  --sn-warn-soft: rgba(201, 162, 39, 0.14);
+
+  /* 回执纸 */
+  --sn-kraft: #f1f1ef;
+  --sn-kraft-top: #f6f6f4;
+  --sn-kraft-ink: #1a1a1c;
+  --sn-kraft-2: #6b6b70;
+  --sn-kraft-band: rgba(20, 20, 22, 0.05);
+
+  /* 形状 */
+  --sn-r-card: 14px;
+  --sn-r-ctl: 8px;
+  --sn-r-tab: 7px;
+  --sn-r-check: 4px;
+  --sn-r-tile: 10px;
+
+  /* 动效：吸附过阻尼，勾选回弹 */
+  --sn-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --sn-ease-like: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* 暗色字重整体 −40 */
+  --sn-w-body: 380;
+  --sn-w-medium: 460;
+  --sn-w-strong: 520;
+
+  --sn-font: "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
+    "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --sn-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Consolas,
+    monospace;
+
+  --sn-shadow-card: 0 22px 56px rgba(0, 0, 0, 0.42);
+}

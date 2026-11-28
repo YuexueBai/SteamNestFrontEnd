@@ -1,0 +1,31 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--sn-bg, var(--el-bg-color-page));
+  color: var(--sn-text, var(--el-text-color-primary));
+  font-family: var(
+    --sn-font,
+    "Inter",
+    "Segoe UI Variable Text",
+    "Segoe UI",
+    "PingFang SC",
+    "HarmonyOS Sans SC",
+    "Microsoft YaHei",
+    system-ui,
+    sans-serif
+  );
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}

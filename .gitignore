@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-ssr
+.awards-media
+*.local
+*.log
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json

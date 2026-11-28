@@ -1,0 +1,3285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>游戏赠送 · 无色线框 | SteamNest</title>
+<style>
+  :root {
+    --paper: #f3f3f0;
+    --sheet: #ffffff;
+    --page-bg: #fafaf8;
+    --ink: #1d1d1b;
+    --ink-2: #4a4a46;
+    --ink-3: #77776f;
+    --ink-4: #97978f;
+    --line: #d9d9d3;
+    --line-strong: #b9b9b1;
+    --line-soft: #e9e9e4;
+    --fill: #f1f1ed;
+    --fill-2: #e8e8e3;
+    --ui: "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
+      "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; }
+
+  body {
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(#ebebe7 1px, transparent 1px),
+      linear-gradient(90deg, #ebebe7 1px, transparent 1px);
+    background-size: 32px 32px;
+    color: var(--ink);
+    font-family: var(--ui);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  [hidden] { display: none !important; }
+
+  button { font-family: inherit; }
+
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  /* ---------- 评审板 ---------- */
+
+  .board-head {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 38px 32px 20px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 40px;
+    border-bottom: 1px solid #d3d3cd;
+  }
+
+  .kicker {
+    margin: 0 0 10px;
+    font: 10.5px/1.4 var(--mono);
+    letter-spacing: 0.09em;
+    color: var(--ink-3);
+  }
+
+  .board-head h1 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 560;
+    letter-spacing: -0.015em;
+  }
+
+  .board-sub {
+    margin: 9px 0 0;
+    max-width: 74ch;
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+
+  .board-meta {
+    flex: none;
+    text-align: right;
+    font: 11px/1.75 var(--mono);
+    color: var(--ink-3);
+  }
+
+  .board-meta p { margin: 0; }
+  .board-meta p + p { color: var(--ink-4); }
+
+  .board {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 24px 32px 64px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 312px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* ---------- 图纸 ---------- */
+
+  .sheet {
+    background: var(--sheet);
+    border: 1px solid #cbcbc5;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 14px;
+    background: #fafaf7;
+    border-bottom: 1px solid #deded8;
+    font: 10px/1.4 var(--mono);
+    letter-spacing: 0.07em;
+    color: var(--ink-3);
+  }
+
+  .artboard {
+    position: relative;
+    height: 1060px;
+    background: var(--page-bg);
+    overflow: hidden;
+  }
+
+  .dim {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 11px;
+    color: var(--ink-3);
+  }
+
+  .dim-line {
+    flex: 1;
+    height: 1px;
+    background: var(--line-strong);
+    position: relative;
+  }
+
+  .dim-line::before,
+  .dim-line::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    width: 1px;
+    height: 9px;
+    background: var(--line-strong);
+  }
+
+  .dim-line::before { left: 0; }
+  .dim-line::after { right: 0; }
+
+  .dim-label {
+    font: 10.5px/1 var(--mono);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  /* ---------- 应用外壳 ---------- */
+
+  .app {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .appbar {
+    flex: none;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    padding: 0 24px;
+    background: #fff;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 14px;
+    font-weight: 560;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .brand::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid var(--ink);
+    border-radius: 2px;
+    transform: rotate(45deg);
+  }
+
+  .nav {
+    display: flex;
+    align-items: stretch;
+    gap: 20px;
+    height: 56px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  .nav-item.is-active { color: var(--ink); font-weight: 520; }
+
+  .nav-item.is-active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--ink);
+  }
+
+  .appbar-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex: none;
+  }
+
+  .user-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+
+  .user-chip .avatar { width: 26px; height: 26px; border-radius: 7px; font-size: 11px; }
+
+  .page {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--page-bg);
+    scrollbar-width: thin;
+    scrollbar-color: #cfcfc8 transparent;
+  }
+
+  .page-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 26px 32px 40px;
+  }
+
+  .page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-bottom: 14px;
+  }
+
+  .page-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+  }
+
+  .page-head h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 560;
+    letter-spacing: -0.012em;
+  }
+
+  .page-sub {
+    margin: 6px 0 0;
+    font-size: 13.5px;
+    color: var(--ink-3);
+  }
+
+  /* ---------- 通用 ---------- */
+
+  .card {
+    position: relative;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+
+  .card + .card { margin-top: 16px; }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 20px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .card-label {
+    font-size: 12px;
+    color: var(--ink-3);
+    letter-spacing: 0.02em;
+  }
+
+  .badge {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    font: 11px/1.45 var(--mono);
+    color: var(--ink-2);
+  }
+
+  .badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ink);
+    flex: none;
+  }
+
+  .avatar {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: repeating-linear-gradient(135deg, #f0f0ec 0 5px, #e7e7e1 5px 10px);
+    color: var(--ink-2);
+    font-size: 14px;
+    font-weight: 520;
+  }
+
+  .avatar--user {
+    background: #2b2b28;
+    border-color: #2b2b28;
+    color: #fff;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 15px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .btn:focus-visible,
+  .icon-btn:focus-visible,
+  .chip:focus-visible,
+  .tab:focus-visible,
+  .link-btn:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .btn-primary { background: #232320; color: #fff; }
+  .btn-primary:hover { background: #373733; }
+
+  .btn-secondary {
+    background: #fff;
+    border-color: #c9c9c2;
+    color: #33332f;
+  }
+
+  .btn-secondary:hover { background: #f5f5f1; }
+
+  .btn-ghost { color: #55554f; padding: 0 10px; }
+  .btn-ghost:hover { background: #f3f3ef; }
+
+  .btn[disabled],
+  .btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .icon-btn {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: none;
+    color: var(--ink-3);
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .icon-btn:hover { background: #f2f2ee; color: var(--ink); }
+  .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .link {
+    color: #33332f;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: #b7b7af;
+  }
+
+  .link:hover { text-decoration-color: var(--ink); }
+
+  .loading-text {
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    color: var(--ink-3);
+  }
+
+  .skeleton {
+    display: grid;
+    gap: 10px;
+    max-width: 360px;
+  }
+
+  .skel {
+    height: 12px;
+    border-radius: 4px;
+    background: repeating-linear-gradient(135deg, #f0f0ec 0 6px, #e6e6e0 6px 12px);
+  }
+
+  .skel:nth-child(1) { width: 46%; }
+  .skel:nth-child(2) { width: 32%; }
+  .skel:nth-child(3) { width: 64%; }
+
+  .skel-line {
+    height: 12px;
+    border-radius: 4px;
+    background: repeating-linear-gradient(135deg, #f0f0ec 0 6px, #e6e6e0 6px 12px);
+  }
+
+  .skel-line + .skel-line { margin-top: 8px; }
+  .skel-line.w-40 { width: 40%; }
+  .skel-line.w-55 { width: 55%; }
+  .skel-line.w-70 { width: 70%; }
+
+  .data-list { border-top: 1px solid var(--line-soft); }
+
+  .data-row {
+    display: flex;
+    gap: 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 13px;
+  }
+
+  .data-row:last-child { border-bottom: 0; }
+
+  .data-label {
+    flex: none;
+    width: 78px;
+    padding-top: 1px;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .data-value { color: #262622; min-width: 0; }
+
+  .inline-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid #cfcfc8;
+    border-radius: 8px;
+    background: #f5f5f1;
+    font-size: 12.5px;
+    color: #3a3a35;
+  }
+
+  .alert-mark {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    display: grid;
+    place-items: center;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    font: 600 10px/1 var(--mono);
+    margin-top: 1px;
+  }
+
+  .inline-alert p { margin: 0; }
+
+  .error-actions { margin-top: 12px; }
+
+  /* ---------- 页面 Tabs ---------- */
+
+  .tabs {
+    display: flex;
+    gap: 22px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 16px;
+  }
+
+  .tab {
+    position: relative;
+    height: 38px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    font-size: 13.5px;
+    color: var(--ink-3);
+    cursor: pointer;
+  }
+
+  .tab[aria-selected="true"] {
+    color: var(--ink);
+    font-weight: 540;
+  }
+
+  .tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--ink);
+  }
+
+  /* ---------- 未登录 / 锁定 / 关闭 ---------- */
+
+  .state-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 44px 24px;
+    text-align: center;
+  }
+
+  .state-card h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 550;
+  }
+
+  .state-card p {
+    margin: 7px 0 16px;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  .lock-card {
+    background: #fff;
+    border: 1px dashed #c9c9c2;
+    border-radius: 12px;
+    padding: 52px 24px;
+    text-align: center;
+  }
+
+  .lock-card h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 550;
+  }
+
+  .lock-card p {
+    margin: 7px 0 16px;
+    font-size: 12.5px;
+    color: var(--ink-3);
+  }
+
+  .closed-notice {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    background: #fff;
+    border: 1px dashed #c9c9c2;
+    border-radius: 12px;
+  }
+
+  .closed-notice h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 540;
+  }
+
+  .closed-notice p {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--ink-3);
+  }
+
+  .closed-notice .btn { margin-left: auto; flex: none; }
+
+  /* ---------- 工具条 ---------- */
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .search {
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .search .field { height: 38px; }
+
+  .mode-group {
+    display: flex;
+    flex: none;
+    border: 1px solid #c9c9c2;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .mode-btn {
+    height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-left: 1px solid #e2e2dc;
+    background: #fff;
+    color: var(--ink-2);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .mode-btn:first-child { border-left: 0; }
+
+  .mode-btn[aria-pressed="true"] {
+    background: #232320;
+    color: #fff;
+  }
+
+  .status-line {
+    margin: 8px 0 12px;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  /* ---------- 资格条 ---------- */
+
+  .elig-bar {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 12px;
+    margin-bottom: 14px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+
+  .elig-bar p {
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .elig-bar .btn {
+    flex: none;
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .status-dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #232320;
+  }
+
+  .elig-bar[data-tone="warn"] .status-dot {
+    background: #fff;
+    box-shadow: inset 0 0 0 1px #6d6d66;
+  }
+
+  .elig-bar[data-tone="error"] {
+    border-style: dashed;
+  }
+
+  .elig-bar[data-tone="error"] .status-dot {
+    border-radius: 1px;
+    background: #232320;
+  }
+
+  /* ---------- 游戏网格 ---------- */
+
+  .game-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .game-card {
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    overflow: hidden;
+  }
+
+  .cover {
+    aspect-ratio: 16 / 9;
+    display: grid;
+    place-items: center;
+    background: repeating-linear-gradient(135deg, #f0f0ec 0 6px, #e7e7e1 6px 12px);
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .cover span {
+    font: 9.5px/1 var(--mono);
+    letter-spacing: 0.1em;
+    color: var(--ink-4);
+  }
+
+  .game-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 10px 12px 12px;
+  }
+
+  .game-name {
+    margin: 0;
+    min-height: 38px;
+    font-size: 13.5px;
+    font-weight: 540;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .game-price {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 13px;
+  }
+
+  .game-price s {
+    color: var(--ink-4);
+    font-size: 11.5px;
+  }
+
+  .off {
+    padding: 2px 5px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font: 10.5px/1 var(--mono);
+    color: var(--ink-2);
+  }
+
+  .stock {
+    min-height: 18px;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .stock.is-none { color: var(--ink-2); }
+
+  .btn-block {
+    width: 100%;
+    height: 32px;
+    margin-top: 10px;
+    padding: 0;
+    font-size: 12.5px;
+  }
+
+  .pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .pager .btn { height: 30px; font-size: 12px; }
+
+  .pager .is-current {
+    min-width: 30px;
+    background: #232320;
+    border-color: #232320;
+    color: #fff;
+  }
+
+  /* ---------- 订单 ---------- */
+
+  .orders { margin-top: 24px; }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .section-head h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 550;
+  }
+
+  .section-count {
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .section-head .btn {
+    height: 30px;
+    font-size: 12px;
+  }
+
+  .section-head .btn { margin-left: auto; }
+
+  .order-list {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .order-row {
+    display: flex;
+    gap: 16px;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .order-row:last-child { border-bottom: 0; }
+
+  .order-main { flex: 1; min-width: 0; }
+
+  .order-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .order-game { font-size: 14px; font-weight: 540; }
+
+  .order-meta {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .order-line {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  .order-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #3a3a35;
+  }
+
+  .order-error .alert-mark {
+    width: 14px;
+    height: 14px;
+    font-size: 9px;
+  }
+
+  .order-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    align-self: center;
+  }
+
+  .order-actions .btn {
+    height: 30px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font: 11px/1.5 var(--mono);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .pill.is-pending { border-style: dashed; }
+  .pill.is-paid { border-color: var(--ink-3); background: #fafaf7; }
+  .pill.is-gifted { background: #232320; border-color: #232320; color: #fff; }
+  .pill.is-cancelled { color: var(--ink-4); }
+  .pill.is-failed { border-style: dashed; border-color: #8d8d85; }
+
+  /* ---------- 库存礼物 ---------- */
+
+  .gift-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .gift-body { padding: 2px 20px 18px; }
+
+  .form-section {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .form-section:last-of-type { border-bottom: 0; }
+
+  .form-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .form-head .field-label { margin: 0; }
+
+  .field-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: #66665e;
+  }
+
+  .field-meta {
+    margin-left: 4px;
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--ink-4);
+  }
+
+  .form-meta {
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .field {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #c9c9c2;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font: 13px/1.4 var(--ui);
+  }
+
+  .field::placeholder { color: #9d9d95; }
+
+  .field:focus {
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px #eeeee9;
+  }
+
+  .hint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #71716a;
+  }
+
+  .picker { display: grid; gap: 7px; }
+
+  .picker-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    cursor: pointer;
+  }
+
+  .picker-row.is-selected {
+    background: #fafaf7;
+    border-color: #8d8d85;
+    box-shadow: inset 0 0 0 1px #8d8d85;
+  }
+
+  .picker-row input {
+    flex: none;
+    margin: 0;
+    accent-color: #232320;
+  }
+
+  .picker-cover {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line-soft);
+    border-radius: 6px;
+    background: repeating-linear-gradient(135deg, #f0f0ec 0 5px, #e5e5df 5px 10px);
+  }
+
+  .picker-meta { min-width: 0; }
+
+  .picker-name {
+    display: block;
+    font-size: 13px;
+    font-weight: 520;
+  }
+
+  .picker-sub {
+    display: block;
+    margin-top: 1px;
+    font: 11px/1.4 var(--mono);
+    color: var(--ink-3);
+  }
+
+  .picker-notice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: #fafaf7;
+    border: 1px dashed #c9c9c2;
+    border-radius: 9px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+
+  .picker-notice p { margin: 0; flex: 1; min-width: 0; }
+  .picker-notice .btn { flex: none; height: 28px; font-size: 12px; padding: 0 10px; }
+
+  .friend-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    background: #fafaf7;
+    border: 1px solid #8d8d85;
+    border-radius: 9px;
+  }
+
+  .friend-row .avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+
+  .friend-meta { min-width: 0; }
+
+  .friend-name {
+    display: block;
+    font-size: 13px;
+    font-weight: 520;
+  }
+
+  .friend-id {
+    display: block;
+    margin-top: 1px;
+    font: 11px/1.4 var(--mono);
+    color: var(--ink-3);
+  }
+
+  .online {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+    font-size: 11.5px;
+    color: var(--ink-2);
+  }
+
+  .online::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #232320;
+  }
+
+  .manual-field { margin-top: 8px; }
+
+  .link-btn {
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #33332f;
+    font-size: 12.5px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: #b7b7af;
+    cursor: pointer;
+  }
+
+  .link-btn:hover { text-decoration-color: var(--ink); }
+
+  .textarea {
+    width: 100%;
+    min-height: 82px;
+    padding: 10px 12px;
+    border: 1px solid #c9c9c2;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font: 13px/1.6 var(--ui);
+    resize: vertical;
+  }
+
+  .textarea::placeholder { color: #9d9d95; }
+
+  .textarea:focus {
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px #eeeee9;
+  }
+
+  .char-count {
+    margin-top: 5px;
+    text-align: right;
+    font-size: 12px;
+    color: var(--ink-4);
+  }
+
+  .gift-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 14px;
+  }
+
+  .gift-history .card-head {
+    flex-wrap: wrap;
+  }
+
+  .gift-history .card-head .btn {
+    height: 28px;
+    margin-left: auto;
+    font-size: 12px;
+  }
+
+  .gift-history .card-head .pin { order: 9; }
+
+  .history-body { padding: 2px 18px 6px; }
+
+  .history-row {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .history-row:last-child { border-bottom: 0; }
+
+  .history-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .history-name {
+    font-size: 13px;
+    font-weight: 520;
+  }
+
+  .history-top .pill { margin-left: auto; }
+
+  .history-machine {
+    margin: 4px 0 0;
+    font: 11px/1.5 var(--mono);
+    color: var(--ink-3);
+  }
+
+  .history-message {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+
+  .history-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #3a3a35;
+  }
+
+  .history-error .alert-mark {
+    width: 14px;
+    height: 14px;
+    font-size: 9px;
+  }
+
+  /* ---------- 弹层 ---------- */
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(28, 28, 26, 0.42);
+  }
+
+  .dialog {
+    position: relative;
+    width: 460px;
+    max-width: 100%;
+    max-height: calc(100% - 8px);
+    overflow: auto;
+    background: #fff;
+    border: 1px solid #bdbdb5;
+    border-radius: 14px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22);
+  }
+
+  .dialog-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 20px 20px 0;
+  }
+
+  .dialog-head h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 560;
+    letter-spacing: -0.005em;
+  }
+
+  .dialog-head .icon-btn { margin-left: auto; }
+
+  .dialog-body { padding: 12px 20px 0; }
+
+  .dialog-lead {
+    margin: 0;
+    font-size: 13px;
+    color: #55554f;
+  }
+
+  .dialog-note {
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .dialog-note a { color: #33332f; }
+
+  .dialog-hint {
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 18px 20px 20px;
+  }
+
+  .dialog-inline-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+  }
+
+  .field-block { margin-top: 14px; }
+
+  .preview-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 12px;
+    background: #fbfbf8;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .preview-card .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    font-size: 14px;
+  }
+
+  .preview-name {
+    font-size: 13.5px;
+    font-weight: 540;
+  }
+
+  .preview-id {
+    display: block;
+    margin-top: 2px;
+    font: 11px/1.4 var(--mono);
+    color: var(--ink-3);
+  }
+
+  .purchase-game {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 12px;
+    background: #fbfbf8;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .purchase-cover {
+    flex: none;
+    width: 56px;
+    height: 42px;
+    border: 1px solid var(--line-soft);
+    border-radius: 6px;
+    background: repeating-linear-gradient(135deg, #f0f0ec 0 6px, #e5e5df 6px 12px);
+  }
+
+  .purchase-name {
+    font-size: 14px;
+    font-weight: 540;
+  }
+
+  .purchase-price {
+    margin-top: 2px;
+    font-size: 13px;
+  }
+
+  .purchase-stock {
+    margin-left: auto;
+    text-align: right;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .service-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 12px;
+    background: #fbfbf8;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .service-row .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    font-size: 14px;
+  }
+
+  .service-meta { flex: 1; min-width: 0; }
+
+  .service-name {
+    font-size: 13.5px;
+    font-weight: 540;
+  }
+
+  .service-id {
+    display: block;
+    margin-top: 1px;
+    font: 11px/1.5 var(--mono);
+    color: var(--ink-3);
+  }
+
+  .service-state {
+    display: inline-block;
+    margin-top: 3px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  .service-row .btn {
+    flex: none;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  /* ---------- Toast ---------- */
+
+  .toast {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    z-index: 60;
+    max-width: 80%;
+    padding: 9px 14px;
+    border-radius: 8px;
+    background: #232320;
+    color: #fff;
+    font-size: 12.5px;
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, 8px);
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+
+  .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- 注记 ---------- */
+
+  .pin {
+    display: none;
+    position: absolute;
+    left: -12px;
+    top: 18px;
+    z-index: 5;
+    width: 20px;
+    height: 20px;
+    place-items: center;
+    border: 1px solid #6d6d66;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 3px var(--page-bg);
+    color: var(--ink);
+    font: 10px/1 var(--mono);
+  }
+
+  .pin--inline {
+    position: static;
+    flex: none;
+    box-shadow: none;
+    margin: 0;
+  }
+
+  body[data-notes="on"] .pin { display: grid; }
+
+  /* ---------- 右侧控制台 ---------- */
+
+  .rail {
+    position: sticky;
+    top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    padding-right: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: #cbcbc4 transparent;
+  }
+
+  .panel {
+    background: #fff;
+    border: 1px solid #cfcfc8;
+    border-radius: 12px;
+    padding: 15px 16px;
+  }
+
+  .panel-title {
+    margin: 0 0 10px;
+    font: 10px/1.4 var(--mono);
+    letter-spacing: 0.09em;
+    color: var(--ink-3);
+  }
+
+  .readout {
+    display: grid;
+    gap: 7px;
+    font: 11.5px/1.5 var(--mono);
+  }
+
+  .readout-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 7px;
+    border-bottom: 1px dashed var(--line-soft);
+  }
+
+  .readout-row:last-child { padding-bottom: 0; border-bottom: 0; }
+
+  .readout-key { color: var(--ink-3); }
+  .readout-val { color: var(--ink); text-align: right; }
+
+  .panel-hint {
+    margin: 10px 0 0;
+    padding-top: 9px;
+    border-top: 1px dashed var(--line-soft);
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--ink-4);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    padding: 6px 9px;
+    border: 1px solid #d2d2cb;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink-2);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .chip:hover {
+    border-color: #a9a9a2;
+    background: #fafaf7;
+  }
+
+  .chip[aria-pressed="true"] {
+    border-color: #232320;
+    background: #232320;
+    color: #fff;
+  }
+
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .toggle input {
+    appearance: none;
+    flex: none;
+    width: 32px;
+    height: 18px;
+    margin: 0;
+    border: 1px solid #c6c6bf;
+    border-radius: 999px;
+    background: #dcdcd6;
+    position: relative;
+    cursor: pointer;
+  }
+
+  .toggle input::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.15s ease;
+  }
+
+  .toggle input:checked {
+    background: #232320;
+    border-color: #232320;
+  }
+
+  .toggle input:checked::after { left: 16px; }
+
+  .toggle input:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .notes {
+    margin: 12px 0 0;
+    padding: 12px 0 0;
+    list-style: none;
+    display: grid;
+    gap: 10px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .notes li {
+    display: grid;
+    grid-template-columns: 18px 1fr;
+    gap: 8px;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+
+  .note-num {
+    width: 18px;
+    height: 18px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #8d8d85;
+    border-radius: 50%;
+    font: 10px/1 var(--mono);
+    color: var(--ink-2);
+  }
+
+  .legend {
+    display: grid;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--ink-2);
+  }
+
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .legend-swatch {
+    flex: none;
+    width: 34px;
+    height: 15px;
+    border: 1px solid #c9c9c2;
+    border-radius: 4px;
+    background: #fff;
+  }
+
+  .legend-swatch--primary { background: #232320; border-color: #232320; }
+
+  .legend-swatch--mono {
+    display: grid;
+    place-items: center;
+    font: 10px/1 var(--mono);
+    color: var(--ink-2);
+    background: #fafaf7;
+  }
+
+  .legend-swatch--skel {
+    background: repeating-linear-gradient(135deg, #f0f0ec 0 5px, #e3e3dd 5px 10px);
+    border-color: #d9d9d2;
+  }
+
+  .legend-swatch--pill,
+  .legend-swatch--pill-solid {
+    display: grid;
+    place-items: center;
+    font: 9px/1 var(--mono);
+    color: var(--ink-2);
+    background: #fff;
+    border-style: dashed;
+  }
+
+  .legend-swatch--pill-solid {
+    background: #232320;
+    border-color: #232320;
+    border-style: solid;
+    color: #fff;
+  }
+
+  .panel-note {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: #616159;
+  }
+
+  .panel-note + .panel-note { margin-top: 9px; }
+
+  .panel-note strong {
+    font-weight: 540;
+    color: var(--ink-2);
+  }
+
+  /* ---------- 响应式 ---------- */
+
+  @media (max-width: 1100px) {
+    .board { grid-template-columns: minmax(0, 1fr); }
+    .rail {
+      position: static;
+      max-height: none;
+      overflow: visible;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+    .panel--wide { grid-column: 1 / -1; }
+  }
+
+  @media (max-width: 980px) {
+    .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gift-layout { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (max-width: 760px) {
+    .board-head {
+      padding: 26px 16px 16px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .board-head h1 { font-size: 24px; }
+    .board-meta { text-align: left; }
+    .board { padding: 16px 16px 40px; }
+    .rail { grid-template-columns: minmax(0, 1fr); }
+    .appbar { gap: 14px; padding: 0 16px; }
+    .nav { gap: 14px; }
+    .page-inner { padding: 22px 16px 32px; }
+    .card-head { padding: 12px 16px; }
+    .gift-body { padding: 0 16px 16px; }
+    .history-body { padding: 2px 16px 6px; }
+    .closed-notice { align-items: flex-start; flex-wrap: wrap; }
+    .closed-notice .btn { margin-left: 0; }
+    .order-row { flex-direction: column; gap: 10px; }
+    .order-actions { align-self: flex-start; flex-wrap: wrap; }
+    .overlay { padding: 12px; }
+    .dialog { width: 100%; }
+    .pin { left: -6px; }
+    .dim { display: none; }
+  }
+
+  @media (max-width: 560px) {
+    .game-grid { grid-template-columns: minmax(0, 1fr); }
+    .nav-item:nth-child(2) { display: none; }
+    .user-name { display: none; }
+    .toolbar { align-items: stretch; }
+    .mode-group { width: 100%; }
+    .mode-btn { flex: 1; }
+    .elig-bar { flex-wrap: wrap; }
+    .elig-bar p { flex-basis: 100%; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toast, .toggle input::after { transition: none; }
+  }
+</style>
+</head>
+<body data-notes="off">
+
+<header class="board-head">
+  <div>
+    <p class="kicker">STEAMNEST / DESIGN REVIEW / 2026-11-26</p>
+    <h1>游戏赠送 · 无色线框</h1>
+    <p class="board-sub">购买赠送与库存礼物两个 Tab，加上不依赖路由的服务账号好友悬浮窗。灰度只表达层级与状态，不代表最终配色；所有状态在右侧控制台切换。</p>
+  </div>
+  <div class="board-meta">
+    <p>依据 docs/game-gifting-area-plan.md</p>
+    <p>范围：用户端 /games · 不含管理后台</p>
+    <p>HTML 原型 · 单文件 · 无外部依赖</p>
+  </div>
+</header>
+
+<div class="board">
+  <main class="sheet-col">
+    <div class="sheet">
+      <div class="sheet-head">
+        <span>SHEET 01 / GAME GIFTING</span>
+        <span>DESKTOP 1280 × 1060</span>
+      </div>
+
+      <div class="artboard" id="artboard">
+        <div class="app">
+          <header class="appbar">
+            <div class="brand">SteamNest</div>
+            <nav class="nav" aria-label="主导航">
+              <span class="nav-item">社区荣誉</span>
+              <span class="nav-item is-active">游戏</span>
+              <span class="nav-item">账号</span>
+            </nav>
+            <div class="appbar-right">
+              <span class="user-chip" id="navUser">
+                <span class="avatar avatar--user">河</span>
+                <span class="user-name">河岸</span>
+              </span>
+            </div>
+          </header>
+
+          <div class="page" id="pageScroll">
+            <div class="page-inner">
+              <div class="page-head">
+                <div>
+                  <h2>游戏赠送</h2>
+                  <p class="page-sub">挑选游戏送给好友，或直接送出库存礼物。</p>
+                </div>
+                <div class="page-actions" id="pageActions">
+                  <button type="button" class="btn btn-secondary" data-action="open-friend" aria-haspopup="dialog">服务账号好友</button>
+                  <span class="pin pin--inline" aria-hidden="true">1</span>
+                </div>
+              </div>
+
+              <div class="tabs" role="tablist" id="tabs">
+                <button type="button" class="tab" id="tabShop" data-tab="shop" role="tab" aria-selected="true" aria-controls="shopView">购买赠送</button>
+                <button type="button" class="tab" id="tabGifts" data-tab="gifts" role="tab" aria-selected="false" aria-controls="giftView">库存礼物</button>
+              </div>
+
+              <!-- 未登录 -->
+              <section class="state-card" id="loginGuide" hidden>
+                <h3>登录后浏览游戏目录</h3>
+                <p>游戏目录与订单仅对已登录账号开放。</p>
+                <button type="button" class="btn btn-primary" data-action="login">登录</button>
+              </section>
+
+              <!-- 购买赠送 -->
+              <section data-tabview="shop" id="shopView" role="tabpanel" aria-labelledby="tabShop">
+                <div class="toolbar" id="toolbar">
+                  <form class="search" id="searchForm">
+                    <input class="field" id="searchInput" type="text" placeholder="搜索 Steam 游戏"
+                      autocomplete="off" spellcheck="false" aria-label="搜索游戏">
+                    <button type="submit" class="btn btn-secondary">搜索</button>
+                  </form>
+                  <div class="mode-group" role="group" aria-label="目录模式">
+                    <button type="button" class="mode-btn" data-mode="featured" aria-pressed="true">推荐</button>
+                    <button type="button" class="mode-btn" data-mode="catalog" aria-pressed="false">全部游戏</button>
+                  </div>
+                  <span class="pin pin--inline" aria-hidden="true">3</span>
+                </div>
+                <div class="status-line" id="statusLine">推荐游戏 · 24 个结果</div>
+
+                <div class="elig-bar" id="eligBar" data-tone="ok">
+                  <span class="status-dot" aria-hidden="true"></span>
+                  <p id="eligText">已成为好友 142 天，满足赠送条件。</p>
+                  <button type="button" class="btn btn-secondary" id="eligAdd" data-action="open-friend" aria-haspopup="dialog" hidden>添加好友</button>
+                  <button type="button" class="btn btn-ghost" id="eligRefresh" data-action="refresh-elig">刷新资格</button>
+                  <span class="pin pin--inline" aria-hidden="true">4</span>
+                </div>
+
+                <div class="closed-notice" id="closedNotice" hidden>
+                  <div>
+                    <h3>游戏出售服务暂未开放</h3>
+                    <p>已有订单仍可支付、取消或重试赠送。</p>
+                  </div>
+                  <button type="button" class="btn btn-secondary" data-action="recheck-shop">重新检查</button>
+                </div>
+
+                <div class="game-grid" id="gameGrid">
+                  <article class="game-card">
+                    <div class="cover" aria-hidden="true"><span>封面</span></div>
+                    <div class="game-body">
+                      <h3 class="game-name">星露谷物语</h3>
+                      <div class="game-price"><span class="mono">¥48.00</span></div>
+                      <div class="stock">库存 3 份</div>
+                      <button type="button" class="btn btn-primary btn-block" data-action="buy" data-stock="3">购买并赠送</button>
+                    </div>
+                  </article>
+
+                  <article class="game-card">
+                    <div class="cover" aria-hidden="true"><span>封面</span></div>
+                    <div class="game-body">
+                      <h3 class="game-name">Hades</h3>
+                      <div class="game-price">
+                        <s class="mono">¥88.00</s>
+                        <span class="mono">¥44.00</span>
+                        <span class="off">-50%</span>
+                      </div>
+                      <div class="stock">库存 1 份</div>
+                      <button type="button" class="btn btn-primary btn-block" data-action="buy" data-stock="1">购买并赠送</button>
+                    </div>
+                  </article>
+
+                  <article class="game-card">
+                    <div class="cover" aria-hidden="true"><span>封面</span></div>
+                    <div class="game-body">
+                      <h3 class="game-name">空洞骑士</h3>
+                      <div class="game-price"><span class="mono">¥48.00</span></div>
+                      <div class="stock is-none">暂时无库存</div>
+                      <button type="button" class="btn btn-primary btn-block" data-action="buy" data-stock="0" disabled>购买并赠送</button>
+                    </div>
+                  </article>
+
+                  <article class="game-card">
+                    <div class="cover" aria-hidden="true"><span>封面</span></div>
+                    <div class="game-body">
+                      <h3 class="game-name">极乐迪斯科</h3>
+                      <div class="game-price">
+                        <s class="mono">¥116.00</s>
+                        <span class="mono">¥58.00</span>
+                        <span class="off">-50%</span>
+                      </div>
+                      <div class="stock">库存 2 份</div>
+                      <button type="button" class="btn btn-primary btn-block" data-action="buy" data-stock="2">购买并赠送</button>
+                    </div>
+                  </article>
+                </div>
+
+                <div class="game-grid" id="shopSkeleton" hidden aria-hidden="true">
+                  <div class="game-card">
+                    <div class="cover"></div>
+                    <div class="game-body">
+                      <div class="skel-line w-70"></div>
+                      <div class="skel-line w-40"></div>
+                      <div class="skel-line w-55"></div>
+                    </div>
+                  </div>
+                  <div class="game-card">
+                    <div class="cover"></div>
+                    <div class="game-body">
+                      <div class="skel-line w-70"></div>
+                      <div class="skel-line w-40"></div>
+                      <div class="skel-line w-55"></div>
+                    </div>
+                  </div>
+                  <div class="game-card">
+                    <div class="cover"></div>
+                    <div class="game-body">
+                      <div class="skel-line w-70"></div>
+                      <div class="skel-line w-40"></div>
+                      <div class="skel-line w-55"></div>
+                    </div>
+                  </div>
+                  <div class="game-card">
+                    <div class="cover"></div>
+                    <div class="game-body">
+                      <div class="skel-line w-70"></div>
+                      <div class="skel-line w-40"></div>
+                      <div class="skel-line w-55"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="pager" id="pager" hidden>
+                  <button type="button" class="btn btn-secondary" disabled>上一页</button>
+                  <button type="button" class="btn btn-secondary is-current">1</button>
+                  <button type="button" class="btn btn-secondary">2</button>
+                  <button type="button" class="btn btn-secondary">3</button>
+                  <button type="button" class="btn btn-secondary">下一页</button>
+                </div>
+
+                <!-- 我的游戏订单 -->
+                <section class="orders" id="ordersSection">
+                  <div class="section-head">
+                    <h3>我的游戏订单</h3>
+                    <span class="section-count">共 4 笔</span>
+                    <span class="pin pin--inline" aria-hidden="true">2</span>
+                    <button type="button" class="btn btn-ghost" data-action="refresh-orders">刷新</button>
+                  </div>
+
+                  <div class="order-list" id="ordersList">
+                    <article class="order-row" id="orderPending">
+                      <div class="order-main">
+                        <div class="order-title">
+                          <span class="order-game">星露谷物语</span>
+                          <span class="pill is-pending">待支付</span>
+                          <span class="pin pin--inline" aria-hidden="true">6</span>
+                        </div>
+                        <p class="order-meta mono">¥48.00 · 7656119…0000 · 11-26 14:02</p>
+                        <p class="order-line">请在 14:17 前支付。</p>
+                      </div>
+                      <div class="order-actions">
+                        <button type="button" class="btn btn-secondary" data-action="order-pay">支付</button>
+                        <button type="button" class="btn btn-ghost" data-action="order-cancel">取消订单</button>
+                      </div>
+                    </article>
+
+                    <article class="order-row" id="orderPaid">
+                      <div class="order-main">
+                        <div class="order-title">
+                          <span class="order-game">Hades</span>
+                          <span class="pill is-paid">已支付 · 待赠送</span>
+                        </div>
+                        <p class="order-meta mono">¥88.00 · 7656119…0000 · 11-26 13:40</p>
+                        <p class="order-error">
+                          <span class="alert-mark" aria-hidden="true">!</span>
+                          <span>服务账号与当前账号成为好友未满 7 天，暂时无法赠送。</span>
+                        </p>
+                      </div>
+                      <div class="order-actions">
+                        <button type="button" class="btn btn-secondary" data-action="order-retry">重试赠送</button>
+                      </div>
+                    </article>
+
+                    <article class="order-row">
+                      <div class="order-main">
+                        <div class="order-title">
+                          <span class="order-game">空洞骑士</span>
+                          <span class="pill is-gifted">已赠送</span>
+                        </div>
+                        <p class="order-meta mono">¥48.00 · 7656119…0000 · 11-26 12:18</p>
+                        <p class="order-line">留言：周末一起开荒。</p>
+                      </div>
+                      <div class="order-actions"></div>
+                    </article>
+
+                    <article class="order-row">
+                      <div class="order-main">
+                        <div class="order-title">
+                          <span class="order-game">Baba Is You</span>
+                          <span class="pill is-cancelled">已取消</span>
+                        </div>
+                        <p class="order-meta mono">¥35.00 · 7656119…0000 · 11-25 21:04</p>
+                      </div>
+                      <div class="order-actions"></div>
+                    </article>
+                  </div>
+
+                  <div class="order-list" id="ordersSkeleton" hidden aria-hidden="true">
+                    <div class="order-row">
+                      <div class="order-main">
+                        <div class="skel-line w-40"></div>
+                        <div class="skel-line w-55"></div>
+                      </div>
+                    </div>
+                    <div class="order-row">
+                      <div class="order-main">
+                        <div class="skel-line w-40"></div>
+                        <div class="skel-line w-55"></div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              </section>
+
+              <!-- 库存礼物 -->
+              <section data-tabview="gifts" id="giftView" role="tabpanel" aria-labelledby="tabGifts" hidden>
+                <div class="gift-layout" id="giftLayout">
+                  <div class="gift-main">
+                    <section class="card gift-form" id="giftForm">
+                      <div class="card-head">
+                        <span class="card-label">赠送库存礼物</span>
+                        <span class="pin pin--inline" aria-hidden="true">8</span>
+                      </div>
+                      <div class="gift-body">
+                        <div class="form-section">
+                          <div class="form-head">
+                            <span class="field-label">礼物</span>
+                            <span class="form-meta" id="giftCount">库存 3 份</span>
+                          </div>
+
+                          <div class="picker" id="pickerList">
+                            <label class="picker-row is-selected">
+                              <input type="radio" name="gift" checked>
+                              <span class="picker-cover" aria-hidden="true"></span>
+                              <span class="picker-meta">
+                                <span class="picker-name">星露谷物语</span>
+                                <span class="picker-sub">gift_id 4821 9930</span>
+                              </span>
+                            </label>
+                            <label class="picker-row">
+                              <input type="radio" name="gift">
+                              <span class="picker-cover" aria-hidden="true"></span>
+                              <span class="picker-meta">
+                                <span class="picker-name">Hades</span>
+                                <span class="picker-sub">gift_id 7712 0048</span>
+                              </span>
+                            </label>
+                            <label class="picker-row">
+                              <input type="radio" name="gift">
+                              <span class="picker-cover" aria-hidden="true"></span>
+                              <span class="picker-meta">
+                                <span class="picker-name">空洞骑士</span>
+                                <span class="picker-sub">gift_id 9903 1177</span>
+                              </span>
+                            </label>
+                          </div>
+
+                          <div class="picker-notice" id="pickerNotice" hidden>
+                            <p id="pickerNoticeText">库存中没有可赠送的礼物。</p>
+                            <button type="button" class="btn btn-secondary" data-action="reload-inventory">重新加载</button>
+                          </div>
+
+                          <div class="manual-field" id="manualGiftWrap" hidden>
+                            <label class="field-label" for="giftIdInput">礼物 ID</label>
+                            <input class="field" id="giftIdInput" inputmode="numeric" maxlength="32"
+                              placeholder="32 位以内的数字">
+                          </div>
+
+                          <button type="button" class="link-btn" id="manualGiftToggle" data-action="toggle-manual-gift">手动填写礼物 ID</button>
+                        </div>
+
+                        <div class="form-section">
+                          <div class="form-head">
+                            <span class="field-label">收礼好友</span>
+                            <span class="form-meta" id="friendCount">已同步 128 位</span>
+                          </div>
+
+                          <div class="friend-row" id="friendSelected">
+                            <span class="avatar" aria-hidden="true">岚</span>
+                            <span class="friend-meta">
+                              <span class="friend-name">阿岚</span>
+                              <span class="friend-id">7656119…0000</span>
+                            </span>
+                            <span class="online">在线</span>
+                          </div>
+
+                          <div class="picker-notice" id="friendNotice" hidden>
+                            <p>尚未同步好友。</p>
+                            <button type="button" class="btn btn-secondary" data-action="sync-friends">同步好友</button>
+                          </div>
+
+                          <div class="manual-field" id="manualFriendWrap" hidden>
+                            <label class="field-label" for="friendIdInput">SteamID64 或个人资料链接</label>
+                            <input class="field" id="friendIdInput" maxlength="256" placeholder="7656119…">
+                          </div>
+
+                          <button type="button" class="link-btn" id="manualFriendToggle" data-action="toggle-manual-friend">手动输入 SteamID64</button>
+                        </div>
+
+                        <div class="form-section">
+                          <div class="form-head">
+                            <span class="field-label">留言</span>
+                            <span class="form-meta">可选</span>
+                          </div>
+                          <textarea class="textarea" id="giftMessage" maxlength="512" placeholder="最多 512 字"></textarea>
+                          <div class="char-count" data-char="giftMessage">0 / 512</div>
+                        </div>
+
+                        <div class="gift-actions">
+                          <button type="button" class="btn btn-primary" data-action="send-gift">赠送游戏</button>
+                        </div>
+                      </div>
+                    </section>
+
+                    <section class="lock-card" id="giftLock" hidden>
+                      <h3>绑定 Steam 后使用库存礼物</h3>
+                      <p>需要读取你的 Steam 库存与好友列表。</p>
+                      <button type="button" class="btn btn-primary" data-action="open-bind">绑定 Steam 账号</button>
+                    </section>
+
+                    <section class="card gift-form" id="giftSkeleton" hidden aria-hidden="true">
+                      <div class="card-head"><span class="card-label">赠送库存礼物</span></div>
+                      <div class="gift-body">
+                        <div class="form-section">
+                          <div class="skel-line w-40"></div>
+                          <div class="skel-line w-70"></div>
+                          <div class="skel-line w-55"></div>
+                        </div>
+                        <div class="form-section">
+                          <div class="skel-line w-40"></div>
+                          <div class="skel-line w-70"></div>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+
+                  <aside class="card gift-history">
+                    <div class="card-head">
+                      <span class="card-label">赠送记录</span>
+                      <span class="section-count" id="historyCount">共 3 条</span>
+                      <button type="button" class="btn btn-ghost" data-action="refresh-gifts">刷新</button>
+                      <span class="pin pin--inline" aria-hidden="true">9</span>
+                    </div>
+
+                    <div class="history-body" id="historyList">
+                      <article class="history-row">
+                        <div class="history-top">
+                          <span class="history-name">阿岚</span>
+                          <span class="pill is-gifted">已赠送</span>
+                        </div>
+                        <p class="history-machine">gift_id 4821 9930 · 11-26 13:20</p>
+                        <p class="history-message">生日快乐，下次一起联机。</p>
+                      </article>
+
+                      <article class="history-row">
+                        <div class="history-top">
+                          <span class="history-name">SteamPlayer</span>
+                          <span class="pill is-failed">赠送失败</span>
+                        </div>
+                        <p class="history-machine">gift_id 7712 0048 · 11-26 12:04</p>
+                        <p class="history-error">
+                          <span class="alert-mark" aria-hidden="true">!</span>
+                          <span>收礼人不在该 Steam 账号的好友列表中。</span>
+                        </p>
+                      </article>
+
+                      <article class="history-row">
+                        <div class="history-top">
+                          <span class="history-name">冬眠的猫</span>
+                          <span class="pill is-pending">处理中</span>
+                        </div>
+                        <p class="history-machine">gift_id 9903 1177 · 11-26 11:47</p>
+                      </article>
+                    </div>
+
+                    <div class="history-body" id="historySkeleton" hidden aria-hidden="true">
+                      <div class="history-row">
+                        <div class="skel-line w-55"></div>
+                        <div class="skel-line w-70"></div>
+                      </div>
+                      <div class="history-row">
+                        <div class="skel-line w-55"></div>
+                        <div class="skel-line w-70"></div>
+                      </div>
+                    </div>
+                  </aside>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <!-- 弹层 -->
+        <div class="overlay" id="overlay" hidden>
+          <!-- 确认下单 -->
+          <div class="dialog" data-dialog="purchase" id="purchaseDialog" role="dialog" aria-modal="true"
+            aria-labelledby="purchaseTitle" hidden>
+            <div class="dialog-head">
+              <h3 id="purchaseTitle">确认赠送</h3>
+              <span class="pin pin--inline" aria-hidden="true">5</span>
+              <button type="button" class="icon-btn" id="purchaseClose" data-action="close-overlay" aria-label="关闭">×</button>
+            </div>
+            <div class="dialog-body">
+              <div id="purchaseReady">
+                <div class="purchase-game">
+                  <span class="purchase-cover" aria-hidden="true"></span>
+                  <div>
+                    <div class="purchase-name">星露谷物语</div>
+                    <div class="purchase-price mono">¥48.00</div>
+                  </div>
+                  <span class="purchase-stock">库存 3 份</span>
+                </div>
+
+                <div class="data-list">
+                  <div class="data-row">
+                    <span class="data-label">收礼账号</span>
+                    <span class="data-value mono">7656119…0000</span>
+                  </div>
+                </div>
+
+                <div class="field-block">
+                  <label class="field-label" for="purchaseMessage">留言 <span class="field-meta">可选</span></label>
+                  <textarea class="textarea" id="purchaseMessage" maxlength="512" placeholder="最多 512 字"></textarea>
+                  <div class="char-count" data-char="purchaseMessage">0 / 512</div>
+                </div>
+
+                <p class="dialog-hint">下单后 15 分钟内完成支付，超时释放库存。</p>
+
+                <div class="inline-alert" id="purchaseConflict" role="alert" hidden>
+                  <span class="alert-mark" aria-hidden="true">!</span>
+                  <p>服务账号库存中没有该游戏的礼物副本，暂时无法下单。</p>
+                </div>
+              </div>
+
+              <div id="purchaseLoading" hidden>
+                <p class="loading-text">正在确认价格…</p>
+                <div class="skeleton" aria-hidden="true">
+                  <div class="skel"></div>
+                  <div class="skel"></div>
+                  <div class="skel"></div>
+                </div>
+              </div>
+
+              <div id="purchaseFailed" hidden>
+                <div class="inline-alert" role="alert">
+                  <span class="alert-mark" aria-hidden="true">!</span>
+                  <p>未获取到该游戏的信息，可能已下架或当前地区不可用。</p>
+                </div>
+                <div class="error-actions">
+                  <button type="button" class="btn btn-secondary" data-action="retry-purchase">重试</button>
+                </div>
+              </div>
+            </div>
+            <div class="dialog-actions">
+              <button type="button" class="btn btn-secondary" id="purchaseCancel" data-action="close-overlay">取消</button>
+              <button type="button" class="btn btn-primary" id="confirmOrder" data-action="confirm-order">确认下单</button>
+            </div>
+          </div>
+
+          <!-- 添加服务账号好友 -->
+          <div class="dialog" data-dialog="friend" id="friendDialog" role="dialog" aria-modal="true"
+            aria-labelledby="friendTitle" hidden>
+            <div class="dialog-head">
+              <h3 id="friendTitle">添加服务账号好友</h3>
+              <span class="pin pin--inline" aria-hidden="true">7</span>
+              <button type="button" class="icon-btn" data-action="close-overlay" aria-label="关闭">×</button>
+            </div>
+            <div class="dialog-body">
+              <p class="dialog-lead">赠送由服务账号送出，需要先成为好友。</p>
+
+              <div id="friendBound">
+                <div class="service-row">
+                  <span class="avatar" aria-hidden="true">礼</span>
+                  <span class="service-meta">
+                    <span class="service-name">SteamNest 礼物号</span>
+                    <span class="service-id">7656119…1234</span>
+                    <span class="service-state" id="friendState">尚未添加</span>
+                  </span>
+                  <button type="button" class="btn btn-secondary" id="friendReq" data-action="request-friend">申请添加</button>
+                </div>
+                <p class="dialog-note" id="friendNote">点击后由服务账号向你发送好友请求。</p>
+                <p class="dialog-note" id="friendLink" hidden>
+                  <a class="link" href="https://steamcommunity.com/my/friends/" target="_blank" rel="noopener noreferrer">打开 Steam 好友请求 ↗</a>
+                </p>
+              </div>
+
+              <div id="friendUnbound" hidden>
+                <label class="field-label" for="friendSteamInput">SteamID64 或资料链接</label>
+                <input class="field" id="friendSteamInput" value="76561190000000000" maxlength="256"
+                  autocomplete="off" spellcheck="false">
+                <p class="hint">绑定后才能向服务账号申请好友。</p>
+                <p class="dialog-note">查询 → 预览 → 确认绑定，复用账号中心的 SteamBindFlow。</p>
+                <div class="dialog-inline-actions">
+                  <button type="button" class="btn btn-primary" data-action="bind-continue">绑定并继续</button>
+                </div>
+              </div>
+            </div>
+            <div class="dialog-actions">
+              <button type="button" class="btn btn-secondary" data-action="close-overlay">关闭</button>
+              <button type="button" class="btn btn-primary" id="friendRecheck" data-action="recheck-friend">重新检查</button>
+            </div>
+          </div>
+
+          <!-- 绑定 Steam -->
+          <div class="dialog" data-dialog="bind" id="bindDialog" role="dialog" aria-modal="true"
+            aria-labelledby="bindTitle" hidden>
+            <div class="dialog-head">
+              <h3 id="bindTitle">绑定 Steam 账号</h3>
+              <button type="button" class="icon-btn" data-action="close-overlay" aria-label="关闭">×</button>
+            </div>
+            <div class="dialog-body">
+              <p class="dialog-lead">绑定后才能下单赠送。</p>
+              <label class="field-label" for="bindSteamInput">SteamID64 或资料链接</label>
+              <input class="field" id="bindSteamInput" value="76561190000000000" maxlength="256"
+                autocomplete="off" spellcheck="false">
+              <p class="hint">支持 17 位 SteamID64、资料链接、STEAM_0 与 [U:1:] 格式。</p>
+              <div class="preview-card">
+                <span class="avatar" aria-hidden="true">S</span>
+                <div>
+                  <div class="preview-name">SteamPlayer</div>
+                  <span class="preview-id">76561190000000000</span>
+                </div>
+              </div>
+              <p class="dialog-note">查询 → 预览 → 确认绑定，复用账号中心的 SteamBindFlow。</p>
+            </div>
+            <div class="dialog-actions">
+              <button type="button" class="btn btn-secondary" data-action="close-overlay">取消</button>
+              <button type="button" class="btn btn-primary" data-action="bind-confirm">确认绑定</button>
+            </div>
+          </div>
+
+          <!-- 登录 -->
+          <div class="dialog" data-dialog="login" id="loginDialog" role="dialog" aria-modal="true"
+            aria-labelledby="loginTitle" hidden>
+            <div class="dialog-head">
+              <h3 id="loginTitle">登录</h3>
+              <button type="button" class="icon-btn" data-action="close-overlay" aria-label="关闭">×</button>
+            </div>
+            <div class="dialog-body">
+              <label class="field-label" for="loginUser">用户名</label>
+              <input class="field" id="loginUser" value="河岸" autocomplete="username">
+              <div class="field-block">
+                <label class="field-label" for="loginPassword">密码</label>
+                <input class="field" id="loginPassword" type="password" value="password" autocomplete="current-password">
+              </div>
+            </div>
+            <div class="dialog-actions">
+              <button type="button" class="btn btn-secondary" data-action="close-overlay">取消</button>
+              <button type="button" class="btn btn-primary" data-action="login-submit">登录</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="dim" aria-hidden="true">
+      <span class="dim-label">1120</span>
+      <span class="dim-line"></span>
+      <span class="dim-label">内容宽 1120 · 页面内边距 32 · 游戏卡 4 列 · 弹层 460</span>
+      <span class="dim-line"></span>
+      <span class="dim-label">1120</span>
+    </div>
+  </main>
+
+  <aside class="rail" aria-label="线框控制台">
+    <section class="panel">
+      <h2 class="panel-title">CURRENT 当前组合</h2>
+      <div class="readout">
+        <div class="readout-row"><span class="readout-key">身份</span><span class="readout-val" data-readout="identity">已登录 · 已绑定</span></div>
+        <div class="readout-row"><span class="readout-key">资格</span><span class="readout-val" data-readout="elig">可赠送</span></div>
+        <div class="readout-row"><span class="readout-key">Tab</span><span class="readout-val" data-readout="tab">购买赠送</span></div>
+        <div class="readout-row"><span class="readout-key">开关</span><span class="readout-val" data-readout="shop">开启</span></div>
+        <div class="readout-row"><span class="readout-key">弹层</span><span class="readout-val" data-readout="overlay">无</span></div>
+      </div>
+      <p class="panel-hint">点选下方状态，或直接点击页面内按钮演示。</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">TAB 页面分区</h2>
+      <div class="chips">
+        <button type="button" class="chip" data-set-tab="shop" aria-pressed="true">购买赠送</button>
+        <button type="button" class="chip" data-set-tab="gifts" aria-pressed="false">库存礼物</button>
+      </div>
+      <p class="panel-hint">两条链路共用身份与好友数据，但互不依赖。</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">IDENTITY 身份</h2>
+      <div class="chips">
+        <button type="button" class="chip" data-set-identity="out" aria-pressed="false">未登录</button>
+        <button type="button" class="chip" data-set-identity="loading" aria-pressed="false">读取中</button>
+        <button type="button" class="chip" data-set-identity="unbound" aria-pressed="false">已登录 · 未绑定</button>
+        <button type="button" class="chip" data-set-identity="bound" aria-pressed="true">已绑定</button>
+      </div>
+      <p class="panel-hint">未登录不自动弹登录；登录成功先到未绑定，再按需绑定。</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">ELIGIBILITY 赠送资格</h2>
+      <div class="chips">
+        <button type="button" class="chip" data-set-elig="eligible" aria-pressed="true">可赠送</button>
+        <button type="button" class="chip" data-set-elig="too_recent" aria-pressed="false">好友不足</button>
+        <button type="button" class="chip" data-set-elig="not_friend" aria-pressed="false">未添加好友</button>
+        <button type="button" class="chip" data-set-elig="unknown_allow" aria-pressed="false">无法确认 · 允许</button>
+        <button type="button" class="chip" data-set-elig="unknown_deny" aria-pressed="false">无法确认 · 拒绝</button>
+        <button type="button" class="chip" data-set-elig="error" aria-pressed="false">检查失败</button>
+        <button type="button" class="chip" data-set-elig="check_disabled" aria-pressed="false">检查关闭</button>
+      </div>
+      <p class="panel-hint">资格条只在已绑定时出现；拒绝态禁用购买，原因只在这里出现。</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">SHOP 功能开关</h2>
+      <div class="chips">
+        <button type="button" class="chip" data-set-shop="on" aria-pressed="true">开启</button>
+        <button type="button" class="chip" data-set-shop="off" aria-pressed="false">关闭</button>
+      </div>
+      <p class="panel-hint">关闭只影响目录与下单；订单仍可支付、取消、重试。</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">INVENTORY 库存礼物</h2>
+      <div class="chips">
+        <button type="button" class="chip" data-set-inventory="loaded" aria-pressed="true">已加载</button>
+        <button type="button" class="chip" data-set-inventory="empty" aria-pressed="false">库存为空</button>
+        <button type="button" class="chip" data-set-inventory="error" aria-pressed="false">读取失败</button>
+        <button type="button" class="chip" data-set-inventory="nofriends" aria-pressed="false">好友为空</button>
+      </div>
+      <p class="panel-hint">库存与好友失败时仍允许手动填写；不自动重试。</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">LAYER 弹层</h2>
+      <div class="chips">
+        <button type="button" class="chip" data-set-overlay="none" aria-pressed="true">无</button>
+        <button type="button" class="chip" data-set-overlay="purchase" aria-pressed="false">确认下单</button>
+        <button type="button" class="chip" data-set-overlay="friend" aria-pressed="false">添加好友</button>
+        <button type="button" class="chip" data-set-overlay="bind" aria-pressed="false">绑定 Steam</button>
+        <button type="button" class="chip" data-set-overlay="login" aria-pressed="false">登录</button>
+      </div>
+      <p class="panel-hint">页头与资格条共用同一入口；未绑定时内嵌绑定步骤。</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">DIALOG 确认弹层</h2>
+      <div class="chips">
+        <button type="button" class="chip" data-set-dialog="ready" aria-pressed="true">确认</button>
+        <button type="button" class="chip" data-set-dialog="loading" aria-pressed="false">价格读取中</button>
+        <button type="button" class="chip" data-set-dialog="error" aria-pressed="false">读取失败</button>
+        <button type="button" class="chip" data-set-dialog="conflict" aria-pressed="false">库存冲突</button>
+      </div>
+      <p class="panel-hint">确认弹层用实时详情价格；列表价格只用于浏览。</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">VIEW 定位</h2>
+      <div class="chips">
+        <button type="button" class="chip" data-scroll="top">顶部</button>
+        <button type="button" class="chip" data-scroll="orders">订单区</button>
+        <button type="button" class="chip" data-scroll="gifts">库存礼物</button>
+      </div>
+      <p class="panel-hint">图纸内部滚动；切到库存礼物会同时切换 Tab。</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">NOTES 注记</h2>
+      <label class="toggle">
+        <input type="checkbox" id="notesToggle">
+        <span>显示编号注记</span>
+      </label>
+      <ol class="notes" id="notesList" hidden>
+        <li><span class="note-num">1</span><span>页头只回答“这是什么”；登录、绑定、开关状态都在区域内表达，页头不重复。</span></li>
+        <li><span class="note-num">2</span><span>目录与订单解耦：功能关闭或目录失败时，订单仍加载、仍可支付、取消、重试。</span></li>
+        <li><span class="note-num">3</span><span>购买按钮在未绑定时可点，点击才走 gate.promptBind；页面挂载不自动弹登录或绑定。</span></li>
+        <li><span class="note-num">4</span><span>资格条是资格状态的唯一可见来源；拒绝态禁用购买，允许态不拦；绑定成功后重新读取资格，刷新走 refresh=true。</span></li>
+        <li><span class="note-num">5</span><span>确认弹层使用实时详情价格；下单中禁止关闭；成功插入订单并刷新库存，提示 15 分钟支付期限；401 交给 gate.handleUnauthorized()。</span></li>
+        <li><span class="note-num">6</span><span>订单动作原位替换并静默刷新库存；同一订单同时只允许一个动作。</span></li>
+        <li><span class="note-num">7</span><span>添加好友是悬浮窗，不依赖路由：页头与资格条共用同一入口；未绑定时内嵌绑定步骤，绑定后点击服务账号申请好友，通过后在 Steam 内接受。</span></li>
+        <li><span class="note-num">8</span><span>库存礼物与购买链路互不依赖：不经过 gift-eligibility，不受 game_shop 影响，可直接挂到其它页面。</span></li>
+        <li><span class="note-num">9</span><span>错误就近显示；11px 只给 SteamID64、gift_id 等机器数据；页面级 notice 只用于跨区域结果。</span></li>
+      </ol>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">LEGEND 图例</h2>
+      <div class="legend">
+        <div class="legend-row"><span class="legend-swatch legend-swatch--primary"></span><span>主操作</span></div>
+        <div class="legend-row"><span class="legend-swatch"></span><span>次操作</span></div>
+        <div class="legend-row"><span class="legend-swatch legend-swatch--mono">7656…</span><span>机器数据</span></div>
+        <div class="legend-row"><span class="legend-swatch legend-swatch--skel"></span><span>加载骨架</span></div>
+        <div class="legend-row"><span class="legend-swatch legend-swatch--pill">待支付</span><span>待处理状态</span></div>
+        <div class="legend-row"><span class="legend-swatch legend-swatch--pill-solid">已赠送</span><span>已完成状态</span></div>
+      </div>
+    </section>
+
+    <section class="panel panel--wide">
+      <h2 class="panel-title">ASSEMBLY 组件构成</h2>
+      <p class="panel-note"><strong>GameGiftingPage</strong> 只做编排：身份、Tab、功能开关与弹层；请求在 composables。</p>
+      <p class="panel-note"><strong>GameShopPanel</strong> = 工具条 + 资格条 + 网格 + 分页；只有 <span class="mono">source=catalog</span> 出现分页。</p>
+      <p class="panel-note"><strong>GamePurchaseDialog</strong> 用原生 <span class="mono">&lt;dialog&gt;</span>，打开后请求实时详情；线框以 div 模拟焦点锁定。下单请求由 <span class="mono">useGameOrders.create()</span> 承担。</p>
+      <p class="panel-note"><strong>ServiceAccountFriendDialog</strong> 新增、不依赖路由；由资格条与账号中心复用，不做独立好友页。</p>
+      <p class="panel-note"><strong>InventoryGiftPanel</strong> 不依赖 <span class="mono">/games</span>；好友页落地后可原样挂载。</p>
+    </section>
+
+    <section class="panel panel--wide">
+      <h2 class="panel-title">CONTRACT 待确认</h2>
+      <p class="panel-note">好友申请接口未写入计划文档，需要确认路径与返回，例如 <span class="mono">POST /steam/service-accounts/{steam_id}/friend-request</span>。前端只负责触发与重新检查，好友通过仍在 Steam 内完成。</p>
+      <p class="panel-note">服务账号来源取 <span class="mono">GET /steam/gift-eligibility</span> 的 <span class="mono">service_steam_id</span>；如后续支持多个，按列表渲染，不并行提交。</p>
+      <p class="panel-note">设计基准 1440 视口 / 1120 内容；375 下工具条换行、游戏卡单列、订单动作不溢出、弹层取 <span class="mono">calc(100vw - 24px)</span>。</p>
+    </section>
+  </aside>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var state = {
+    identity: "bound",
+    eligibility: "eligible",
+    shopEnabled: true,
+    tab: "shop",
+    overlay: "none",
+    dialogState: "ready",
+    inventory: "loaded",
+    manualGift: false,
+    manualFriend: false,
+    friendRequested: false,
+    friendBusy: false,
+    submitting: false,
+    mode: "featured",
+    query: "hades",
+    notes: false
+  };
+
+  var toastTimer = 0;
+
+  function q(sel) { return document.querySelector(sel); }
+  function qa(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+
+  var els = {
+    navUser: document.getElementById("navUser"),
+    pageActions: document.getElementById("pageActions"),
+    pageScroll: document.getElementById("pageScroll"),
+    loginGuide: document.getElementById("loginGuide"),
+    tabs: document.getElementById("tabs"),
+    shopView: document.getElementById("shopView"),
+    giftView: document.getElementById("giftView"),
+    toolbar: document.getElementById("toolbar"),
+    searchForm: document.getElementById("searchForm"),
+    searchInput: document.getElementById("searchInput"),
+    statusLine: document.getElementById("statusLine"),
+    eligBar: document.getElementById("eligBar"),
+    eligText: document.getElementById("eligText"),
+    eligAdd: document.getElementById("eligAdd"),
+    eligRefresh: document.getElementById("eligRefresh"),
+    closedNotice: document.getElementById("closedNotice"),
+    gameGrid: document.getElementById("gameGrid"),
+    shopSkeleton: document.getElementById("shopSkeleton"),
+    pager: document.getElementById("pager"),
+    ordersSection: document.getElementById("ordersSection"),
+    ordersList: document.getElementById("ordersList"),
+    ordersSkeleton: document.getElementById("ordersSkeleton"),
+    giftForm: document.getElementById("giftForm"),
+    giftLock: document.getElementById("giftLock"),
+    giftSkeleton: document.getElementById("giftSkeleton"),
+    giftCount: document.getElementById("giftCount"),
+    pickerList: document.getElementById("pickerList"),
+    pickerNotice: document.getElementById("pickerNotice"),
+    pickerNoticeText: document.getElementById("pickerNoticeText"),
+    manualGiftWrap: document.getElementById("manualGiftWrap"),
+    manualGiftToggle: document.getElementById("manualGiftToggle"),
+    friendSelected: document.getElementById("friendSelected"),
+    friendNotice: document.getElementById("friendNotice"),
+    friendCount: document.getElementById("friendCount"),
+    manualFriendWrap: document.getElementById("manualFriendWrap"),
+    manualFriendToggle: document.getElementById("manualFriendToggle"),
+    giftMessage: document.getElementById("giftMessage"),
+    historyList: document.getElementById("historyList"),
+    historySkeleton: document.getElementById("historySkeleton"),
+    historyCount: document.getElementById("historyCount"),
+    overlay: document.getElementById("overlay"),
+    purchaseReady: document.getElementById("purchaseReady"),
+    purchaseLoading: document.getElementById("purchaseLoading"),
+    purchaseFailed: document.getElementById("purchaseFailed"),
+    purchaseConflict: document.getElementById("purchaseConflict"),
+    confirmOrder: document.getElementById("confirmOrder"),
+    purchaseClose: document.getElementById("purchaseClose"),
+    purchaseCancel: document.getElementById("purchaseCancel"),
+    friendBound: document.getElementById("friendBound"),
+    friendUnbound: document.getElementById("friendUnbound"),
+    friendReq: document.getElementById("friendReq"),
+    friendState: document.getElementById("friendState"),
+    friendNote: document.getElementById("friendNote"),
+    friendLink: document.getElementById("friendLink"),
+    friendRecheck: document.getElementById("friendRecheck"),
+    toast: document.getElementById("toast"),
+    notesToggle: document.getElementById("notesToggle"),
+    notesList: document.getElementById("notesList")
+  };
+
+  var identityLabels = {
+    out: "未登录",
+    loading: "已登录 · 读取中",
+    unbound: "已登录 · 未绑定",
+    bound: "已登录 · 已绑定"
+  };
+
+  var eligLabels = {
+    eligible: "可赠送",
+    check_disabled: "检查关闭",
+    unknown_allow: "无法确认 · 允许",
+    unknown_deny: "无法确认 · 拒绝",
+    not_friend: "未添加好友",
+    too_recent: "好友不足",
+    error: "检查失败"
+  };
+
+  var tabLabels = { shop: "购买赠送", gifts: "库存礼物" };
+
+  var overlayLabels = {
+    none: "无",
+    purchase: "确认下单",
+    friend: "添加好友",
+    bind: "绑定 Steam",
+    login: "登录"
+  };
+
+  var eligMap = {
+    eligible: {
+      text: "已成为好友 142 天，满足赠送条件。",
+      tone: "ok",
+      add: false
+    },
+    check_disabled: {
+      text: "好友时长检查已关闭，可直接下单。",
+      tone: "ok",
+      add: false
+    },
+    unknown_allow: {
+      text: "无法确认成为好友时间，按当前配置允许下单。",
+      tone: "warn",
+      add: false
+    },
+    unknown_deny: {
+      text: "无法确认成为好友时间，暂时无法下单。",
+      tone: "warn",
+      add: true
+    },
+    not_friend: {
+      text: "服务账号尚未添加你为好友，暂时无法下单。",
+      tone: "warn",
+      add: true
+    },
+    too_recent: {
+      text: "已成为好友 2 天，需满 7 天；11-28 09:30 后可赠送。",
+      tone: "warn",
+      add: false
+    },
+    error: {
+      text: "赠送资格检查失败，请稍后重试。",
+      tone: "error",
+      add: false
+    }
+  };
+
+  function toast(text) {
+    els.toast.textContent = text;
+    els.toast.classList.add("is-on");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      els.toast.classList.remove("is-on");
+    }, 2600);
+  }
+
+  function statusText() {
+    if (state.mode === "catalog") return "全部游戏 · 共 1024 个 · 本地目录";
+    if (state.mode === "search") return "搜索「" + state.query + "」 · 6 个结果 · Steam 商店";
+    return "推荐游戏 · 24 个结果";
+  }
+
+  function isEligibilityGate() {
+    return state.identity === "bound" &&
+      ["not_friend", "too_recent", "unknown_deny"].indexOf(state.eligibility) >= 0;
+  }
+
+  function updateBuyButtons() {
+    var gate = isEligibilityGate();
+    qa('[data-action="buy"]').forEach(function (btn) {
+      var noStock = btn.getAttribute("data-stock") === "0";
+      btn.disabled = noStock || gate || state.identity === "loading";
+    });
+  }
+
+  function renderShop() {
+    var loading = state.identity === "loading";
+    var closed = !state.shopEnabled;
+
+    els.toolbar.hidden = loading || closed;
+    els.statusLine.hidden = loading || closed;
+    els.closedNotice.hidden = !closed || loading;
+    els.gameGrid.hidden = loading || closed;
+    els.shopSkeleton.hidden = !loading || closed;
+    els.pager.hidden = loading || closed || state.mode !== "catalog";
+
+    els.statusLine.textContent = statusText();
+    els.searchInput.value = state.mode === "search" ? state.query : "";
+
+    qa("[data-mode]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-mode") === state.mode));
+    });
+
+    updateBuyButtons();
+  }
+
+  function renderEligibility() {
+    var show = state.tab === "shop" && state.shopEnabled && state.identity === "bound";
+    els.eligBar.hidden = !show;
+    if (!show) return;
+
+    var cfg = eligMap[state.eligibility] || eligMap.eligible;
+    els.eligBar.setAttribute("data-tone", cfg.tone);
+    els.eligText.textContent = cfg.text;
+    els.eligAdd.hidden = !cfg.add;
+  }
+
+  function renderOrders() {
+    var loading = state.identity === "loading";
+    els.ordersSection.hidden = state.identity === "out";
+    els.ordersList.hidden = loading;
+    els.ordersSkeleton.hidden = !loading;
+  }
+
+  function renderGift() {
+    if (state.identity === "out") return;
+
+    var loading = state.identity === "loading";
+    var unbound = state.identity === "unbound";
+    var inv = state.inventory;
+
+    els.giftForm.hidden = unbound || loading;
+    els.giftLock.hidden = !unbound;
+    els.giftSkeleton.hidden = !loading;
+    els.historyList.hidden = loading;
+    els.historySkeleton.hidden = !loading;
+    els.historyCount.hidden = loading;
+
+    var pickerEmpty = inv === "empty" || inv === "error";
+    els.pickerList.hidden = inv !== "loaded" || state.manualGift;
+    els.pickerNotice.hidden = !pickerEmpty || state.manualGift;
+    els.manualGiftWrap.hidden = !state.manualGift;
+    els.giftCount.hidden = inv !== "loaded";
+    els.manualGiftToggle.textContent = state.manualGift ? "从库存选择" : "手动填写礼物 ID";
+
+    if (inv === "empty") {
+      els.pickerNoticeText.textContent = "库存中没有可赠送的礼物。";
+    } else if (inv === "error") {
+      els.pickerNoticeText.textContent = "无法读取 Steam 库存：请将库存设为公开。";
+    }
+
+    var nofriends = inv === "nofriends";
+    els.friendSelected.hidden = nofriends || state.manualFriend;
+    els.friendNotice.hidden = !nofriends || state.manualFriend;
+    els.friendCount.hidden = nofriends;
+    els.manualFriendWrap.hidden = !state.manualFriend;
+    els.manualFriendToggle.textContent = state.manualFriend ? "从好友中选择" : "手动输入 SteamID64";
+  }
+
+  function renderPurchase() {
+    var ds = state.dialogState;
+
+    els.purchaseReady.hidden = ds === "loading" || ds === "error";
+    els.purchaseLoading.hidden = ds !== "loading";
+    els.purchaseFailed.hidden = ds !== "error";
+    els.purchaseConflict.hidden = ds !== "conflict";
+
+    els.confirmOrder.disabled = state.submitting || ds === "loading" || ds === "error" || ds === "conflict";
+    els.confirmOrder.textContent = state.submitting ? "下单中…" : "确认下单";
+    els.confirmOrder.setAttribute("aria-busy", String(state.submitting));
+
+    els.purchaseClose.disabled = state.submitting;
+    els.purchaseCancel.disabled = state.submitting;
+  }
+
+  function renderFriend() {
+    var unbound = state.identity === "unbound" || state.identity === "out";
+
+    els.friendBound.hidden = unbound;
+    els.friendUnbound.hidden = !unbound;
+    els.friendRecheck.hidden = unbound;
+
+    if (unbound) return;
+
+    els.friendReq.setAttribute("aria-busy", String(state.friendBusy));
+
+    var alreadyFriends = ["eligible", "too_recent", "check_disabled", "unknown_allow"].indexOf(state.eligibility) >= 0;
+
+    if (state.friendRequested) {
+      els.friendState.textContent = "请求已发送 · 待通过";
+      els.friendReq.textContent = "已申请";
+      els.friendReq.disabled = true;
+      els.friendNote.textContent = "请在 Steam 中通过好友请求，然后点击「重新检查」。";
+      els.friendLink.hidden = false;
+      return;
+    }
+
+    els.friendLink.hidden = true;
+
+    if (alreadyFriends) {
+      els.friendState.textContent = state.eligibility === "too_recent" ? "已是好友 · 2 天" : "已是好友";
+      els.friendReq.textContent = "已是好友";
+      els.friendReq.disabled = true;
+      els.friendNote.textContent = state.eligibility === "too_recent"
+        ? "需满 7 天，11-28 09:30 后可赠送。"
+        : "好友关系已满足赠送条件。";
+      return;
+    }
+
+    els.friendState.textContent = "尚未添加";
+    els.friendReq.textContent = state.friendBusy ? "申请中…" : "申请添加";
+    els.friendReq.disabled = state.friendBusy;
+    els.friendNote.textContent = state.friendBusy
+      ? "正在向服务账号提交好友申请。"
+      : "点击后由服务账号向你发送好友请求。";
+  }
+
+  function renderOverlay() {
+    var open = state.overlay !== "none";
+    els.overlay.hidden = !open;
+    qa("[data-dialog]").forEach(function (dialog) {
+      dialog.hidden = dialog.getAttribute("data-dialog") !== state.overlay;
+    });
+    renderPurchase();
+    renderFriend();
+  }
+
+  function renderControls() {
+    qa("[data-set-identity]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-set-identity") === state.identity));
+    });
+    qa("[data-set-elig]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-set-elig") === state.eligibility));
+    });
+    qa("[data-set-shop]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String((btn.getAttribute("data-set-shop") === "on") === state.shopEnabled));
+    });
+    qa("[data-set-tab]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-set-tab") === state.tab));
+    });
+    qa("[data-set-overlay]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-set-overlay") === state.overlay));
+    });
+    qa("[data-set-dialog]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-set-dialog") === state.dialogState));
+    });
+    qa("[data-set-inventory]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-set-inventory") === state.inventory));
+    });
+    qa("[data-tab]").forEach(function (btn) {
+      btn.setAttribute("aria-selected", String(btn.getAttribute("data-tab") === state.tab));
+    });
+
+    q('[data-readout="identity"]').textContent = identityLabels[state.identity];
+    q('[data-readout="elig"]').textContent = state.identity === "bound" ? eligLabels[state.eligibility] : "—";
+    q('[data-readout="tab"]').textContent = tabLabels[state.tab];
+    q('[data-readout="shop"]').textContent = state.shopEnabled ? "开启" : "关闭";
+    q('[data-readout="overlay"]').textContent = overlayLabels[state.overlay];
+
+    els.notesToggle.checked = state.notes;
+    els.notesList.hidden = !state.notes;
+  }
+
+  function render() {
+    document.body.setAttribute("data-notes", state.notes ? "on" : "off");
+    document.body.setAttribute("data-identity", state.identity);
+    document.body.setAttribute("data-current-tab", state.tab);
+    document.body.setAttribute("data-overlay", state.overlay);
+
+    var out = state.identity === "out";
+    var loading = state.identity === "loading";
+    els.loginGuide.hidden = !out;
+    els.tabs.hidden = out;
+    els.navUser.hidden = out;
+    els.pageActions.hidden = out || loading;
+
+    els.shopView.hidden = out || state.tab !== "shop";
+    els.giftView.hidden = out || state.tab !== "gifts";
+
+    renderShop();
+    renderEligibility();
+    renderOrders();
+    renderGift();
+    renderOverlay();
+    renderControls();
+  }
+
+  function closeOverlay() {
+    if (state.submitting || state.friendBusy) return;
+    state.overlay = "none";
+    render();
+  }
+
+  function setIdentity(identity) {
+    state.identity = identity;
+    state.overlay = "none";
+    state.friendRequested = false;
+    state.friendBusy = false;
+    render();
+  }
+
+  function setEligibility(eligibility) {
+    state.identity = "bound";
+    state.eligibility = eligibility;
+    state.shopEnabled = true;
+    state.tab = "shop";
+    state.overlay = "none";
+    state.friendRequested = false;
+    state.friendBusy = false;
+    render();
+  }
+
+  function setTab(tab) {
+    state.tab = tab;
+    state.overlay = "none";
+    render();
+  }
+
+  function setOverlay(kind) {
+    if (kind === "login") {
+      state.identity = "out";
+    } else if (kind === "bind") {
+      state.identity = "unbound";
+    } else if (kind === "purchase" || kind === "friend") {
+      if (state.identity === "out" || state.identity === "loading") state.identity = "bound";
+    }
+
+    state.overlay = kind;
+    if (kind === "purchase") {
+      state.dialogState = "ready";
+      state.submitting = false;
+    }
+    if (kind === "friend") {
+      state.friendRequested = false;
+      state.friendBusy = false;
+    }
+    render();
+  }
+
+  function setInventory(kind) {
+    state.identity = "bound";
+    state.tab = "gifts";
+    state.inventory = kind;
+    state.overlay = "none";
+    render();
+  }
+
+  function loginFlow() {
+    state.overlay = "none";
+    state.identity = "loading";
+    render();
+    window.setTimeout(function () {
+      if (state.identity !== "loading") return;
+      state.identity = "unbound";
+      render();
+      toast("已登录。");
+    }, 700);
+  }
+
+  function updateCharCounters() {
+    qa("[data-char]").forEach(function (counter) {
+      var area = document.getElementById(counter.getAttribute("data-char"));
+      if (area) counter.textContent = area.value.length + " / 512";
+    });
+  }
+
+  function payOrder(btn) {
+    if (btn.disabled) return;
+    var row = btn.closest(".order-row");
+    var game = row.querySelector(".order-game").textContent;
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    btn.textContent = "支付中…";
+    window.setTimeout(function () {
+      var pill = row.querySelector(".pill");
+      pill.className = "pill is-paid";
+      pill.textContent = "已支付 · 待赠送";
+      row.querySelector(".order-actions").innerHTML =
+        '<button type="button" class="btn btn-secondary" data-action="order-retry">重试赠送</button>';
+      toast("支付成功，赠送尚未完成，可稍后重试赠送。");
+      void game;
+    }, 900);
+  }
+
+  function cancelOrder(btn) {
+    if (btn.disabled) return;
+    var row = btn.closest(".order-row");
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    btn.textContent = "取消中…";
+    window.setTimeout(function () {
+      var pill = row.querySelector(".pill");
+      pill.className = "pill is-cancelled";
+      pill.textContent = "已取消";
+      row.querySelector(".order-actions").innerHTML = "";
+      toast("订单已取消，锁定的礼物已释放。");
+    }, 900);
+  }
+
+  function retryOrder(btn) {
+    if (btn.disabled) return;
+    var row = btn.closest(".order-row");
+    var game = row.querySelector(".order-game").textContent;
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    btn.textContent = "赠送中…";
+    window.setTimeout(function () {
+      var pill = row.querySelector(".pill");
+      pill.className = "pill is-gifted";
+      pill.textContent = "已赠送";
+      row.querySelector(".order-actions").innerHTML = "";
+      toast("服务账号已赠送「" + game + "」。");
+    }, 900);
+  }
+
+  function scrollToView(target) {
+    if (target === "orders") {
+      state.tab = "shop";
+      state.overlay = "none";
+      render();
+      window.requestAnimationFrame(function () {
+        els.ordersSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      return;
+    }
+    if (target === "gifts") {
+      state.tab = "gifts";
+      state.overlay = "none";
+      render();
+      window.requestAnimationFrame(function () {
+        els.pageScroll.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      return;
+    }
+    els.pageScroll.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  document.addEventListener("click", function (event) {
+    var control = event.target.closest("[data-set-identity], [data-set-elig], [data-set-shop], [data-set-tab], [data-set-overlay], [data-set-dialog], [data-set-inventory], [data-scroll], [data-tab], [data-mode]");
+    if (control) {
+      if (control.hasAttribute("data-set-identity")) setIdentity(control.getAttribute("data-set-identity"));
+      else if (control.hasAttribute("data-set-elig")) setEligibility(control.getAttribute("data-set-elig"));
+      else if (control.hasAttribute("data-set-shop")) {
+        state.shopEnabled = control.getAttribute("data-set-shop") === "on";
+        state.overlay = "none";
+        render();
+      } else if (control.hasAttribute("data-set-tab")) setTab(control.getAttribute("data-set-tab"));
+      else if (control.hasAttribute("data-set-overlay")) setOverlay(control.getAttribute("data-set-overlay"));
+      else if (control.hasAttribute("data-set-dialog")) {
+        state.dialogState = control.getAttribute("data-set-dialog");
+        state.submitting = false;
+        state.overlay = "purchase";
+        if (state.identity === "out" || state.identity === "loading") state.identity = "bound";
+        render();
+      } else if (control.hasAttribute("data-set-inventory")) setInventory(control.getAttribute("data-set-inventory"));
+      else if (control.hasAttribute("data-scroll")) scrollToView(control.getAttribute("data-scroll"));
+      else if (control.hasAttribute("data-tab")) setTab(control.getAttribute("data-tab"));
+      else if (control.hasAttribute("data-mode")) {
+        state.mode = control.getAttribute("data-mode");
+        state.query = "hades";
+        render();
+      }
+      return;
+    }
+
+    var actionEl = event.target.closest("[data-action]");
+    if (!actionEl) {
+      if (event.target === els.overlay) closeOverlay();
+      return;
+    }
+
+    switch (actionEl.getAttribute("data-action")) {
+      case "login":
+        loginFlow();
+        break;
+      case "open-friend":
+        state.overlay = "friend";
+        render();
+        break;
+      case "refresh-elig":
+        toast("资格已刷新。");
+        break;
+      case "recheck-shop":
+        state.shopEnabled = true;
+        state.overlay = "none";
+        render();
+        toast("游戏出售服务已恢复。");
+        break;
+      case "buy":
+        if (actionEl.disabled) break;
+        if (state.identity === "out") state.overlay = "login";
+        else if (state.identity === "unbound") state.overlay = "bind";
+        else {
+          state.overlay = "purchase";
+          state.dialogState = "ready";
+          state.submitting = false;
+        }
+        render();
+        break;
+      case "confirm-order":
+        if (state.submitting) break;
+        state.submitting = true;
+        render();
+        window.setTimeout(function () {
+          state.submitting = false;
+          state.overlay = "none";
+          render();
+          toast("已锁定一份「星露谷物语」，请在 15 分钟内完成支付。");
+        }, 900);
+        break;
+      case "retry-purchase":
+        state.dialogState = "ready";
+        render();
+        break;
+      case "close-overlay":
+        closeOverlay();
+        break;
+      case "request-friend":
+        if (state.friendBusy || state.friendRequested || actionEl.disabled) break;
+        state.friendBusy = true;
+        renderFriend();
+        window.setTimeout(function () {
+          state.friendBusy = false;
+          state.friendRequested = true;
+          renderFriend();
+          toast("好友请求已发送，请在 Steam 中通过。");
+        }, 800);
+        break;
+      case "recheck-friend":
+        toast(state.friendRequested ? "好友请求仍在等待通过。" : "好友状态已是最新。");
+        break;
+      case "bind-continue":
+        state.identity = "bound";
+        state.overlay = "friend";
+        render();
+        toast("Steam 账号已绑定。");
+        break;
+      case "bind-confirm":
+        state.identity = "bound";
+        state.overlay = "none";
+        render();
+        toast("Steam 账号已绑定。");
+        break;
+      case "login-submit":
+        loginFlow();
+        break;
+      case "open-bind":
+        state.overlay = "bind";
+        render();
+        break;
+      case "refresh-orders":
+        toast("订单已刷新。");
+        break;
+      case "order-pay":
+        payOrder(actionEl);
+        break;
+      case "order-cancel":
+        cancelOrder(actionEl);
+        break;
+      case "order-retry":
+        retryOrder(actionEl);
+        break;
+      case "refresh-gifts":
+        toast("赠送记录已刷新。");
+        break;
+      case "reload-inventory":
+        state.inventory = "loaded";
+        render();
+        toast("库存已重新加载。");
+        break;
+      case "sync-friends":
+        state.inventory = "loaded";
+        render();
+        toast("好友已同步。");
+        break;
+      case "send-gift":
+        if (state.manualGift) {
+          var giftId = document.getElementById("giftIdInput").value.trim();
+          if (!giftId) {
+            toast("请填写礼物 ID。");
+            break;
+          }
+          if (!/^\d{1,32}$/.test(giftId)) {
+            toast("礼物 ID 只能是 32 位以内的数字。");
+            break;
+          }
+        }
+        if (state.manualFriend) {
+          var friendId = document.getElementById("friendIdInput").value.trim();
+          if (!friendId) {
+            toast("请填写收礼好友的 SteamID64。");
+            break;
+          }
+          if (friendId === "76561190000000000") {
+            toast("不能给自己赠送游戏。");
+            break;
+          }
+        }
+        toast("游戏赠送成功。");
+        els.giftMessage.value = "";
+        updateCharCounters();
+        break;
+      case "toggle-manual-gift":
+        state.manualGift = !state.manualGift;
+        render();
+        break;
+      case "toggle-manual-friend":
+        state.manualFriend = !state.manualFriend;
+        render();
+        break;
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && state.overlay !== "none") closeOverlay();
+  });
+
+  els.searchForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var value = els.searchInput.value.trim();
+    if (!value) {
+      state.mode = "catalog";
+    } else {
+      state.query = value;
+      state.mode = "search";
+    }
+    render();
+  });
+
+  els.giftMessage.addEventListener("input", updateCharCounters);
+  document.getElementById("purchaseMessage").addEventListener("input", updateCharCounters);
+
+  els.notesToggle.addEventListener("change", function () {
+    state.notes = els.notesToggle.checked;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
