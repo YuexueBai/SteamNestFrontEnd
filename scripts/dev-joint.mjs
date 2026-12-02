@@ -16,7 +16,7 @@
  *
  * 说明：后端 8000 的 / 是旧版静态页；联调请打开前端地址。
  */
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
@@ -75,13 +75,49 @@ async function waitFor(url, timeoutMs) {
   return false
 }
 
+function venvPython(venvDir) {
+  return process.platform === 'win32'
+    ? path.join(venvDir, 'Scripts', 'python.exe')
+    : path.join(venvDir, 'bin', 'python')
+}
+
+/**
+ * 依次尝试：环境变量 → <backend>/.venv（当前仓库布局）→ <backend>/../.venv（旧布局），
+ * 最后才回退到 PATH 里的 python3 / python。
+ */
 function resolvePython() {
   if (process.env.STEAMNEST_PYTHON) return process.env.STEAMNEST_PYTHON
-  const venv =
-    process.platform === 'win32'
-      ? path.join(backendDir, '..', '.venv', 'Scripts', 'python.exe')
-      : path.join(backendDir, '..', '.venv', 'bin', 'python')
-  return existsSync(venv) ? venv : 'python'
+  const candidates = [
+    path.join(backendDir, '.venv'),
+    path.join(backendDir, '..', '.venv'),
+  ].map(venvPython)
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate
+  }
+  return process.platform === 'win32' ? 'python' : 'python3'
+}
+
+/** 启动前确认解释器真的装了后端依赖，避免只看到 uvicorn 的报错堆栈。 */
+function hasUvicorn(python) {
+  const result = spawnSync(python, ['-c', 'import uvicorn'], {
+    cwd: backendDir,
+    stdio: 'ignore',
+    windowsHide: true,
+    timeout: 10_000,
+  })
+  return result.status === 0
+}
+
+/** Vite 8 要求 Node ^20.19.0 || >=22.12.0。 */
+function checkNodeVersion() {
+  const [major, minor] = process.versions.node.split('.').map(Number)
+  const ok = (major === 20 && minor >= 19) || major > 22 || (major === 22 && minor >= 12)
+  if (!ok) {
+    console.warn(
+      `! 当前 Node ${process.versions.node} 低于 Vite 8 要求的 20.19+ / 22.12+，前端可能无法启动。`,
+    )
+  }
+  return ok
 }
 
 function spawnChild(tag, command, commandArgs, options) {
@@ -150,6 +186,16 @@ async function startBackend() {
   }
 
   const python = resolvePython()
+  if (!hasUvicorn(python)) {
+    console.error(
+      `! 解释器无法导入 uvicorn：${python}\n` +
+        '  请使用后端虚拟环境，或先安装依赖：\n' +
+        `    "${python}" -m pip install -r requirements.txt\n` +
+        '  也可用 STEAMNEST_PYTHON 指定解释器路径。',
+    )
+    return
+  }
+  console.log(`… 后端解释器  ${python}`)
   console.log(`… 启动后端  ${python} -m uvicorn app.main:app --port ${backendPort}`)
   spawnChild(
     'backend',
@@ -206,13 +252,14 @@ async function main() {
   console.log('SteamNest 联调启动')
   console.log(`  后端目录  ${backendDir}`)
   console.log(`  代理目标  ${backendUrl}`)
+  checkNodeVersion()
   console.log('')
 
   await startBackend()
   await startFrontend()
 
   if (children.size === 0) {
-    console.log('\n没有需要启动的进程（端口已占用或被跳过）。')
+    console.log('\n没有可启动的进程（端口已占用、被跳过或依赖缺失，原因见上方提示）。')
     console.log(`前端  ${frontendUrl}/#/`)
     console.log(`后端  ${backendUrl}`)
     return

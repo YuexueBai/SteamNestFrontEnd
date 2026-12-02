@@ -57,17 +57,12 @@ export function useGameGiftingPageLogic() {
   const {
     mode: shopMode,
     query: shopQuery,
-    page: shopPage,
     items: shopItems,
     status: shopStatus,
     error: shopError,
-    totalPages: shopTotalPages,
-    showPager: shopShowPager,
     statusLine: shopStatusLine,
     loadFeatured,
-    loadCatalog,
     search: searchShop,
-    goToPage,
     retry: retryShop,
     reloadCurrent: reloadShop,
     reset: resetShop,
@@ -338,13 +333,8 @@ export function useGameGiftingPageLogic() {
     void featuresStore.load(true)
   }
 
-  function handleShopModeChange(mode: 'featured' | 'catalog'): void {
-    if (mode === 'featured') void loadFeatured()
-    else void loadCatalog(1)
-  }
-
-  function handleShopPageChange(targetPage: number): void {
-    void goToPage(targetPage)
+  function handleShowFeaturedGames(): void {
+    void loadFeatured()
   }
 
   function handleShopSearch(query: string): void {
@@ -412,12 +402,9 @@ export function useGameGiftingPageLogic() {
     isFriendDialogOpen,
     shopMode,
     shopQuery,
-    shopPage,
     shopItems,
     shopStatus,
     shopError,
-    shopTotalPages,
-    shopShowPager,
     shopStatusLine,
     retryShop,
     eligibilityData,
@@ -448,8 +435,7 @@ export function useGameGiftingPageLogic() {
     handleStartPurchase,
     handlePurchaseSubmit,
     handlePurchaseForbidden,
-    handleShopModeChange,
-    handleShopPageChange,
+    handleShowFeaturedGames,
     handleShopSearch,
     handleRefreshEligibility,
     handleSelectProvider,

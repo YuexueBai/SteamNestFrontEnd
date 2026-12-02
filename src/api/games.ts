@@ -6,20 +6,15 @@ import type { GiftEligibility, GiftProvider } from '@/types/gifts'
 interface RawGameList {
   games?: GameSummary[]
   total?: number
-  page?: number
-  page_size?: number
   source?: string
 }
 
-/** 推荐接口可能不带分页字段；统一补齐，组件不必区分两个来源。 */
-function normalizeList(data: RawGameList, page: number, pageSize: number): GameList {
+function normalizeList(data: RawGameList): GameList {
   const games = Array.isArray(data.games) ? data.games : []
   return {
     games,
     total: Number(data.total ?? games.length) || 0,
-    page: Number(data.page ?? page) || page,
-    page_size: Number(data.page_size ?? pageSize) || pageSize,
-    source: data.source === 'catalog' ? 'catalog' : 'steam',
+    source: 'steam',
   }
 }
 
@@ -36,21 +31,19 @@ export async function fetchFeaturedGames(
   const params = providerParams(providerId)
   const suffix = params.toString() ? `?${params.toString()}` : ''
   const data = await apiRequest<RawGameList>(`/steam/games/featured${suffix}`, { token })
-  return normalizeList(data, 1, data.page_size ?? 20)
+  return normalizeList(data)
 }
 
-export async function fetchGameList(
+export async function searchGames(
   token: string,
-  params: { query?: string; page: number; pageSize: number; providerId?: string | null },
+  params: { query: string; providerId?: string | null },
 ): Promise<GameList> {
   const search = providerParams(params.providerId)
-  const query = params.query?.trim() ?? ''
+  const query = params.query.trim()
   if (query) search.set('query', query)
-  search.set('page', String(params.page))
-  search.set('page_size', String(params.pageSize))
 
   const data = await apiRequest<RawGameList>(`/steam/games?${search.toString()}`, { token })
-  return normalizeList(data, params.page, params.pageSize)
+  return normalizeList(data)
 }
 
 export function fetchGameDetail(

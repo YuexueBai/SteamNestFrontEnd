@@ -1,5 +1,6 @@
-import { computed, useId } from 'vue'
+import { computed, useId, useTemplateRef } from 'vue'
 
+import { useScrollCue } from '@/composables/useScrollCue'
 import type { AwardActionKind, AwardOrder } from '@/types/awards'
 
 export interface AwardOrdersSectionProps {
@@ -34,6 +35,14 @@ export function useAwardOrdersSectionLogic(
   const titleId = `${useId()}-orders-title`
   const hasAnyBusyAction = computed(() => props.actionBusy !== null)
 
+  const scrollBodyElement = useTemplateRef<HTMLElement>('scrollBody')
+  const {
+    overflowing: isScrollOverflowing,
+    canScrollUp,
+    canScrollDown,
+    thumbStyle: scrollThumbStyle,
+  } = useScrollCue(scrollBodyElement)
+
   function getOrderBusyKind(orderId: number): AwardActionKind | null {
     const busyState = props.actionBusy
     return busyState && busyState.orderId === orderId ? busyState.kind : null
@@ -62,6 +71,10 @@ export function useAwardOrdersSectionLogic(
   return {
     titleId,
     hasAnyBusyAction,
+    isScrollOverflowing,
+    canScrollUp,
+    canScrollDown,
+    scrollThumbStyle,
     getOrderBusyKind,
     handlePay,
     handleCancel,

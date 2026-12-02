@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 
 import vue from '@vitejs/plugin-vue'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 const MIME_TYPES: Record<string, string> = {
   '.png': 'image/png',
@@ -136,33 +136,51 @@ function awardsMediaDevPlugin(): Plugin {
   }
 }
 
-// 联调脚本 dev-joint.mjs 通过该变量指向实际后端；默认本地 8000。
-const apiTarget =
-  process.env.STEAMNEST_BACKEND_URL?.trim() || 'http://127.0.0.1:8000'
+/**
+ * 本机开发配置优先级：进程环境变量（dev:joint 会设置）> `.env.local` / `.env` > 默认值。
+ * 这样 `npm run dev` 也能通过 `.env.local` 改后端地址和前端端口，不必每次设环境变量。
+ */
+function readSetting(env: Record<string, string>, key: string): string | undefined {
+  const fromProcess = process.env[key]?.trim()
+  if (fromProcess) return fromProcess
+  return env[key]?.trim() || undefined
+}
 
-export default defineConfig({
-  plugins: [vue(), awardsMediaDevPlugin()],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
-  },
-  server: {
-    proxy: {
-      // 开发时同源调用 /auth/*、/steam/*，与生产 Nginx 反代保持一致。
-      '/auth': {
-        target: apiTarget,
-        changeOrigin: true,
-      },
-      '/steam': {
-        target: apiTarget,
-        changeOrigin: true,
-      },
-      // 公开功能开关，与生产同源反代一致。
-      '/features': {
-        target: apiTarget,
-        changeOrigin: true,
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  // 联调脚本 dev-joint.mjs 通过进程环境变量指向实际后端；默认本地 8000。
+  const apiTarget = (
+    readSetting(env, 'STEAMNEST_BACKEND_URL') ?? 'http://127.0.0.1:8000'
+  ).replace(/\/+$/, '')
+  const port = Number(readSetting(env, 'STEAMNEST_FRONTEND_PORT'))
+  const host = readSetting(env, 'STEAMNEST_FRONTEND_HOST')
+
+  return {
+    plugins: [vue(), awardsMediaDevPlugin()],
+    resolve: {
+      alias: {
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
-  },
+    server: {
+      ...(host ? { host } : {}),
+      ...(Number.isInteger(port) && port > 0 ? { port } : {}),
+      proxy: {
+        // 开发时同源调用 /auth/*、/steam/*，与生产 Nginx 反代保持一致。
+        '/auth': {
+          target: apiTarget,
+          changeOrigin: true,
+        },
+        '/steam': {
+          target: apiTarget,
+          changeOrigin: true,
+        },
+        // 公开功能开关，与生产同源反代一致。
+        '/features': {
+          target: apiTarget,
+          changeOrigin: true,
+        },
+      },
+    },
+  }
 })

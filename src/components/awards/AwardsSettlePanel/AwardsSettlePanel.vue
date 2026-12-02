@@ -10,6 +10,9 @@ const emit = defineEmits<AwardsSettlePanelEmit>()
 const {
   shortageHintText,
   isInitialLoading,
+  visibleProviders,
+  remainingProviderCount,
+  hasMoreProviders,
   overflowing,
   canScrollUp,
   canScrollDown,
@@ -18,7 +21,10 @@ const {
   getProviderSubtitle,
   getProviderTooltip,
   getProviderDisabled,
+  getProviderFriendAction,
   handleSelectProvider,
+  handleAddFriend,
+  handleLoadMoreProviders,
 } = useAwardsSettlePanelLogic(props, emit)
 </script>
 
@@ -28,7 +34,7 @@ const {
       <header class="awards-settle-panel__label-row">
         <div class="awards-settle-panel__label-group">
           <h3 class="awards-settle-panel__label">服务账号</h3>
-          <span v-if="overflowing" class="awards-settle-panel__count">
+          <span v-if="overflowing || hasMoreProviders" class="awards-settle-panel__count">
             {{ props.providers.length }}
           </span>
         </div>
@@ -62,20 +68,35 @@ const {
           v-else
           ref="providerListRef"
           class="awards-settle-panel__provider-list"
-          role="radiogroup"
-          aria-label="服务账号"
         >
-          <AwardProviderRow
-            v-for="provider in props.providers"
-            :key="provider.steam_id"
-            :provider="provider"
-            :selected="provider.steam_id === props.providerId"
-            :dot-state="getProviderDotState(provider.steam_id)"
-            :subtitle-override="getProviderSubtitle(provider.steam_id)"
-            :tooltip-override="getProviderTooltip(provider.steam_id)"
-            :disabled-override="getProviderDisabled(provider.steam_id)"
-            @select="handleSelectProvider"
-          />
+          <div
+            class="awards-settle-panel__provider-items"
+            role="radiogroup"
+            aria-label="服务账号"
+          >
+            <AwardProviderRow
+              v-for="provider in visibleProviders"
+              :key="provider.steam_id"
+              :provider="provider"
+              :selected="provider.steam_id === props.providerId"
+              :dot-state="getProviderDotState(provider.steam_id)"
+              :subtitle-override="getProviderSubtitle(provider.steam_id)"
+              :tooltip-override="getProviderTooltip(provider.steam_id)"
+              :disabled-override="getProviderDisabled(provider.steam_id)"
+              :friend-action="getProviderFriendAction(provider.steam_id)"
+              @select="handleSelectProvider"
+              @add-friend="handleAddFriend"
+            />
+          </div>
+
+          <button
+            v-if="hasMoreProviders"
+            class="awards-settle-panel__load-more"
+            type="button"
+            @click="handleLoadMoreProviders"
+          >
+            下滑加载更多（剩余 {{ remainingProviderCount }} 个）
+          </button>
         </div>
 
         <span

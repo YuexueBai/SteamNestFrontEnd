@@ -10,6 +10,17 @@ import {
 } from '@/utils/awards'
 import { AVATAR_BASE } from '@/utils/avatars'
 
+export type ProviderFriendActionKind = 'add' | 'sending' | 'sent' | 'days'
+
+export type ProviderFriendActionTone = 'ok' | 'warn' | 'muted'
+
+export interface ProviderFriendAction {
+  kind: ProviderFriendActionKind
+  label: string
+  tone?: ProviderFriendActionTone
+  tooltip?: string
+}
+
 export interface AwardProviderRowProps {
   provider: AwardProviderView
   selected: boolean
@@ -21,15 +32,23 @@ export interface AwardProviderRowProps {
   tooltipOverride?: string | null
   /** 覆盖硬禁用状态（游戏模式下由赠送资格可用性决定）。 */
   disabledOverride?: boolean | null
+  /** 游戏模式下的好友操作点或好友天数标签（非好友可点「添加好友」，发送后显示「已发送」，成为好友后显示天数）。 */
+  friendAction?: ProviderFriendAction | null
 }
 
 export type AwardProviderRowEmit = {
   select: [steamId: string]
+  'add-friend': [steamId: string]
+}
+
+type AwardProviderRowEmitFn = {
+  (event: 'select', steamId: string): void
+  (event: 'add-friend', steamId: string): void
 }
 
 export function useAwardProviderRowLogic(
   props: Readonly<Required<AwardProviderRowProps>>,
-  emit: (event: 'select', steamId: string) => void,
+  emit: AwardProviderRowEmitFn,
 ) {
   const awardAssetsStore = useAwardAssetsStore()
 
@@ -114,12 +133,41 @@ export function useAwardProviderRowLogic(
 
   const rowAriaLabel = computed(() => {
     const base = `${displayName.value}，${pointsSummaryText.value}`
-    return dotStatusAnnouncement.value ? `${base}，${dotStatusAnnouncement.value}` : base
+    const withFriend = props.friendAction ? `${base}，${props.friendAction.label}` : base
+    return dotStatusAnnouncement.value
+      ? `${withFriend}，${dotStatusAnnouncement.value}`
+      : withFriend
+  })
+
+  const isFriendActionButton = computed(
+    () => props.friendAction?.kind === 'add' || props.friendAction?.kind === 'sending',
+  )
+
+  const friendTagToneClass = computed(() => {
+    const action = props.friendAction
+    if (!action) return ''
+    if (action.kind === 'sent') return 'award-provider-row__friend-tag--sent'
+    if (action.tone === 'ok') return 'award-provider-row__friend-tag--ok'
+    if (action.tone === 'warn') return 'award-provider-row__friend-tag--warn'
+    return 'award-provider-row__friend-tag--muted'
   })
 
   function handleSelectProvider(): void {
     if (isHardBlocked.value) return
     emit('select', props.provider.steam_id)
+  }
+
+  function handleRowKeydown(event: KeyboardEvent): void {
+    if (event.target !== event.currentTarget) return
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      handleSelectProvider()
+    }
+  }
+
+  function handleAddFriend(): void {
+    if (isHardBlocked.value || props.friendAction?.kind !== 'add') return
+    emit('add-friend', props.provider.steam_id)
   }
 
   return {
@@ -131,6 +179,10 @@ export function useAwardProviderRowLogic(
     pointsSummaryText,
     tooltipText,
     rowAriaLabel,
+    isFriendActionButton,
+    friendTagToneClass,
     handleSelectProvider,
+    handleRowKeydown,
+    handleAddFriend,
   }
 }

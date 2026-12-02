@@ -1,9 +1,15 @@
 import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 
+import { useProgressiveList } from '@/composables/useProgressiveList'
 import { useScrollCue } from '@/composables/useScrollCue'
 import { useAwardAssetsStore } from '@/stores/awardAssets'
 import type { GiftProvider } from '@/types/gifts'
 import { providerAvatarUrl } from '@/utils/awards'
+
+const INITIAL_PROVIDER_COUNT = 8
+const PROVIDER_BATCH_SIZE = 8
+const PROVIDER_SCROLL_THRESHOLD_PX = 120
+const PROVIDER_SCROLL_THROTTLE_MS = 200
 
 export interface GameServiceAccountPickerProps {
   providers: GiftProvider[]
@@ -44,8 +50,31 @@ export function useGameServiceAccountPickerLogic(
     update: updateScrollCue,
   } = useScrollCue(providerListElement)
 
+  const providerList = computed(() => props.providers)
+  const selectedProviderIndex = computed(() =>
+    props.providerId
+      ? props.providers.findIndex((provider) => provider.steam_id === props.providerId)
+      : -1,
+  )
+
+  const {
+    visibleItems: visibleProviders,
+    remainingCount: remainingProviderCount,
+    hasMore: hasMoreProviders,
+    loadMore: loadMoreProviders,
+  } = useProgressiveList({
+    items: providerList,
+    container: providerListElement,
+    initialCount: INITIAL_PROVIDER_COUNT,
+    batchSize: PROVIDER_BATCH_SIZE,
+    thresholdPx: PROVIDER_SCROLL_THRESHOLD_PX,
+    throttleMs: PROVIDER_SCROLL_THROTTLE_MS,
+    ensureVisibleIndex: selectedProviderIndex,
+    observeWindow: true,
+  })
+
   watch(
-    () => props.providers.length,
+    () => [visibleProviders.value.length, hasMoreProviders.value] as const,
     async () => {
       await nextTick()
       updateScrollCue()
@@ -125,12 +154,19 @@ export function useGameServiceAccountPickerLogic(
     emit('add-friend')
   }
 
+  function handleLoadMoreProviders(): void {
+    loadMoreProviders()
+  }
+
   return {
     isScrollOverflowing,
     canScrollUp,
     canScrollDown,
     scrollThumbStyle,
     hasProviders,
+    visibleProviders,
+    remainingProviderCount,
+    hasMoreProviders,
     isRefreshBusy,
     getProviderDisplayName,
     getProviderAvatarUrl,
@@ -141,5 +177,6 @@ export function useGameServiceAccountPickerLogic(
     handleSelectProvider,
     handleRefresh,
     handleAddFriend,
+    handleLoadMoreProviders,
   }
 }

@@ -189,6 +189,31 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     providerId.value = next?.steam_id ?? null
   }
 
+  /** 把单账号实时资格结果同步回 providers 列表，确保列表行里的好友天数与资格状态最新。 */
+  function syncProviderFromEligibility(result: GiftEligibility): void {
+    const serviceId = result.service_steam_id
+    if (!serviceId) return
+    const index = providers.value.findIndex((item) => item.steam_id === serviceId)
+    if (index < 0) return
+    const current = providers.value[index]
+    const updated: GiftProvider = {
+      ...current,
+      eligible: result.eligible,
+      reason: result.reason,
+      friendship_days: result.friendship_days,
+      required_friend_days: result.required_friend_days,
+      error: null,
+      balance_status: result.balance_status ?? current.balance_status,
+      balance_cents: result.balance_cents ?? current.balance_cents,
+      balance_currency: result.balance_currency ?? current.balance_currency,
+      balance_formatted: result.balance_formatted ?? current.balance_formatted,
+      balance_error: result.balance_error ?? current.balance_error,
+    }
+    const next = providers.value.slice()
+    next[index] = updated
+    providers.value = next
+  }
+
   function loadProviders(refresh = false): Promise<void> {
     const token = auth.session?.accessToken
     if (!token) {
@@ -283,6 +308,7 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
       const result = await fetchGiftEligibility(token, refresh, providerId.value)
       if (disposed || mySequence !== sequence) return
       data.value = result
+      syncProviderFromEligibility(result)
       status.value = 'ready'
       error.value = ''
     } catch (caught) {
@@ -339,6 +365,27 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     clearProviders()
   }
 
+  /** 针对指定服务账号执行一次实时回源刷新并更新对应行（例如刷新非当前选中的待通过好友账号）。 */
+  async function refreshProvider(targetSteamId: string): Promise<void> {
+    const token = auth.session?.accessToken
+    if (!token || !targetSteamId) return
+    try {
+      const result = await fetchGiftEligibility(token, true, targetSteamId)
+      if (disposed) return
+      syncProviderFromEligibility(result)
+      if (providerId.value === targetSteamId) {
+        data.value = result
+        status.value = 'ready'
+        error.value = ''
+      }
+    } catch (caught) {
+      if (disposed) return
+      if (caught instanceof ApiError && caught.status === 401) {
+        options.onUnauthorized()
+      }
+    }
+  }
+
   return {
     data,
     status,
@@ -352,6 +399,7 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     selectedProvider,
     selectProvider,
     loadProviders,
+    refreshProvider,
     view,
     load,
     clear,

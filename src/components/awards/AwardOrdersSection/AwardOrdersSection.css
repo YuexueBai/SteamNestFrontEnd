@@ -1,13 +1,16 @@
 .award-orders-section {
-  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .award-orders-section__header {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .award-orders-section__title {
@@ -53,10 +56,94 @@
   cursor: progress;
 }
 
+.award-orders-section__columns {
+  display: grid;
+  flex: none;
+  grid-template-columns: 52px minmax(0, 1fr) 64px 80px 104px 14px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 8px;
+  font-size: 11px;
+  color: var(--sn-text-3, #85858b);
+}
+
+.award-orders-section__col-right {
+  text-align: right;
+}
+
+.award-orders-section__scroll-frame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.award-orders-section__scroll-body {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 0 4px 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.award-orders-section__scroll-body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.award-orders-section__fade {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  z-index: 1;
+  height: 18px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.award-orders-section__fade--top {
+  top: 0;
+  background: linear-gradient(180deg, rgba(27, 27, 29, 0.96), rgba(27, 27, 29, 0));
+}
+
+.award-orders-section__fade--bottom {
+  bottom: 0;
+  background: linear-gradient(0deg, rgba(26, 26, 28, 0.96), rgba(26, 26, 28, 0));
+}
+
+.award-orders-section__scroll-frame--can-up .award-orders-section__fade--top,
+.award-orders-section__scroll-frame--can-down .award-orders-section__fade--bottom {
+  opacity: 1;
+}
+
+.award-orders-section__rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -12px;
+  width: 3px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.award-orders-section__thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: rgba(237, 237, 237, 0.22);
+}
+
 .award-orders-section__list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -94,4 +181,18 @@
   padding: 16px 0;
   font-size: 12.5px;
   color: var(--sn-text-3, #85858b);
+}
+
+@media (max-width: 640px) {
+  .award-orders-section__columns {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .award-orders-section__refresh,
+  .award-orders-section__unlock,
+  .award-orders-section__fade {
+    transition: none;
+  }
 }

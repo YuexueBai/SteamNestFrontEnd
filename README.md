@@ -534,8 +534,11 @@ POST /steam/awards/orders/{id}/retry
 
 ## 开发
 
+环境要求：Node `^20.19` 或 `>=22.12`（Vite 8）、Python 3.12；后端依赖装在
+`../SteamNest/backend/.venv`。
+
 ```bash
-npm install
+npm install          # 首次拉取依赖
 npm run dev          # 本地开发
 npm run build        # 类型检查 + 生产构建
 npm run preview      # 预览构建产物
@@ -544,6 +547,10 @@ npm run type-check   # 仅类型检查
 
 开发时 `/auth/*`、`/steam/*`、`/features` 由 Vite 代理到 `http://127.0.0.1:8000`。
 也可用 `VITE_API_BASE` 指向其他后端地址。
+
+本机覆盖：复制 `.env.example` 为 `.env.local`（`*.local` 已被忽略），设置
+`STEAMNEST_BACKEND_URL` / `STEAMNEST_FRONTEND_PORT` 即可，无需改代码。
+进程环境变量优先于 `.env.local`。
 
 ### 联调一键启动
 
@@ -557,7 +564,9 @@ npm run dev:joint
 `scripts/dev-joint.cmd`。
 
 - 后端地址默认按同级目录推断，可用 `STEAMNEST_BACKEND_DIR` 指定；
-  解释器默认用 `<backend>/../.venv`，可用 `STEAMNEST_PYTHON` 覆盖。
+  解释器优先用 `<backend>/.venv`，其次兼容旧布局 `<backend>/../.venv`，
+  可用 `STEAMNEST_PYTHON` 覆盖。启动前会检查该解释器能否导入 `uvicorn`，
+  缺失时直接提示安装命令，而不是等到后端进程报错。
 - 端口可用 `STEAMNEST_BACKEND_PORT` / `STEAMNEST_FRONTEND_PORT` 调整；
   `STEAMNEST_BACKEND_URL` 会作为 Vite 代理目标（也可指向其他机器上的后端）。
 - 端口已被占用时只跳过对应服务，不会重复启动；只想启动其中一端时加

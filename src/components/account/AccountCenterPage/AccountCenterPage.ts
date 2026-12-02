@@ -172,6 +172,15 @@ export function useAccountCenterPageLogic() {
     }
   })
 
+  function handleBack(): void {
+    const historyState = window.history.state as { back?: string | null } | null
+    if (historyState?.back) {
+      router.back()
+      return
+    }
+    void router.push('/')
+  }
+
   function showNotification(message: string, variant: 'success' | 'error' = 'success'): void {
     toast.show(message, variant, 2600)
   }
@@ -405,6 +414,7 @@ export function useAccountCenterPageLogic() {
     areOrdersLocked,
     awardOrdersStatusLine,
     selectOrderTab,
+    handleBack,
     handleOrdersUnlock,
     handleRefreshAwardOrders,
     handleRefreshGameOrders,

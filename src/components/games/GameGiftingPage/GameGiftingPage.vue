@@ -14,12 +14,9 @@ const {
   isFriendDialogOpen,
   shopMode,
   shopQuery,
-  shopPage,
   shopItems,
   shopStatus,
   shopError,
-  shopTotalPages,
-  shopShowPager,
   shopStatusLine,
   retryShop,
   eligibilityData,
@@ -50,8 +47,7 @@ const {
   handleStartPurchase,
   handlePurchaseSubmit,
   handlePurchaseForbidden,
-  handleShopModeChange,
-  handleShopPageChange,
+  handleShowFeaturedGames,
   handleShopSearch,
   handleRefreshEligibility,
   handleSelectProvider,
@@ -135,14 +131,10 @@ const {
               :error="shopError"
               :mode="shopMode"
               :query="shopQuery"
-              :page="shopPage"
-              :total-pages="shopTotalPages"
-              :show-pager="shopShowPager"
               :status-line="shopStatusLine"
               :selected-id="selectedGame?.app_id ?? null"
               @search="handleShopSearch"
-              @set-mode="handleShopModeChange"
-              @change-page="handleShopPageChange"
+              @show-featured="handleShowFeaturedGames"
               @select="handleSelectGame"
               @retry="retryShop"
             />

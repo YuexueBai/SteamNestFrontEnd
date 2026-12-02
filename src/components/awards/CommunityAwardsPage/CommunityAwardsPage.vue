@@ -80,9 +80,13 @@ const {
   settleProviderSubtitles,
   settleProviderTooltips,
   settleProviderDisabled,
+  settleProviderFriendActions,
   settleStatusHint,
-  showGameAddFriendAction,
+  showGameRefreshEligibilityAction,
+  isGameEligibilityRefreshing,
   handleSelectSettleProvider,
+  handleAddProviderFriend,
+  handleRefreshGameEligibility,
   handleBuyClick,
   handleRequireAuth,
   handleBindSteam,
@@ -104,25 +108,17 @@ const {
   isFriendDialogOpen,
   shopMode,
   shopQuery,
-  shopPage,
   shopItems,
   shopStatus,
   shopError,
-  shopLoadingMore,
-  shopHasMore,
-  shopTotalPages,
-  shopShowPager,
   shopStatusLine,
   shouldShowShopPending,
   shouldShowShopClosed,
   retryShop,
   handleSelectGame,
-  handleShopModeChange,
-  handleShopPageChange,
+  handleShowFeaturedGames,
   handleShopSearch,
-  handleLoadMoreGames,
   handleRecheckFeatures,
-  handleOpenFriendDialog,
   handleCloseFriendDialog,
   handleFriendDialogBound,
   handleFriendDialogConflict,
@@ -214,20 +210,13 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
               :error="shopError"
               :mode="shopMode"
               :query="shopQuery"
-              :page="shopPage"
-              :total-pages="shopTotalPages"
-              :show-pager="shopShowPager"
               :status-line="shopStatusLine"
               :selected-id="selectedGame?.app_id ?? null"
-              :has-more="shopHasMore"
-              :loading-more="shopLoadingMore"
               :requires-auth="!isAuthenticated"
               :shop-pending="shouldShowShopPending"
               :shop-closed="shouldShowShopClosed"
               @search="handleShopSearch"
-              @set-mode="handleShopModeChange"
-              @change-page="handleShopPageChange"
-              @load-more="handleLoadMoreGames"
+              @show-featured="handleShowFeaturedGames"
               @select="handleSelectGame"
               @retry="retryShop"
               @login="handleRequireAuth"
@@ -235,24 +224,29 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
             />
 
             <AwardsSettlePanel
+              :list-key="activeTab"
               :providers="settleProviders"
               :provider-id="settleProviderId"
               :provider-states="settleProviderStates"
               :provider-subtitles="settleProviderSubtitles"
               :provider-tooltips="settleProviderTooltips"
               :provider-disabled="settleProviderDisabled"
+              :provider-friend-actions="settleProviderFriendActions"
               :status-hint="settleStatusHint"
               :point-diff="isGamesTab ? 0 : pointDiff"
               :loading="isSettleLoading"
               @select-provider="handleSelectSettleProvider"
+              @add-friend="handleAddProviderFriend"
             >
-              <template v-if="showGameAddFriendAction" #providers-actions>
+              <template v-if="showGameRefreshEligibilityAction" #providers-actions>
                 <button
                   class="community-awards-page__friend-action"
                   type="button"
-                  @click="handleOpenFriendDialog"
+                  :disabled="isGameEligibilityRefreshing"
+                  :aria-busy="isGameEligibilityRefreshing || undefined"
+                  @click="handleRefreshGameEligibility"
                 >
-                  添加好友
+                  {{ isGameEligibilityRefreshing ? '刷新中…' : '刷新状态' }}
                 </button>
               </template>
 

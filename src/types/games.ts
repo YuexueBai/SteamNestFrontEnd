@@ -24,9 +24,7 @@ export interface GameSummary {
 export interface GameList {
   games: GameSummary[]
   total: number
-  page: number
-  page_size: number
-  source: 'steam' | 'catalog'
+  source: 'steam'
 }
 
 /** 确认弹层用的实时详情；价格由该接口返回，列表价格只用于浏览。 */
@@ -35,7 +33,7 @@ export interface GameDetail extends GameSummary {
   short_description?: string | null
 }
 
-export type ShopMode = 'featured' | 'search' | 'catalog'
+export type ShopMode = 'featured' | 'search'
 
 /** 目录与订单共用的列表状态。 */
 export type ListStatus = 'idle' | 'loading' | 'ready' | 'error'

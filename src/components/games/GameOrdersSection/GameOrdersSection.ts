@@ -1,5 +1,6 @@
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 
+import { useScrollCue } from '@/composables/useScrollCue'
 import type { ListStatus } from '@/types/games'
 import type { GameOrder, GameOrderActionKind } from '@/types/orders'
 
@@ -34,6 +35,14 @@ export function useGameOrdersSectionLogic(
     () => props.status === 'error' && props.items.length === 0,
   )
   const isAnyOrderBusy = computed(() => props.busy !== null)
+
+  const scrollBodyElement = useTemplateRef<HTMLElement>('scrollBody')
+  const {
+    overflowing: isScrollOverflowing,
+    canScrollUp,
+    canScrollDown,
+    thumbStyle: scrollThumbStyle,
+  } = useScrollCue(scrollBodyElement)
 
   const orderCountText = computed(() => {
     if (props.items.length > 0) return `共 ${props.items.length} 笔`
@@ -73,6 +82,10 @@ export function useGameOrdersSectionLogic(
     shouldShowSkeleton,
     shouldShowLoadError,
     isAnyOrderBusy,
+    isScrollOverflowing,
+    canScrollUp,
+    canScrollDown,
+    scrollThumbStyle,
     orderCountText,
     sectionAlertMessage,
     getOrderBusyKind,

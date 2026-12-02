@@ -9,8 +9,6 @@ import {
 
 const props = withDefaults(defineProps<GameSelectionPanelProps>(), {
   embedded: false,
-  hasMore: false,
-  loadingMore: false,
   requiresAuth: false,
   shopPending: false,
   shopClosed: false,
@@ -18,9 +16,7 @@ const props = withDefaults(defineProps<GameSelectionPanelProps>(), {
 
 const emit = defineEmits<{
   search: [query: string]
-  'set-mode': [mode: 'featured' | 'catalog']
-  'change-page': [page: number]
-  'load-more': []
+  'show-featured': []
   select: [game: GameSummary]
   retry: []
   login: []
@@ -36,19 +32,20 @@ const {
   hasIncrementalError,
   formattedStatusLine,
   emptyMessage,
-  visiblePageNumbers,
+  visibleGames,
+  remainingGameCount,
+  hasMoreGames,
   isScrollOverflowing,
   canScrollUp,
   canScrollDown,
   scrollThumbStyle,
-  handleScroll,
   handleSearchSubmit,
-  handleModeChange,
-  handlePageChange,
+  handleShowFeatured,
   handleSelectGame,
   handleRetry,
   handleLogin,
   handleRecheckFeatures,
+  handleLoadMoreGames,
 } = useGameSelectionPanelLogic(props, emit)
 </script>
 
@@ -82,24 +79,14 @@ const {
           <button class="game-selection-panel__search-submit" type="submit">搜索</button>
         </form>
 
-        <div class="game-selection-panel__mode-switch" role="group" aria-label="目录模式">
-          <button
-            class="game-selection-panel__mode-button"
-            type="button"
-            :aria-pressed="props.mode === 'featured'"
-            @click="handleModeChange('featured')"
-          >
-            推荐
-          </button>
-          <button
-            class="game-selection-panel__mode-button"
-            type="button"
-            :aria-pressed="props.mode === 'catalog'"
-            @click="handleModeChange('catalog')"
-          >
-            全部
-          </button>
-        </div>
+        <button
+          v-if="props.mode === 'search'"
+          class="game-selection-panel__reset-button"
+          type="button"
+          @click="handleShowFeatured"
+        >
+          返回推荐
+        </button>
       </div>
 
       <p v-if="!props.shopPending" class="game-selection-panel__status" role="status">
@@ -122,10 +109,9 @@ const {
       <div
         ref="scrollBodyElement"
         class="game-selection-panel__scroll-body"
-        @scroll.passive="handleScroll"
       >
         <div v-if="props.requiresAuth" class="game-selection-panel__empty">
-          <p class="game-selection-panel__empty-text">登录后浏览可赠送的游戏目录。</p>
+          <p class="game-selection-panel__empty-text">登录后浏览可赠送的游戏。</p>
           <button class="game-selection-panel__empty-retry" type="button" @click="handleLogin">
             登录
           </button>
@@ -164,16 +150,23 @@ const {
             aria-label="可赠送的游戏"
           >
             <GameCard
-              v-for="game in props.items"
+              v-for="game in visibleGames"
               :key="game.app_id"
               :game="game"
               :selected="game.app_id === props.selectedId"
               @select="handleSelectGame"
             />
           </div>
-          <p v-if="props.loadingMore" class="game-selection-panel__load-more" role="status">
-            正在加载更多游戏…
-          </p>
+
+          <div v-if="hasMoreGames" class="game-selection-panel__load-more">
+            <button
+              class="game-selection-panel__load-more-button"
+              type="button"
+              @click="handleLoadMoreGames"
+            >
+              下滑加载更多（剩余 {{ remainingGameCount }} 个）
+            </button>
+          </div>
         </template>
 
         <div v-else-if="isEmpty" class="game-selection-panel__empty">
@@ -187,40 +180,6 @@ const {
         <span class="game-selection-panel__thumb" :style="scrollThumbStyle" />
       </span>
     </div>
-
-    <nav
-      v-if="!props.embedded && props.showPager && props.items.length > 0"
-      class="game-selection-panel__pager"
-      aria-label="游戏目录分页"
-    >
-      <button
-        class="game-selection-panel__page-button"
-        type="button"
-        :disabled="props.page <= 1"
-        @click="handlePageChange(props.page - 1)"
-      >
-        上一页
-      </button>
-      <button
-        v-for="pageNumber in visiblePageNumbers"
-        :key="pageNumber"
-        class="game-selection-panel__page-button"
-        :class="{ 'is-current': pageNumber === props.page }"
-        type="button"
-        :aria-current="pageNumber === props.page ? 'page' : undefined"
-        @click="handlePageChange(pageNumber)"
-      >
-        {{ pageNumber }}
-      </button>
-      <button
-        class="game-selection-panel__page-button"
-        type="button"
-        :disabled="props.page >= props.totalPages"
-        @click="handlePageChange(props.page + 1)"
-      >
-        下一页
-      </button>
-    </nav>
   </section>
 </template>
 

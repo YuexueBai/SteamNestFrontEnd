@@ -1,7 +1,13 @@
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 
+import { useProgressiveList } from '@/composables/useProgressiveList'
 import { useScrollCue } from '@/composables/useScrollCue'
 import type { GameSummary, ListStatus, ShopMode } from '@/types/games'
+
+const INITIAL_GAME_COUNT = 6
+const GAME_BATCH_SIZE = 6
+const GAME_SCROLL_THRESHOLD_PX = 180
+const GAME_SCROLL_THROTTLE_MS = 200
 
 export interface GameSelectionPanelProps {
   items: GameSummary[]
@@ -9,17 +15,10 @@ export interface GameSelectionPanelProps {
   error: string
   mode: ShopMode
   query: string
-  page: number
-  totalPages: number
-  showPager: boolean
   statusLine: string
   selectedId: number | null
-  /** 嵌入社区荣誉工作台时隐藏重复标题，并用滚动加载替代底部分页。 */
+  /** 嵌入社区荣誉工作台时隐藏重复标题。 */
   embedded?: boolean
-  /** 滚动到底部可继续加载更多游戏。 */
-  hasMore?: boolean
-  /** 正在追加下一页。 */
-  loadingMore?: boolean
   /** 未登录时在列表区内提示登录。 */
   requiresAuth?: boolean
   /** 游戏商店功能开关加载中。 */
@@ -30,9 +29,7 @@ export interface GameSelectionPanelProps {
 
 export interface GameSelectionPanelEmits {
   (event: 'search', query: string): void
-  (event: 'set-mode', mode: 'featured' | 'catalog'): void
-  (event: 'change-page', page: number): void
-  (event: 'load-more'): void
+  (event: 'show-featured'): void
   (event: 'select', game: GameSummary): void
   (event: 'retry'): void
   (event: 'login'): void
@@ -68,18 +65,6 @@ export function useGameSelectionPanelLogic(
     props.mode === 'search' ? '没有找到相关游戏。' : '暂无可赠送的游戏。',
   )
 
-  const visiblePageNumbers = computed(() => {
-    const total = Math.max(1, props.totalPages)
-    const current = Math.min(total, Math.max(1, props.page))
-    const startPage = Math.max(1, Math.min(current - 1, total - 2))
-    const endPage = Math.min(total, startPage + 2)
-    const pages: number[] = []
-    for (let pageNumber = startPage; pageNumber <= endPage; pageNumber += 1) {
-      pages.push(pageNumber)
-    }
-    return pages
-  })
-
   const scrollBodyElement = useTemplateRef<HTMLElement>('scrollBodyElement')
   const {
     overflowing: isScrollOverflowing,
@@ -89,35 +74,46 @@ export function useGameSelectionPanelLogic(
     update: updateScrollCue,
   } = useScrollCue(scrollBodyElement)
 
+  const listItems = computed(() => props.items)
+  const listResetKey = computed(() => `${props.mode}:${props.query}`)
+  const selectedGameIndex = computed(() =>
+    props.selectedId === null
+      ? -1
+      : props.items.findIndex((game) => game.app_id === props.selectedId),
+  )
+
+  const {
+    visibleItems: visibleGames,
+    remainingCount: remainingGameCount,
+    hasMore: hasMoreGames,
+    loadMore: loadMoreGames,
+  } = useProgressiveList({
+    items: listItems,
+    container: scrollBodyElement,
+    initialCount: INITIAL_GAME_COUNT,
+    batchSize: GAME_BATCH_SIZE,
+    thresholdPx: GAME_SCROLL_THRESHOLD_PX,
+    throttleMs: GAME_SCROLL_THROTTLE_MS,
+    resetKey: listResetKey,
+    ensureVisibleIndex: selectedGameIndex,
+    observeWindow: true,
+  })
+
   watch(
-    () => props.items.length,
+    () => [visibleGames.value.length, hasMoreGames.value] as const,
     async () => {
       await nextTick()
       updateScrollCue()
     },
   )
 
-  function handleScroll(): void {
-    if (!props.embedded || !props.hasMore || props.loadingMore || isLoading.value) return
-    const element = scrollBodyElement.value
-    if (!element) return
-    const distanceToBottom = element.scrollHeight - element.scrollTop - element.clientHeight
-    if (distanceToBottom <= 140) {
-      emit('load-more')
-    }
-  }
-
   function handleSearchSubmit(): void {
     emit('search', searchInput.value)
   }
 
-  function handleModeChange(mode: 'featured' | 'catalog'): void {
-    if (props.mode === mode) return
-    emit('set-mode', mode)
-  }
-
-  function handlePageChange(targetPage: number): void {
-    emit('change-page', targetPage)
+  function handleShowFeatured(): void {
+    if (props.mode === 'featured') return
+    emit('show-featured')
   }
 
   function handleSelectGame(game: GameSummary): void {
@@ -136,6 +132,10 @@ export function useGameSelectionPanelLogic(
     emit('recheck-features')
   }
 
+  function handleLoadMoreGames(): void {
+    loadMoreGames()
+  }
+
   return {
     headingId,
     searchInput,
@@ -145,18 +145,19 @@ export function useGameSelectionPanelLogic(
     hasIncrementalError,
     formattedStatusLine,
     emptyMessage,
-    visiblePageNumbers,
+    visibleGames,
+    remainingGameCount,
+    hasMoreGames,
     isScrollOverflowing,
     canScrollUp,
     canScrollDown,
     scrollThumbStyle,
-    handleScroll,
     handleSearchSubmit,
-    handleModeChange,
-    handlePageChange,
+    handleShowFeatured,
     handleSelectGame,
     handleRetry,
     handleLogin,
     handleRecheckFeatures,
+    handleLoadMoreGames,
   }
 }

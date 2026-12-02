@@ -1,5 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRef, useTemplateRef, watch } from 'vue'
 
+import { ApiError } from '@/api/http'
+import { fetchServiceFriendRequest, requestServiceAccountFriend } from '@/api/steam'
 import { useCommunityAwards, type AwardNotice, type AwardNoticeType } from '@/composables/useCommunityAwards'
 import { useGameOrders } from '@/composables/useGameOrders'
 import { useGameShop } from '@/composables/useGameShop'
@@ -16,12 +18,16 @@ import type {
 } from '@/types/awards'
 import type { GameSummary } from '@/types/games'
 import type { GiftProvider } from '@/types/gifts'
+import type { ServiceFriendRequest } from '@/types/steam'
 import { formatCents, listPriceCents } from '@/utils/awards'
 import {
+  formatGameDateTime,
   gameDiscountText,
   gameOriginalPriceText,
   gamePriceText,
 } from '@/utils/games'
+
+import type { ProviderFriendAction } from '../AwardProviderRow/AwardProviderRow'
 
 export type CommunityAwardsTab = 'awards' | 'games'
 
@@ -163,6 +169,12 @@ export function useCommunityAwardsPageLogic(
   const purchaseErrorMessage = ref('')
   const purchaseDialogRef = useTemplateRef<GamePurchaseDialogHandle>('purchaseDialogRef')
   const isFriendDialogOpen = ref(false)
+  const serviceFriendRequest = ref<ServiceFriendRequest | null>(null)
+  const friendRequestSendingId = ref<string | null>(null)
+  const friendRequestNowMs = ref(Date.now())
+  let friendRequestSequence = 0
+  let friendRequestExpiryTimer: ReturnType<typeof setTimeout> | null = null
+  let lastFocusRefreshAt = 0
   let hasRetriedRequiresBinding = false
   let gamesLoadTask: Promise<void> | null = null
 
@@ -195,20 +207,12 @@ export function useCommunityAwardsPageLogic(
   const {
     mode: shopMode,
     query: shopQuery,
-    page: shopPage,
     items: shopItems,
     status: shopStatus,
     error: shopError,
-    loadingMore: shopLoadingMore,
-    hasMore: shopHasMore,
-    totalPages: shopTotalPages,
-    showPager: shopShowPager,
     statusLine: shopStatusLine,
     loadFeatured,
-    loadCatalog,
     search: searchShop,
-    goToPage,
-    loadMore: loadMoreGames,
     retry: retryShop,
     reloadCurrent: reloadShop,
     reset: resetShop,
@@ -233,6 +237,7 @@ export function useCommunityAwardsPageLogic(
     view: eligibilityView,
     load: loadEligibility,
     loadProviders: loadGiftProviders,
+    refreshProvider: refreshGiftProvider,
     clear: clearEligibility,
   } = useGiftEligibility({ onUnauthorized: handleGameUnauthorized })
 
@@ -257,6 +262,75 @@ export function useCommunityAwardsPageLogic(
   const shouldShowShopPending = computed(() => shopAvailabilityState.value === 'pending')
   const shouldShowShopClosed = computed(() => shopAvailabilityState.value === 'closed')
 
+  function clearFriendRequestExpiryTimer(): void {
+    if (friendRequestExpiryTimer) {
+      clearTimeout(friendRequestExpiryTimer)
+      friendRequestExpiryTimer = null
+    }
+  }
+
+  function scheduleFriendRequestExpiry(req: ServiceFriendRequest | null): void {
+    clearFriendRequestExpiryTimer()
+    if (!req || req.status !== 'pending' || !req.expires_at) return
+    const expiresAtMs = Date.parse(req.expires_at)
+    if (Number.isNaN(expiresAtMs)) return
+    const delay = expiresAtMs - Date.now() + 1500
+    if (delay <= 0) {
+      friendRequestNowMs.value = Date.now()
+      return
+    }
+    friendRequestExpiryTimer = setTimeout(() => {
+      friendRequestExpiryTimer = null
+      friendRequestNowMs.value = Date.now()
+      if (isGamesTab.value && isAuthenticated.value && isSteamBound.value) {
+        void loadServiceFriendRequest()
+      }
+    }, Math.min(delay, 10 * 60 * 1000))
+  }
+
+  function clearServiceFriendRequest(): void {
+    friendRequestSequence += 1
+    clearFriendRequestExpiryTimer()
+    serviceFriendRequest.value = null
+    friendRequestSendingId.value = null
+  }
+
+  async function loadServiceFriendRequest(): Promise<void> {
+    if (!isAuthenticated.value || !isSteamBound.value || !accessToken.value) {
+      clearServiceFriendRequest()
+      return
+    }
+    const seq = ++friendRequestSequence
+    try {
+      const row = await fetchServiceFriendRequest(accessToken.value)
+      if (seq !== friendRequestSequence) return
+      friendRequestNowMs.value = Date.now()
+      serviceFriendRequest.value = row
+      scheduleFriendRequestExpiry(row)
+      if (row?.status === 'accepted') {
+        const provider = giftProviderMap.value.get(row.service_steam_id)
+        if (provider && provider.reason === 'not_friend') {
+          void refreshGiftProvider(row.service_steam_id)
+        }
+      }
+    } catch (caught) {
+      if (seq !== friendRequestSequence) return
+      if (caught instanceof ApiError && caught.status === 401) {
+        handleGameUnauthorized()
+      }
+    }
+  }
+
+  function handleWindowFocusOrVisible(): void {
+    if (document.visibilityState === 'hidden') return
+    if (!isGamesTab.value || !isAuthenticated.value || !isSteamBound.value) return
+    if (serviceFriendRequest.value?.status !== 'pending') return
+    const now = Date.now()
+    if (now - lastFocusRefreshAt < 10_000) return
+    lastFocusRefreshAt = now
+    void handleRefreshGameEligibility()
+  }
+
   function ensureGamesLoaded(): Promise<void> {
     if (!isGamesTab.value || !isAuthenticated.value) return Promise.resolve()
     if (gamesLoadTask) return gamesLoadTask
@@ -270,6 +344,7 @@ export function useCommunityAwardsPageLogic(
       }
       if (bindingStore.status === 'bound') {
         void loadEligibility(false)
+        void loadServiceFriendRequest()
       } else if (eligibilityProvidersStatus.value === 'idle') {
         void loadGiftProviders(false)
       }
@@ -286,6 +361,7 @@ export function useCommunityAwardsPageLogic(
   function resetGamesState(): void {
     resetShop()
     clearEligibility()
+    clearServiceFriendRequest()
     selectedGame.value = null
     isPurchaseDialogOpen.value = false
     isPurchaseSubmitting.value = false
@@ -308,9 +384,14 @@ export function useCommunityAwardsPageLogic(
     if (isGamesTab.value && isAuthenticated.value) {
       void ensureGamesLoaded()
     }
+    window.addEventListener('focus', handleWindowFocusOrVisible)
+    document.addEventListener('visibilitychange', handleWindowFocusOrVisible)
   })
 
   onBeforeUnmount(() => {
+    window.removeEventListener('focus', handleWindowFocusOrVisible)
+    document.removeEventListener('visibilitychange', handleWindowFocusOrVisible)
+    clearFriendRequestExpiryTimer()
     if (gameNoticeTimer) {
       clearTimeout(gameNoticeTimer)
       gameNoticeTimer = null
@@ -340,10 +421,12 @@ export function useCommunityAwardsPageLogic(
       if (!isAuthenticated.value) return
       if (status === 'bound' && isGamesTab.value) {
         void loadEligibility(false)
+        void loadServiceFriendRequest()
         return
       }
       if (status === 'unbound' && previousStatus !== 'unbound') {
         clearEligibility()
+        clearServiceFriendRequest()
         if (isGamesTab.value) {
           void loadGiftProviders(false)
         }
@@ -517,6 +600,95 @@ export function useCommunityAwardsPageLogic(
     return result
   })
 
+  const gameProviderFriendActions = computed<Record<string, ProviderFriendAction>>(() => {
+    const result: Record<string, ProviderFriendAction> = {}
+    if (!isAuthenticated.value || !isSteamBound.value) return result
+
+    const req = serviceFriendRequest.value
+    const nowMs = friendRequestNowMs.value
+    for (const item of gameProviderViews.value) {
+      const giftProvider = giftProviderMap.value.get(item.steam_id)
+      if (!giftProvider || giftProvider.reason === 'unavailable') continue
+
+      const displayName = item.nickname || item.steam_id
+      const isPendingForProvider =
+        req !== null &&
+        req.status === 'pending' &&
+        req.service_steam_id === item.steam_id &&
+        (!req.expires_at || Date.parse(req.expires_at) > nowMs)
+
+      if (giftProvider.reason === 'not_friend') {
+        if (friendRequestSendingId.value === item.steam_id) {
+          result[item.steam_id] = {
+            kind: 'sending',
+            label: '发送中…',
+            tone: 'muted',
+            tooltip: '正在发送好友申请…',
+          }
+        } else if (isPendingForProvider) {
+          const expiresText = formatGameDateTime(req.expires_at)
+          result[item.steam_id] = {
+            kind: 'sent',
+            label: '已发送',
+            tone: 'muted',
+            tooltip: expiresText
+              ? `好友申请已发送，请在 Steam 中通过（${expiresText} 前有效）`
+              : '好友申请已发送，请在 Steam 中通过',
+          }
+        } else {
+          result[item.steam_id] = {
+            kind: 'add',
+            label: '添加好友',
+            tone: 'muted',
+            tooltip: `由「${displayName}」向你发送 Steam 好友申请`,
+          }
+        }
+        continue
+      }
+
+      if (giftProvider.friendship_days !== null) {
+        const days = giftProvider.friendship_days
+        const required = giftProvider.required_friend_days
+        if (giftProvider.reason === 'friendship_too_recent' && required > 0) {
+          result[item.steam_id] = {
+            kind: 'days',
+            label: `好友 ${days}/${required} 天`,
+            tone: 'warn',
+            tooltip: `已成为好友 ${days} 天，需满 ${required} 天才可赠送`,
+          }
+        } else {
+          result[item.steam_id] = {
+            kind: 'days',
+            label: `好友 ${days} 天`,
+            tone: 'ok',
+            tooltip:
+              required > 0
+                ? `已成为好友 ${days} 天（已满 ${required} 天，可赠送）`
+                : `已成为好友 ${days} 天`,
+          }
+        }
+        continue
+      }
+
+      if (giftProvider.reason === 'friend_since_unknown') {
+        result[item.steam_id] = {
+          kind: 'days',
+          label: '时长未知',
+          tone: giftProvider.eligible ? 'ok' : 'warn',
+          tooltip: '已是好友，暂无法确认成为好友时间',
+        }
+      } else {
+        result[item.steam_id] = {
+          kind: 'days',
+          label: '已是好友',
+          tone: 'ok',
+          tooltip: '已是好友，满足赠送条件',
+        }
+      }
+    }
+    return result
+  })
+
   const settleProviders = computed(() =>
     isGamesTab.value ? gameProviderViews.value : providers.value,
   )
@@ -536,6 +708,9 @@ export function useCommunityAwardsPageLogic(
   )
   const settleProviderDisabled = computed(() =>
     isGamesTab.value ? gameProviderDisabled.value : undefined,
+  )
+  const settleProviderFriendActions = computed(() =>
+    isGamesTab.value ? gameProviderFriendActions.value : undefined,
   )
 
   // 游戏模式下的应付价格与购买按钮状态。
@@ -576,9 +751,14 @@ export function useCommunityAwardsPageLogic(
       isSteamBound.value &&
       eligibilityView.value.showAddFriend,
   )
+  const showGameRefreshEligibilityAction = computed(
+    () => isGamesTab.value && isAuthenticated.value && isSteamBound.value,
+  )
+  const isGameEligibilityRefreshing = computed(
+    () => eligibilityStatus.value === 'loading' || eligibilityProvidersStatus.value === 'loading',
+  )
   const settleStatusHint = computed<string | undefined>(() => {
     if (!isGamesTab.value) return undefined
-    if (showGameAddFriendAction.value) return ''
     if (isGameBalanceBlocked.value) return gameBalanceBlockedMessage.value
     return ''
   })
@@ -661,25 +841,73 @@ export function useCommunityAwardsPageLogic(
     selectedGame.value = game
   }
 
-  function handleShopModeChange(mode: 'featured' | 'catalog'): void {
-    if (mode === 'featured') void loadFeatured()
-    else void loadCatalog(1)
-  }
-
-  function handleShopPageChange(targetPage: number): void {
-    void goToPage(targetPage)
+  function handleShowFeaturedGames(): void {
+    void loadFeatured()
   }
 
   function handleShopSearch(query: string): void {
     void searchShop(query)
   }
 
-  function handleLoadMoreGames(): void {
-    void loadMoreGames()
-  }
-
   function handleRecheckFeatures(): void {
     void featuresStore.load(true)
+  }
+
+  async function handleAddProviderFriend(steamId: string): Promise<void> {
+    if (!isAuthenticated.value || !isSteamBound.value || !accessToken.value) return
+    if (friendRequestSendingId.value) return
+
+    const provider = giftProviderMap.value.get(steamId)
+    const displayName = provider?.nickname || steamId
+    const seq = ++friendRequestSequence
+    friendRequestSendingId.value = steamId
+
+    try {
+      const row = await requestServiceAccountFriend(accessToken.value, steamId)
+      if (seq !== friendRequestSequence) return
+      friendRequestNowMs.value = Date.now()
+      serviceFriendRequest.value = row
+      scheduleFriendRequestExpiry(row)
+
+      if (row.status === 'accepted') {
+        showGameNotice('success', `已与「${displayName}」成为好友，正在更新好友天数…`)
+        await refreshGiftProvider(steamId)
+        if (eligibilityProviderId.value === steamId) {
+          void loadEligibility(false)
+        }
+        return
+      }
+
+      showGameNotice('info', `已通过「${displayName}」发送好友申请，请在 Steam 中通过。`)
+    } catch (caught) {
+      if (seq !== friendRequestSequence) return
+      if (caught instanceof ApiError && caught.status === 401) {
+        handleGameUnauthorized()
+        return
+      }
+      showGameNotice(
+        'error',
+        caught instanceof ApiError ? caught.message : '好友申请发送失败，请稍后重试。',
+      )
+    } finally {
+      if (friendRequestSendingId.value === steamId) {
+        friendRequestSendingId.value = null
+      }
+    }
+  }
+
+  async function handleRefreshGameEligibility(): Promise<void> {
+    if (!isAuthenticated.value || !isSteamBound.value) return
+    const pendingServiceId =
+      serviceFriendRequest.value?.status === 'pending'
+        ? serviceFriendRequest.value.service_steam_id
+        : null
+
+    await loadEligibility(true)
+    if (pendingServiceId && pendingServiceId !== eligibilityProviderId.value) {
+      await refreshGiftProvider(pendingServiceId)
+    }
+    await loadServiceFriendRequest()
   }
 
   function handleOpenFriendDialog(): void {
@@ -697,6 +925,7 @@ export function useCommunityAwardsPageLogic(
   function handleFriendDialogBound(account: SteamAccount): void {
     bindingStore.setBound(account)
     if (eligibilityStatus.value !== 'ready') void loadEligibility(false)
+    void loadServiceFriendRequest()
   }
 
   function handleFriendDialogConflict(): void {
@@ -705,7 +934,7 @@ export function useCommunityAwardsPageLogic(
 
   function handleFriendDialogRecheck(): void {
     if (isSteamBound.value) {
-      void loadEligibility(true)
+      void handleRefreshGameEligibility()
       return
     }
     void bindingStore.load(true)
@@ -869,9 +1098,14 @@ export function useCommunityAwardsPageLogic(
     settleProviderSubtitles,
     settleProviderTooltips,
     settleProviderDisabled,
+    settleProviderFriendActions,
     settleStatusHint,
     showGameAddFriendAction,
+    showGameRefreshEligibilityAction,
+    isGameEligibilityRefreshing,
     handleSelectSettleProvider,
+    handleAddProviderFriend,
+    handleRefreshGameEligibility,
     handleBuyClick,
     handleRequireAuth,
     handleBindSteam,
@@ -894,23 +1128,16 @@ export function useCommunityAwardsPageLogic(
     isFriendDialogOpen,
     shopMode,
     shopQuery,
-    shopPage,
     shopItems,
     shopStatus,
     shopError,
-    shopLoadingMore,
-    shopHasMore,
-    shopTotalPages,
-    shopShowPager,
     shopStatusLine,
     shouldShowShopPending,
     shouldShowShopClosed,
     retryShop,
     handleSelectGame,
-    handleShopModeChange,
-    handleShopPageChange,
+    handleShowFeaturedGames,
     handleShopSearch,
-    handleLoadMoreGames,
     handleRecheckFeatures,
     handleOpenFriendDialog,
     handleCloseFriendDialog,

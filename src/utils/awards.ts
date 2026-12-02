@@ -91,6 +91,16 @@ export function formatDateTime(iso: string | null | undefined): string {
   return date.toLocaleString('zh-CN', { hour12: false })
 }
 
+export function formatCompactDateTime(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(
+    date.getMinutes(),
+  )}`
+}
+
 export function awardTitle(award: Pick<Award, 'reactionid' | 'title'>): string {
   return award.title || `社区奖励 ${award.reactionid}`
 }

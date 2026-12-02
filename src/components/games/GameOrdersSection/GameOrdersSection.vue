@@ -21,6 +21,10 @@ const {
   shouldShowSkeleton,
   shouldShowLoadError,
   isAnyOrderBusy,
+  isScrollOverflowing,
+  canScrollUp,
+  canScrollDown,
+  scrollThumbStyle,
   orderCountText,
   sectionAlertMessage,
   getOrderBusyKind,
@@ -43,7 +47,7 @@ const {
         :aria-busy="isLoading"
         @click="handleRefresh"
       >
-        刷新
+        {{ isLoading ? '刷新中…' : '刷新' }}
       </button>
     </header>
 
@@ -81,18 +85,45 @@ const {
       </button>
     </div>
 
-    <ul v-else-if="props.items.length > 0" class="game-orders-section__list">
-      <GameOrderItem
-        v-for="order in props.items"
-        :key="order.id"
-        :order="order"
-        :busy-kind="getOrderBusyKind(order.id)"
-        :any-busy="isAnyOrderBusy"
-        @pay="handlePayOrder"
-        @cancel="handleCancelOrder"
-        @retry="handleRetryOrder"
-      />
-    </ul>
+    <template v-else-if="props.items.length > 0">
+      <div class="game-orders-section__columns" aria-hidden="true">
+        <span>订单号</span>
+        <span>游戏 / 账号</span>
+        <span class="game-orders-section__col-right">付款</span>
+        <span class="game-orders-section__col-right">时间</span>
+        <span class="game-orders-section__col-right">状态</span>
+        <span />
+      </div>
+
+      <div
+        class="game-orders-section__scroll-frame"
+        :class="{
+          'game-orders-section__scroll-frame--can-up': canScrollUp,
+          'game-orders-section__scroll-frame--can-down': canScrollDown,
+        }"
+      >
+        <div ref="scrollBody" class="game-orders-section__scroll-body">
+          <ul class="game-orders-section__list">
+            <GameOrderItem
+              v-for="order in props.items"
+              :key="order.id"
+              :order="order"
+              :busy-kind="getOrderBusyKind(order.id)"
+              :any-busy="isAnyOrderBusy"
+              @pay="handlePayOrder"
+              @cancel="handleCancelOrder"
+              @retry="handleRetryOrder"
+            />
+          </ul>
+        </div>
+
+        <span class="game-orders-section__fade game-orders-section__fade--top" aria-hidden="true" />
+        <span class="game-orders-section__fade game-orders-section__fade--bottom" aria-hidden="true" />
+        <span v-if="isScrollOverflowing" class="game-orders-section__rail" aria-hidden="true">
+          <span class="game-orders-section__thumb" :style="scrollThumbStyle" />
+        </span>
+      </div>
+    </template>
 
     <p v-else-if="props.loaded" class="game-orders-section__empty-text">暂无游戏订单。</p>
   </section>

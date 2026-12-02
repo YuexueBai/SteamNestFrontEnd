@@ -22,6 +22,9 @@ const {
   canScrollDown,
   scrollThumbStyle,
   hasProviders,
+  visibleProviders,
+  remainingProviderCount,
+  hasMoreProviders,
   isRefreshBusy,
   getProviderDisplayName,
   getProviderAvatarUrl,
@@ -32,6 +35,7 @@ const {
   handleSelectProvider,
   handleRefresh,
   handleAddFriend,
+  handleLoadMoreProviders,
 } = useGameServiceAccountPickerLogic(props, emit)
 </script>
 
@@ -77,8 +81,6 @@ const {
       <div
         ref="providerListElement"
         class="service-account-picker__list"
-        role="radiogroup"
-        aria-label="选择赠送的服务账号"
         :aria-busy="props.loading"
       >
         <p v-if="props.eligibilityError" class="service-account-picker__error" role="alert">
@@ -90,40 +92,55 @@ const {
         <p v-else-if="!hasProviders" class="service-account-picker__hint">没有可用的服务账号。</p>
 
         <template v-else>
-          <button
-            v-for="provider in props.providers"
-            :key="provider.steam_id"
-            class="service-account-picker__option"
-            :class="{
-              'is-selected': provider.steam_id === props.providerId,
-              'is-disabled': isProviderDisabled(provider),
-            }"
-            type="button"
-            role="radio"
-            :aria-checked="provider.steam_id === props.providerId"
-            :aria-disabled="isProviderDisabled(provider) || undefined"
-            :disabled="isProviderDisabled(provider)"
-            :title="getProviderTooltip(provider)"
-            @click="handleSelectProvider(provider)"
+          <div
+            class="service-account-picker__items"
+            role="radiogroup"
+            aria-label="选择赠送的服务账号"
           >
-            <SteamUserAvatar
-              :steam-id="provider.steam_id"
-              :src="getProviderAvatarUrl(provider)"
-              :name="getProviderDisplayName(provider)"
-              :size="28"
-            />
-            <span class="service-account-picker__details">
-              <span class="service-account-picker__name">
-                {{ getProviderDisplayName(provider) }}
+            <button
+              v-for="provider in visibleProviders"
+              :key="provider.steam_id"
+              class="service-account-picker__option"
+              :class="{
+                'is-selected': provider.steam_id === props.providerId,
+                'is-disabled': isProviderDisabled(provider),
+              }"
+              type="button"
+              role="radio"
+              :aria-checked="provider.steam_id === props.providerId"
+              :aria-disabled="isProviderDisabled(provider) || undefined"
+              :disabled="isProviderDisabled(provider)"
+              :title="getProviderTooltip(provider)"
+              @click="handleSelectProvider(provider)"
+            >
+              <SteamUserAvatar
+                :steam-id="provider.steam_id"
+                :src="getProviderAvatarUrl(provider)"
+                :name="getProviderDisplayName(provider)"
+                :size="28"
+              />
+              <span class="service-account-picker__details">
+                <span class="service-account-picker__name">
+                  {{ getProviderDisplayName(provider) }}
+                </span>
+                <span v-if="getProviderBalanceText(provider)" class="service-account-picker__balance">
+                  {{ getProviderBalanceText(provider) }}
+                </span>
+                <span class="service-account-picker__status">
+                  {{ getProviderStatusText(provider) }}
+                </span>
               </span>
-              <span v-if="getProviderBalanceText(provider)" class="service-account-picker__balance">
-                {{ getProviderBalanceText(provider) }}
-              </span>
-              <span class="service-account-picker__status">
-                {{ getProviderStatusText(provider) }}
-              </span>
-            </span>
-            <span class="service-account-picker__radio" aria-hidden="true" />
+              <span class="service-account-picker__radio" aria-hidden="true" />
+            </button>
+          </div>
+
+          <button
+            v-if="hasMoreProviders"
+            class="service-account-picker__load-more"
+            type="button"
+            @click="handleLoadMoreProviders"
+          >
+            下滑加载更多（剩余 {{ remainingProviderCount }} 个）
           </button>
         </template>
       </div>

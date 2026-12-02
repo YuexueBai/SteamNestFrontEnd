@@ -28,6 +28,27 @@ export function useScrollCue(target: Readonly<Ref<HTMLElement | null>>): ScrollC
   let observer: ResizeObserver | null = null
   let observedChild: Element | null = null
   let listening: HTMLElement | null = null
+  let scrollFrameId: number | null = null
+
+  function cancelScrollFrame(): void {
+    if (scrollFrameId !== null && typeof cancelAnimationFrame !== 'undefined') {
+      cancelAnimationFrame(scrollFrameId)
+      scrollFrameId = null
+    }
+  }
+
+  /** 滚动事件按动画帧节流合并，避免高频滚动重复触发布局读取。 */
+  function handleScroll(): void {
+    if (typeof requestAnimationFrame === 'undefined') {
+      update()
+      return
+    }
+    if (scrollFrameId !== null) return
+    scrollFrameId = requestAnimationFrame(() => {
+      scrollFrameId = null
+      update()
+    })
+  }
 
   function update(): void {
     const el = target.value
@@ -82,7 +103,8 @@ export function useScrollCue(target: Readonly<Ref<HTMLElement | null>>): ScrollC
   }
 
   function detach(): void {
-    listening?.removeEventListener('scroll', update)
+    cancelScrollFrame()
+    listening?.removeEventListener('scroll', handleScroll)
     listening = null
     observer?.disconnect()
     observer = null
@@ -96,7 +118,7 @@ export function useScrollCue(target: Readonly<Ref<HTMLElement | null>>): ScrollC
       return
     }
     listening = el
-    el.addEventListener('scroll', update, { passive: true })
+    el.addEventListener('scroll', handleScroll, { passive: true })
 
     if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(() => {

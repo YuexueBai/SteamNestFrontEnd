@@ -10,6 +10,10 @@ const emit = defineEmits<AwardOrdersSectionEmit>()
 const {
   titleId,
   hasAnyBusyAction,
+  isScrollOverflowing,
+  canScrollUp,
+  canScrollDown,
+  scrollThumbStyle,
   getOrderBusyKind,
   handlePay,
   handleCancel,
@@ -45,18 +49,45 @@ const {
       {{ props.statusLine }}
     </button>
 
-    <ul v-else-if="props.orders.length > 0" class="award-orders-section__list">
-      <AwardOrderItem
-        v-for="order in props.orders"
-        :key="order.id"
-        :order="order"
-        :busy-kind="getOrderBusyKind(order.id)"
-        :any-busy="hasAnyBusyAction"
-        @pay="handlePay"
-        @cancel="handleCancel"
-        @retry="handleRetry"
-      />
-    </ul>
+    <template v-else-if="props.orders.length > 0">
+      <div class="award-orders-section__columns" aria-hidden="true">
+        <span>订单号</span>
+        <span>账号</span>
+        <span class="award-orders-section__col-right">付款</span>
+        <span class="award-orders-section__col-right">时间</span>
+        <span class="award-orders-section__col-right">状态</span>
+        <span />
+      </div>
+
+      <div
+        class="award-orders-section__scroll-frame"
+        :class="{
+          'award-orders-section__scroll-frame--can-up': canScrollUp,
+          'award-orders-section__scroll-frame--can-down': canScrollDown,
+        }"
+      >
+        <div ref="scrollBody" class="award-orders-section__scroll-body">
+          <ul class="award-orders-section__list">
+            <AwardOrderItem
+              v-for="order in props.orders"
+              :key="order.id"
+              :order="order"
+              :busy-kind="getOrderBusyKind(order.id)"
+              :any-busy="hasAnyBusyAction"
+              @pay="handlePay"
+              @cancel="handleCancel"
+              @retry="handleRetry"
+            />
+          </ul>
+        </div>
+
+        <span class="award-orders-section__fade award-orders-section__fade--top" aria-hidden="true" />
+        <span class="award-orders-section__fade award-orders-section__fade--bottom" aria-hidden="true" />
+        <span v-if="isScrollOverflowing" class="award-orders-section__rail" aria-hidden="true">
+          <span class="award-orders-section__thumb" :style="scrollThumbStyle" />
+        </span>
+      </div>
+    </template>
 
     <p v-else-if="props.loaded" class="award-orders-section__empty">暂无订单。</p>
   </section>

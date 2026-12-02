@@ -101,9 +101,14 @@
     color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 
-.community-awards-page__friend-action:hover {
+.community-awards-page__friend-action:hover:not(:disabled) {
   background: var(--sn-step-4, #333336);
   color: var(--sn-text, #ededed);
+}
+
+.community-awards-page__friend-action:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .community-awards-page__friend-action:focus-visible {
