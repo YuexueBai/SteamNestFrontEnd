@@ -1,0 +1,193 @@
+.awards-selection-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 24px;
+  border-radius: var(--sn-r-card, 14px);
+  background: linear-gradient(
+    180deg,
+    var(--sn-surface-top, #1c1c1e) 0%,
+    var(--sn-surface, #19191b) 100%
+  );
+}
+
+.awards-selection-panel__header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.awards-selection-panel__toolbar {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.awards-selection-panel__action-button {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text-2, #a1a1a6);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: var(--sn-w-medium, 460);
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.awards-selection-panel__action-button:hover:not(:disabled) {
+  background: var(--sn-step-4, #333336);
+  color: var(--sn-text, #ededed);
+}
+
+.awards-selection-panel__action-button:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 2px;
+}
+
+.awards-selection-panel__action-button:disabled {
+  color: var(--sn-text-3, #85858b);
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* 桌面固定栅格下，卡片区吃满剩余高度；短视口时在内部滚动。
+   隐藏原生滚动条，改用上下渐隐 + 3px 指示条，和账号列表保持一致。 */
+.awards-selection-panel__scroll-frame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.awards-selection-panel__scroll-body {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 0 4px 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.awards-selection-panel__scroll-body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.awards-selection-panel__fade {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  z-index: 1;
+  height: 18px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.awards-selection-panel__fade--top {
+  top: 0;
+  background: linear-gradient(180deg, rgba(27, 27, 29, 0.96), rgba(27, 27, 29, 0));
+}
+
+.awards-selection-panel__fade--bottom {
+  bottom: 0;
+  background: linear-gradient(0deg, rgba(26, 26, 28, 0.96), rgba(26, 26, 28, 0));
+}
+
+.awards-selection-panel__scroll-frame--can-up .awards-selection-panel__fade--top,
+.awards-selection-panel__scroll-frame--can-down .awards-selection-panel__fade--bottom {
+  opacity: 1;
+}
+
+/* 指示条落在面板 padding 内，不占卡片宽度。 */
+.awards-selection-panel__scroll-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -12px;
+  width: 3px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.awards-selection-panel__scroll-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: rgba(237, 237, 237, 0.22);
+}
+
+.awards-selection-panel__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.awards-selection-panel__empty {
+  margin: 0;
+  padding: 24px 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--sn-text-3, #85858b);
+}
+
+.awards-selection-panel__skeleton {
+  display: block;
+  height: 84px;
+  border-radius: 12px;
+  background: var(--sn-step-1, #0f0f10);
+  animation: awards-selection-panel-pulse 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes awards-selection-panel-pulse {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+
+/* 1200px 起工作台是一整块面板，选择栏不再自带底色与圆角。 */
+@media (min-width: 1200px) {
+  .awards-selection-panel {
+    height: 100%;
+    padding: 24px;
+    border-radius: 0;
+    background: none;
+  }
+}
+
+@media (min-width: 701px) {
+  .awards-selection-panel__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 3 列需要约 590px 的栏宽：1440 / 1920 是 3 列，1280 保持 2 列，
+   与 v3 设计稿一致，也避免卡片内文字被挤扁。 */
+@media (min-width: 1400px) {
+  .awards-selection-panel__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .awards-selection-panel__skeleton {
+    animation: none;
+  }
+}

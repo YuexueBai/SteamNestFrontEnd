@@ -18,6 +18,10 @@ export function fetchAwardOrders(token: string): Promise<AwardOrder[]> {
   return apiRequest<AwardOrder[]>('/steam/awards/orders', { token })
 }
 
+export function fetchAwardOrder(token: string, orderId: number): Promise<AwardOrder> {
+  return apiRequest<AwardOrder>(`/steam/awards/orders/${orderId}`, { token })
+}
+
 export function createAwardOrder(
   token: string,
   providerSteamId: string,

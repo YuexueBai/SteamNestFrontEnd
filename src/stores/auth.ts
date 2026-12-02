@@ -8,6 +8,7 @@ import {
   register as registerRequest,
 } from '@/api/auth'
 import { ApiError } from '@/api/http'
+import { useSteamBindingStore } from '@/stores/steamBinding'
 import type { AuthSession } from '@/types/auth'
 
 /** 沿用旧前端的键名，保证与 vanilla 版本互通。 */
@@ -69,10 +70,21 @@ function isExpired(expiresAt: string): boolean {
   return Number.isFinite(timestamp) && timestamp <= Date.now()
 }
 
+/** 同步水合：本地有未过期 Token 时立即按已登录渲染，随后由 GET /auth/me 校验。 */
+function hydrateSession(): AuthSession | null {
+  const stored = readStoredSession()
+  if (!stored) return null
+  if (isExpired(stored.session.expiresAt)) {
+    clearStoredSession()
+    return null
+  }
+  return stored.session
+}
+
 export const useAuthStore = defineStore('auth', () => {
-  const session = ref<AuthSession | null>(null)
-  /** 是否已完成启动恢复；false 时宿主不要下「未登录」结论。 */
-  const restored = ref(false)
+  const session = ref<AuthSession | null>(hydrateSession())
+  /** 是否已完成启动校验；无本地会话时启动即完成。 */
+  const restored = ref(session.value === null)
   const isAuthenticated = computed(() => session.value !== null)
 
   let restorePromise: Promise<void> | null = null
@@ -103,16 +115,29 @@ export const useAuthStore = defineStore('auth', () => {
     const { session: storedSession, kind } = stored
     if (isExpired(storedSession.expiresAt)) {
       clearStoredSession()
+      session.value = null
       restored.value = true
       return
     }
 
+    // 本地会话已同步水合；这里只做远端校验，失败时按原有规则保留或清理。
+    session.value = session.value ?? storedSession
+
     try {
       const user = await meRequest(storedSession.accessToken)
+      // 校验期间用户已重新登录：不要用旧会话覆盖新会话。
+      if (session.value && session.value.accessToken !== storedSession.accessToken) return
       const next: AuthSession = { ...storedSession, username: user.username }
       writeStoredSession(next, kind === 'local')
       session.value = next
+      // /auth/me 已顺带返回绑定态：直接水合 steamBinding store，省去一次串行 /steam/binding。
+      if ('steam_account' in user) {
+        const steamBinding = useSteamBindingStore()
+        if (user.steam_account) steamBinding.setBound(user.steam_account)
+        else steamBinding.setUnbound()
+      }
     } catch (error) {
+      if (session.value && session.value.accessToken !== storedSession.accessToken) return
       if (error instanceof ApiError && error.status === 401) {
         // Token 失效：清理并显示登录卡。
         clearStoredSession()

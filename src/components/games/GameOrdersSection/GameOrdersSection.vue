@@ -1,0 +1,101 @@
+<script setup lang="ts">
+import type { GameOrder } from '@/types/orders'
+
+import GameOrderItem from '../GameOrderItem/GameOrderItem.vue'
+import {
+  type GameOrdersSectionProps,
+  useGameOrdersSectionLogic,
+} from './GameOrdersSection'
+
+const props = defineProps<GameOrdersSectionProps>()
+
+const emit = defineEmits<{
+  refresh: []
+  pay: [order: GameOrder]
+  cancel: [order: GameOrder]
+  retry: [order: GameOrder]
+}>()
+
+const {
+  isLoading,
+  shouldShowSkeleton,
+  shouldShowLoadError,
+  isAnyOrderBusy,
+  orderCountText,
+  sectionAlertMessage,
+  getOrderBusyKind,
+  handleRefresh,
+  handlePayOrder,
+  handleCancelOrder,
+  handleRetryOrder,
+} = useGameOrdersSectionLogic(props, emit)
+</script>
+
+<template>
+  <section class="game-orders-section" aria-label="我的游戏订单">
+    <header class="game-orders-section__header">
+      <h2 class="game-orders-section__title">我的游戏订单</h2>
+      <span class="game-orders-section__count">{{ orderCountText }}</span>
+      <button
+        class="game-orders-section__refresh"
+        type="button"
+        :disabled="isLoading"
+        :aria-busy="isLoading"
+        @click="handleRefresh"
+      >
+        刷新
+      </button>
+    </header>
+
+    <p v-if="sectionAlertMessage" class="game-orders-section__alert" role="alert">
+      <span>{{ sectionAlertMessage }}</span>
+      <button
+        v-if="!props.actionError"
+        class="game-orders-section__inline-retry"
+        type="button"
+        @click="handleRefresh"
+      >
+        重试
+      </button>
+    </p>
+
+    <div
+      v-if="shouldShowSkeleton"
+      class="game-orders-section__skeleton-list"
+      aria-hidden="true"
+    >
+      <div v-for="index in 2" :key="index" class="game-orders-section__skeleton-card">
+        <span class="game-orders-section__skeleton-line is-narrow" />
+        <span class="game-orders-section__skeleton-line is-wide" />
+      </div>
+    </div>
+
+    <div v-else-if="shouldShowLoadError" class="game-orders-section__empty">
+      <p class="game-orders-section__empty-text" role="alert">{{ props.error }}</p>
+      <button
+        class="game-orders-section__button is-paper"
+        type="button"
+        @click="handleRefresh"
+      >
+        重试
+      </button>
+    </div>
+
+    <ul v-else-if="props.items.length > 0" class="game-orders-section__list">
+      <GameOrderItem
+        v-for="order in props.items"
+        :key="order.id"
+        :order="order"
+        :busy-kind="getOrderBusyKind(order.id)"
+        :any-busy="isAnyOrderBusy"
+        @pay="handlePayOrder"
+        @cancel="handleCancelOrder"
+        @retry="handleRetryOrder"
+      />
+    </ul>
+
+    <p v-else-if="props.loaded" class="game-orders-section__empty-text">暂无游戏订单。</p>
+  </section>
+</template>
+
+<style scoped src="./GameOrdersSection.css"></style>

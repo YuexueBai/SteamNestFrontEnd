@@ -1,0 +1,218 @@
+.award-confirm-dialog {
+  position: relative;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 48px));
+  max-height: calc(100vh - 96px);
+  overflow: auto;
+  padding: 24px;
+  border-radius: var(--sn-r-card, 14px);
+  background: var(--sn-surface, #19191b);
+  color: var(--sn-text, #ededed);
+  font-family: var(--sn-font, "Inter", "Segoe UI", "PingFang SC", system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.award-confirm-dialog__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sn-step-1, #0f0f10);
+  color: var(--sn-text-2, #a1a1a6);
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.award-confirm-dialog__close:hover:not(:disabled) {
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text, #ededed);
+}
+
+.award-confirm-dialog__close:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 2px;
+}
+
+.award-confirm-dialog__close:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.award-confirm-dialog__title {
+  margin: 0 36px 8px 0;
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: var(--sn-w-medium, 460);
+}
+
+.award-confirm-dialog__description {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  font-weight: var(--sn-w-body, 380);
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+.award-confirm-dialog__preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 20px 0 16px;
+}
+
+.award-confirm-dialog__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 88px;
+  margin: 0;
+}
+
+.award-confirm-dialog__caption {
+  max-width: 88px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--sn-text-3, #85858b);
+}
+
+.award-confirm-dialog__price {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+.award-confirm-dialog__error {
+  min-height: 18px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--sn-danger-text, #f0a3a6);
+}
+
+.award-confirm-dialog__error--empty {
+  visibility: hidden;
+}
+
+.award-confirm-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.award-confirm-dialog__actions--end {
+  margin-top: 24px;
+}
+
+.award-confirm-dialog__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: var(--sn-w-medium, 460);
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.award-confirm-dialog__button--secondary {
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text, #ededed);
+}
+
+.award-confirm-dialog__button--secondary:hover:not(:disabled) {
+  background: var(--sn-step-4, #333336);
+}
+
+.award-confirm-dialog__button--primary {
+  background: var(--sn-paper, #ededed);
+  color: var(--sn-paper-ink, #101011);
+}
+
+.award-confirm-dialog__button--primary:hover:not(:disabled) {
+  background: var(--sn-paper-hover, #f7f7f7);
+}
+
+.award-confirm-dialog__button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.award-confirm-dialog__button:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 3px;
+}
+
+.award-confirm-dialog__button:disabled {
+  background: #2e2e31;
+  color: #8e8e93;
+  cursor: progress;
+}
+
+.award-confirm-dialog__spinner {
+  animation: award-confirm-dialog-spin 700ms linear infinite;
+}
+
+.award-confirm-dialog__result-art {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0 16px;
+}
+
+.award-confirm-dialog__result-text {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: var(--sn-w-medium, 460);
+  line-height: 1.5;
+}
+
+.award-confirm-dialog__result-detail {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--sn-text-3, #85858b);
+}
+
+@keyframes award-confirm-dialog-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 480px) {
+  .award-confirm-dialog {
+    width: calc(100vw - 24px);
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .award-confirm-dialog__spinner {
+    animation: none;
+  }
+
+  .award-confirm-dialog__button,
+  .award-confirm-dialog__close {
+    transition: none;
+  }
+}

@@ -1,21 +1,19 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 
 import {
-  cancelAwardOrder,
   createAwardOrder,
   fetchAwardOffer,
-  fetchAwardOrders,
+  fetchAwardOrder,
   fetchAwardShowcase,
-  fetchSteamBinding,
-  payAwardOrder,
-  retryAwardOrder,
 } from '@/api/awards'
 import { ApiError } from '@/api/http'
+import { useAwardAssetsStore } from '@/stores/awardAssets'
 import { useAuthStore } from '@/stores/auth'
+import { useSteamBindingStore } from '@/stores/steamBinding'
 import type {
   Award,
   AwardAccessState,
-  AwardActionKind,
+  AwardAvailability,
   AwardCatalogItem,
   AwardDialogStep,
   AwardOffer,
@@ -23,9 +21,17 @@ import type {
   AwardPricingView,
   AwardProviderView,
   AwardShowcase,
+  ProviderDotState,
   SteamAccount,
 } from '@/types/awards'
-import { checkoutCta, formatPoints, type CheckoutCta } from '@/utils/awards'
+import {
+  awardAvailability,
+  checkoutCta,
+  formatPoints,
+  pickAffordableAwards,
+  providerHardBlocked,
+  type CheckoutCta,
+} from '@/utils/awards'
 
 export type AwardNoticeType = 'success' | 'error' | 'info'
 
@@ -38,7 +44,6 @@ interface UseCommunityAwardsOptions {
   enabled: Ref<boolean>
   bound: Ref<boolean | null>
   steamAccount: Ref<SteamAccount | null>
-  autoLoadOrders: Ref<boolean>
   onRequireAuth: () => void
   onBindSteam?: () => void
   onOrderCreated?: (order: AwardOrder) => void
@@ -46,6 +51,7 @@ interface UseCommunityAwardsOptions {
 
 const PENDING_STORAGE_KEY = 'steamnest.awards.pendingCheckout'
 const PENDING_SELECTION_KEY = 'steamnest.awards.pendingSelection'
+const EMPTY_IDS: ReadonlySet<string> = new Set()
 
 function catalogOf(offer: AwardOffer): AwardCatalogItem[] {
   if (Array.isArray(offer.award_catalog) && offer.award_catalog.length > 0) {
@@ -54,26 +60,10 @@ function catalogOf(offer: AwardOffer): AwardCatalogItem[] {
   return (offer.awards ?? []).map((award) => ({ ...award, obtained: false }))
 }
 
-function availableIdsOf(offer: AwardOffer): Set<string> {
-  return new Set(
-    catalogOf(offer)
-      .filter((award) => !award.obtained)
-      .map((award) => award.reactionid),
-  )
-}
-
-function providerHardBlocked(provider: AwardProviderView): boolean {
-  return (
-    provider.points === null ||
-    provider.available_points === null ||
-    provider.reason === 'target_is_provider' ||
-    provider.reason === 'cookie_expired' ||
-    provider.reason === 'points_unavailable'
-  )
-}
-
 export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   const auth = useAuthStore()
+  const assets = useAwardAssetsStore()
+  const steamBinding = useSteamBindingStore()
   const token = computed(() => auth.session?.accessToken ?? null)
 
   const showcase = ref<AwardShowcase | null>(null)
@@ -84,10 +74,13 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   const offerLoading = ref(false)
   const offerError = ref('')
 
-  const orders = ref<AwardOrder[]>([])
-  const ordersLoaded = ref(false)
-  const ordersLoading = ref(false)
-  const ordersError = ref('')
+  // offer 到达时后端已写入用户头像与名称：刷新清单，顶部账号入口复用同一份内容。
+  watch(
+    () => offer.value?.target?.steam_id ?? '',
+    (steamId) => {
+      if (steamId) void assets.refreshAvatars()
+    },
+  )
 
   const boundState = ref<boolean | null>(options.bound.value)
   const bindingAccount = ref<SteamAccount | null>(options.steamAccount.value)
@@ -97,7 +90,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   const selected = ref<Set<string>>(new Set())
   const providerId = ref<string | null>(null)
   const submitting = ref(false)
-  const actionBusy = ref<{ orderId: number; kind: AwardActionKind } | null>(null)
 
   const dialogStep = ref<AwardDialogStep>('closed')
   const dialogError = ref('')
@@ -115,9 +107,20 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   let selectionInitialized = false
   let selectionTouched = false
   let resumePromise: Promise<void> | null = null
+  let orderPollTimer: number | undefined
+  let orderPollSeq = 0
+
+  function stopOrderPolling(): void {
+    orderPollSeq += 1
+    if (orderPollTimer !== undefined) {
+      window.clearTimeout(orderPollTimer)
+      orderPollTimer = undefined
+    }
+  }
 
   onBeforeUnmount(() => {
     disposed = true
+    stopOrderPolling()
   })
 
   watch(
@@ -160,6 +163,8 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       ...provider,
       reserved_points: null,
       personalized: false,
+      giftable_reactionids: null,
+      gifted_reactionids: null,
     }))
   })
 
@@ -190,12 +195,27 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     return []
   })
   const available = computed(() => catalog.value.filter((award) => !award.obtained))
-  const selectedAwards = computed(() =>
-    available.value.filter((award) => selected.value.has(award.reactionid)),
-  )
-  const selectedPoints = computed(() =>
-    selectedAwards.value.reduce((total, award) => total + award.points_cost, 0),
-  )
+  const availableById = computed(() => {
+    const map = new Map<string, AwardCatalogItem>()
+    for (const award of available.value) {
+      map.set(award.reactionid, award)
+    }
+    return map
+  })
+  const selectedSummary = computed(() => {
+    const items: AwardCatalogItem[] = []
+    let points = 0
+    const byId = availableById.value
+    for (const id of selected.value) {
+      const award = byId.get(id)
+      if (!award) continue
+      items.push(award)
+      points += award.points_cost
+    }
+    return { items, points }
+  })
+  const selectedAwards = computed(() => selectedSummary.value.items)
+  const selectedPoints = computed(() => selectedSummary.value.points)
   const remainingCount = computed(() => available.value.length)
 
   const currentProvider = computed<AwardProviderView | null>(
@@ -217,14 +237,110 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     providerBlocked.value ? 0 : Math.max(0, selectedPoints.value - providerPoints.value),
   )
 
-  const selectionValid = computed(
-    () =>
-      providers.value.length > 0 &&
-      currentProvider.value !== null &&
-      !providerBlocked.value &&
-      selectedPoints.value > 0 &&
-      providerPoints.value >= selectedPoints.value,
+  /** 当前服务账号 + 收礼人下，后端记录的已赠送集合。 */
+  const giftedIds = computed<ReadonlySet<string>>(() => {
+    const provider = currentProvider.value
+    if (!provider?.gifted_reactionids) return EMPTY_IDS
+    return new Set(provider.gifted_reactionids)
+  })
+
+  /**
+   * 当前服务账号的可赠送集合。
+   * - 有 offer：完全使用后端 giftable_reactionids。
+   * - 无 offer（公开目录/未登录）：没有收礼人，只按公开点数和目录做预算预览，
+   *   不推断任何“已获得/已赠送”。
+   */
+  const giftableIds = computed<ReadonlySet<string>>(() => {
+    const provider = currentProvider.value
+    if (!provider) return EMPTY_IDS
+    if (provider.giftable_reactionids !== null) {
+      return new Set(provider.giftable_reactionids)
+    }
+    if (providerHardBlocked(provider) || provider.available_points === null) {
+      return EMPTY_IDS
+    }
+    const budget = provider.available_points
+    return new Set(
+      available.value
+        .filter((award) => award.points_cost <= budget)
+        .map((award) => award.reactionid),
+    )
+  })
+
+  const dotPending = computed(
+    () => accessState.value === 'ready' && offerLoading.value && !offer.value,
   )
+
+  /** 剩余点数用于卡片动态禁用；没有服务账号时不设预算。 */
+  const remainingBudget = computed<number | null>(() =>
+    currentProvider.value ? providerPoints.value - selectedPoints.value : null,
+  )
+
+  const providerStates = computed<Record<string, ProviderDotState>>(() => {
+    const states: Record<string, ProviderDotState> = {}
+    const hasOffer = offer.value !== null
+
+    for (const provider of providers.value) {
+      if (dotPending.value) {
+        states[provider.steam_id] = 'pending'
+        continue
+      }
+      if (!hasOffer) {
+        states[provider.steam_id] = 'unknown'
+        continue
+      }
+      const giftable = provider.giftable_reactionids ?? []
+      states[provider.steam_id] =
+        giftable.length > 0 && !providerHardBlocked(provider)
+          ? 'available'
+          : 'unavailable'
+    }
+    return states
+  })
+
+  /** 单次遍历融合计算卡片状态与可选/可加计数，避免每次勾选重复遍历全量字典。 */
+  const awardDerivation = computed(() => {
+    const states: Record<string, AwardAvailability> = {}
+    let selectable = 0
+    let addable = 0
+    const provider = currentProvider.value
+    const sel = selected.value
+    const gifted = giftedIds.value
+    const giftable = giftableIds.value
+    const remaining = remainingBudget.value
+
+    for (const award of catalog.value) {
+      const state = awardAvailability({
+        award,
+        provider,
+        selected: sel,
+        giftedIds: gifted,
+        giftableIds: giftable,
+        remaining,
+      })
+      states[award.reactionid] = state
+      if (state === 'enabled') {
+        selectable += 1
+        if (!sel.has(award.reactionid)) addable += 1
+      }
+    }
+    return { states, selectable, addable }
+  })
+  const awardStates = computed(() => awardDerivation.value.states)
+  const selectableCount = computed(() => awardDerivation.value.selectable)
+  const addableCount = computed(() => awardDerivation.value.addable)
+
+  const selectionValid = computed(() => {
+    if (providers.value.length === 0) return false
+    if (!currentProvider.value || providerBlocked.value) return false
+    if (selectedPoints.value <= 0) return false
+    if (providerPoints.value < selectedPoints.value) return false
+    const giftable = giftableIds.value
+    for (const reactionid of selected.value) {
+      if (!giftable.has(reactionid)) return false
+    }
+    return true
+  })
 
   const canContinue = computed(
     () =>
@@ -261,17 +377,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       providerPoints: providerPoints.value,
       hasOffer: offer.value !== null,
     })
-  })
-
-  const ordersLocked = computed(() => accessState.value !== 'ready')
-
-  const ordersStatusLine = computed(() => {
-    if (accessState.value === 'anonymous') return '登录后查看订单'
-    if (accessState.value === 'unbound') return '绑定 Steam 后查看订单'
-    if (ordersError.value) return ordersError.value
-    if (!ordersLoaded.value) return ordersLoading.value ? '正在读取…' : ''
-    if (orders.value.length === 0) return '暂无订单'
-    return `共 ${orders.value.length} 笔`
   })
 
   function setNotice(type: AwardNoticeType, text: string): void {
@@ -330,19 +435,43 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     clearPendingStorage()
   }
 
-  function seedSelection(ids: Set<string>): void {
+  /** 剪掉当前账号不可赠送的已选项；用户主动切换账号时提示一次。 */
+  function pruneSelection(notify: boolean): void {
+    if (selected.value.size === 0 || catalog.value.length === 0) return
+    const preferred = new Set(selected.value)
+    const kept = pickAffordableAwards(
+      catalog.value,
+      giftableIds.value,
+      currentProvider.value?.available_points ?? null,
+      preferred,
+    )
+    const removed = preferred.size - kept.size
+    if (removed <= 0) return
+    selected.value = kept
+    if (notify) setNotice('info', `已移除 ${removed} 项当前账号不可赠送的荣誉`)
+  }
+
+  function seedSelection(): void {
     if (restoredSelection) {
-      selected.value = new Set([...restoredSelection].filter((id) => ids.has(id)))
+      const availableIds = new Set(available.value.map((award) => award.reactionid))
+      selected.value = new Set([...restoredSelection].filter((id) => availableIds.has(id)))
       restoredSelection = null
       selectionInitialized = true
+      pruneSelection(false)
       return
     }
-    if (!selectionInitialized || (!selectionTouched && selected.value.size === 0)) {
-      selected.value = new Set(ids)
+    if (!selectionInitialized || !selectionTouched) {
+      // 默认预选：按目录顺序贪心装填当前服务账号真正可赠送的集合。
+      selected.value = pickAffordableAwards(
+        catalog.value,
+        giftableIds.value,
+        currentProvider.value?.available_points ?? null,
+      )
       selectionInitialized = true
       return
     }
-    selected.value = new Set([...selected.value].filter((id) => ids.has(id)))
+    selectionInitialized = true
+    pruneSelection(false)
   }
 
   function syncProviderSelection(): void {
@@ -362,16 +491,11 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   function resetPersonalState(notify: boolean): void {
     const hadPersonal =
       offer.value !== null ||
-      orders.value.length > 0 ||
       bindingAccount.value !== null ||
       boundState.value !== null
 
     offer.value = null
     offerError.value = ''
-    orders.value = []
-    ordersLoaded.value = false
-    ordersLoading.value = false
-    ordersError.value = ''
     bindingAccount.value = null
     bindingError.value = ''
     boundState.value = null
@@ -391,6 +515,8 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       selectionInitialized = false
     }
     syncProviderSelection()
+    // 回到公开视图后按公开点数重新剪枝，避免保留当前账号买不起的已选项。
+    pruneSelection(false)
 
     if (notify && hadPersonal) setNotice('info', '登录状态已失效')
   }
@@ -416,8 +542,8 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       showcase.value = data
       showcaseError.value = ''
       if (!offer.value) {
-        seedSelection(new Set(data.award_catalog.map((award) => award.reactionid)))
         syncProviderSelection()
+        seedSelection()
       }
     } catch (error) {
       if (disposed) return
@@ -428,6 +554,9 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     }
   }
 
+  /**
+   * 复用唯一的 `useSteamBindingStore`（自带并发合并），彻底消除冷启动重复 GET /steam/binding。
+   */
   async function resolveBinding(): Promise<void> {
     if (!token.value) {
       boundState.value = null
@@ -454,23 +583,32 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     bindingLoading.value = true
     bindingError.value = ''
     try {
-      const data = await fetchSteamBinding(token.value)
-      if (disposed) return
-      boundState.value = data.bound
-      bindingAccount.value = data.steam_account
-      if (data.bound && options.autoLoadOrders.value) {
-        void refreshOrders()
+      // 等待启动期 /auth/me（已顺带返回 steam_account）或共享 steamBinding.load() 完成。
+      if (!auth.restored) {
+        await auth.restore()
+        if (disposed || !token.value) return
       }
-    } catch (error) {
+      if (steamBinding.status === 'idle' || steamBinding.status === 'error') {
+        await steamBinding.load()
+      } else if (steamBinding.status === 'loading') {
+        await steamBinding.load()
+      }
       if (disposed) return
-      if (handleUnauthorized(error)) return
-      if (options.bound.value === true) {
-        // 宿主已断言绑定成功时，绑定接口失败不应阻断荣誉页。
+
+      if (steamBinding.status === 'bound') {
+        boundState.value = true
+        bindingAccount.value = steamBinding.account
+        bindingError.value = ''
+      } else if (steamBinding.status === 'unbound') {
+        boundState.value = false
+        bindingAccount.value = null
+        bindingError.value = ''
+      } else if (options.bound.value === true) {
         boundState.value = true
         bindingError.value = ''
       } else {
         boundState.value = null
-        bindingError.value = errorMessage(error)
+        bindingError.value = steamBinding.error || '读取绑定状态失败，请稍后重试。'
       }
     } finally {
       if (!disposed) bindingLoading.value = false
@@ -483,11 +621,13 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     started = true
 
     restorePendingCheckout()
-    await loadShowcase()
-    if (disposed) return
+
+    // 公开目录与绑定状态互不依赖：并行发起；个人 offer 只等绑定结果。
+    const showcaseTask = loadShowcase()
 
     if (!token.value) {
       boundState.value = null
+      await showcaseTask
       return
     }
 
@@ -497,7 +637,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     if (boundState.value === true) {
       await refreshOffer({ silent: true })
       if (disposed) return
-      if (options.autoLoadOrders.value && !ordersLoaded.value) void refreshOrders()
       if (pendingCheckout.value && selectionValid.value && offer.value && currentProvider.value) {
         pendingCheckout.value = false
         openConfirm()
@@ -506,13 +645,16 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       persistPendingCheckout()
       options.onBindSteam?.()
     }
+
+    // 目录可能在 offer 之后返回；由面板各自处理，不把它重新排到关键路径。
+    void showcaseTask
   }
 
   /** 宿主登录/绑定成功后调用：重新确认绑定，必要时拉 offer，并恢复下单意图。 */
   function resumeAfterAuth(): Promise<void> {
     if (!options.enabled.value || !token.value) return Promise.resolve()
     // 登录态 watch、LoginDialog 的 success、宿主显式调用可能同时触发，
-    // 这里合并成一次，避免重复请求绑定/offer/订单。
+    // 这里合并成一次，避免重复请求绑定/offer。
     if (resumePromise) return resumePromise
 
     resumePromise = (async () => {
@@ -531,7 +673,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
         await refreshOffer({ silent: true })
         if (disposed) return
       }
-      if (options.autoLoadOrders.value && !ordersLoaded.value) void refreshOrders()
 
       if (
         pendingCheckout.value &&
@@ -568,8 +709,8 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
 
       offer.value = data
       offerError.value = ''
-      seedSelection(availableIdsOf(data))
       syncProviderSelection()
+      seedSelection()
     } catch (error) {
       if (disposed) return
       if (handleUnauthorized(error)) return
@@ -586,27 +727,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     }
   }
 
-  async function refreshOrders(_params: { silent?: boolean } = {}): Promise<void> {
-    if (!token.value || boundState.value !== true) return
-    if (ordersLoading.value) return
-
-    ordersLoading.value = true
-    ordersError.value = ''
-
-    try {
-      const data = await fetchAwardOrders(token.value)
-      if (disposed) return
-      orders.value = Array.isArray(data) ? data : []
-      ordersLoaded.value = true
-    } catch (error) {
-      if (disposed) return
-      if (handleUnauthorized(error)) return
-      ordersError.value = errorMessage(error)
-    } finally {
-      if (!disposed) ordersLoading.value = false
-    }
-  }
-
   async function refresh(): Promise<void> {
     if (!options.enabled.value || showcaseLoading.value || offerLoading.value) return
     if (accessState.value === 'ready') {
@@ -619,12 +739,15 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   function selectProvider(steamId: string): void {
     const provider = providers.value.find((item) => item.steam_id === steamId)
     if (!provider || providerHardBlocked(provider)) return
+    if (provider.steam_id === providerId.value) return
     providerId.value = provider.steam_id
+    // 用户主动换账号后，选择不再视为“默认预选”，后续刷新只剪枝、不自动补选。
+    selectionTouched = true
+    pruneSelection(true)
   }
 
   function toggleAward(reactionid: string): void {
-    const award = available.value.find((item) => item.reactionid === reactionid)
-    if (!award) return
+    if (awardStates.value[reactionid] !== 'enabled') return
     selectionTouched = true
     const next = new Set(selected.value)
     if (next.has(reactionid)) next.delete(reactionid)
@@ -634,7 +757,12 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
 
   function selectAll(): void {
     selectionTouched = true
-    selected.value = new Set(available.value.map((award) => award.reactionid))
+    // 从空预算开始按目录顺序贪心装填：跳过已获得、已赠送与装不下的，继续尝试更便宜的。
+    selected.value = pickAffordableAwards(
+      catalog.value,
+      giftableIds.value,
+      currentProvider.value?.available_points ?? null,
+    )
   }
 
   function clearSelection(): void {
@@ -694,14 +822,58 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     restoreFocus()
   }
 
-  function replaceOrder(updated: AwardOrder): void {
-    const index = orders.value.findIndex((order) => order.id === updated.id)
-    if (index >= 0) {
-      orders.value[index] = updated
+  const ORDER_POLL_BACKOFF_MS = [1200, 2000, 3000, 4500] as const
+
+  function applyOrderStatusNotice(order: AwardOrder): void {
+    if (order.status === 'delivered') {
+      setNotice('success', '社区奖励已全部赠送，可重新查询剩余奖励。')
+    } else if (order.status === 'pending_payment') {
+      setNotice('success', '奖励订单已创建，请到账号中心完成支付。')
+    } else if (order.status === 'paid' || order.status === 'delivering') {
+      setNotice('info', '订单已提交，正在后台赠送社区荣誉，状态将自动更新…')
     } else {
-      orders.value = [updated, ...orders.value]
+      setNotice('info', '订单已创建，但交付未完全成功，可在账号中心重试。')
     }
-    ordersLoaded.value = true
+  }
+
+  function pollOrderUntilSettled(orderId: number): void {
+    stopOrderPolling()
+    const mySeq = orderPollSeq
+    let step = 0
+
+    const tick = async () => {
+      orderPollTimer = undefined
+      if (disposed || mySeq !== orderPollSeq) return
+      const currentToken = token.value
+      if (!currentToken) return
+      if (document.hidden) {
+        orderPollTimer = window.setTimeout(() => void tick(), 2500)
+        return
+      }
+      try {
+        const latest = await fetchAwardOrder(currentToken, orderId)
+        if (disposed || mySeq !== orderPollSeq) return
+        lastOrder.value = latest
+        if (latest.status === 'paid' || latest.status === 'delivering') {
+          const delay = ORDER_POLL_BACKOFF_MS[Math.min(step, ORDER_POLL_BACKOFF_MS.length - 1)]
+          step += 1
+          orderPollTimer = window.setTimeout(() => void tick(), delay)
+          return
+        }
+        applyOrderStatusNotice(latest)
+        await refreshOffer({ silent: true })
+      } catch (error) {
+        if (disposed || mySeq !== orderPollSeq) return
+        if (handleUnauthorized(error)) return
+        // 瞬时网络抖动：退避重试，直至用户离开或超时停止。
+        if (step < 8) {
+          step += 1
+          orderPollTimer = window.setTimeout(() => void tick(), 3500)
+        }
+      }
+    }
+
+    orderPollTimer = window.setTimeout(() => void tick(), ORDER_POLL_BACKOFF_MS[0])
   }
 
   async function confirmOrder(): Promise<void> {
@@ -733,85 +905,33 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       )
       if (disposed) return
 
+      pruneSelection(false)
+
       lastOrder.value = order
       successAwards.value = confirmAwards.value.slice()
       dialogStep.value = 'success'
-      replaceOrder(order)
       options.onOrderCreated?.(order)
-
-      if (order.status === 'delivered') {
-        setNotice('success', '社区奖励已全部赠送，可重新查询剩余奖励。')
-      } else if (order.status === 'pending_payment') {
-        setNotice('success', '奖励订单已创建，请完成支付。')
-      } else {
-        setNotice('info', '订单已创建，但交付未完全成功，可在订单中重试。')
-      }
+      applyOrderStatusNotice(order)
 
       submitting.value = false
-      await Promise.all([refreshOffer({ silent: true }), refreshOrders({ silent: true })])
+      if (order.status === 'paid' || order.status === 'delivering') {
+        pollOrderUntilSettled(order.id)
+      } else {
+        await refreshOffer({ silent: true })
+      }
     } catch (error) {
       if (disposed) return
       if (handleUnauthorized(error)) return
       dialogError.value = errorMessage(error)
-      await refreshOrders({ silent: true })
     } finally {
       if (!disposed) submitting.value = false
     }
   }
 
-  async function runOrderAction(
-    order: AwardOrder,
-    kind: AwardActionKind,
-    action: (tokenValue: string, orderId: number) => Promise<AwardOrder>,
-  ): Promise<void> {
-    const tokenValue = token.value
-    if (!tokenValue || actionBusy.value) return
-
-    actionBusy.value = { orderId: order.id, kind }
-    clearNotice()
-
-    try {
-      const updated = await action(tokenValue, order.id)
-      if (disposed) return
-      replaceOrder(updated)
-
-      if (kind === 'cancel') {
-        setNotice('success', '奖励订单已取消，占用的点数已释放。')
-      } else if (updated.status === 'delivered') {
-        setNotice('success', kind === 'pay' ? '支付成功，社区奖励已全部赠送。' : '社区奖励已全部赠送。')
-      } else if (kind === 'pay') {
-        setNotice('info', '支付成功，交付尚未完全成功，可在订单中重试。')
-      } else {
-        setNotice('info', '已重试交付，仍有未成功的奖励，可稍后再次重试。')
-      }
-
-      await Promise.all([refreshOffer({ silent: true }), refreshOrders({ silent: true })])
-    } catch (error) {
-      if (disposed) return
-      if (handleUnauthorized(error)) return
-      const message = errorMessage(error)
-      await refreshOrders({ silent: true })
-      if (!disposed) ordersError.value = message
-    } finally {
-      if (!disposed) actionBusy.value = null
-    }
-  }
-
-  function payOrder(order: AwardOrder): Promise<void> {
-    return runOrderAction(order, 'pay', payAwardOrder)
-  }
-
-  function cancelOrder(order: AwardOrder): Promise<void> {
-    return runOrderAction(order, 'cancel', cancelAwardOrder)
-  }
-
-  function retryOrder(order: AwardOrder): Promise<void> {
-    return runOrderAction(order, 'retry', retryAwardOrder)
-  }
-
   // Token 被清除（登出/401）时保留公开目录；登录完成后补拉绑定与个人 offer。
   watch(token, (value, previous) => {
     if (!value) {
+      stopOrderPolling()
       if (previous) resetPersonalState(false)
       return
     }
@@ -821,7 +941,10 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   const successText = computed(() => {
     const status = lastOrder.value?.status
     if (status === 'delivered') return '已成功给予荣誉。'
-    if (status === 'pending_payment') return '奖励订单已创建，请完成支付。'
+    if (status === 'pending_payment') return '奖励订单已创建，请到账号中心完成支付。'
+    if (status === 'paid' || status === 'delivering') {
+      return '正在后台为您送出荣誉，状态将自动更新；您也可以关闭弹窗继续浏览。'
+    }
     return '订单已创建，但交付未完全完成。'
   })
 
@@ -845,11 +968,11 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     pricing,
     catalog,
     available,
-    // 订单
-    orders,
-    ordersLoaded,
-    ordersLocked,
-    ordersStatusLine,
+    // 派生状态：圆点 / 卡片 / 可选数量
+    providerStates,
+    awardStates,
+    selectableCount,
+    addableCount,
     // 绑定
     boundState,
     bindingAccount,
@@ -873,7 +996,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     cta,
     // 弹层 / 动作
     submitting,
-    actionBusy,
     dialogStep,
     dialogError,
     confirmAwards,
@@ -890,7 +1012,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     cancelPendingCheckout,
     guardCheckout,
     refreshOffer,
-    refreshOrders,
     selectProvider,
     toggleAward,
     selectAll,
@@ -898,8 +1019,5 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     openConfirm,
     closeDialog,
     confirmOrder,
-    payOrder,
-    cancelOrder,
-    retryOrder,
   }
 }

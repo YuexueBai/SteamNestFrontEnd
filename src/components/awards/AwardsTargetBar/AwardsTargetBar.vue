@@ -1,0 +1,120 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+
+import SteamUserAvatar from '@/components/steam/SteamUserAvatar/SteamUserAvatar.vue'
+
+import type { AwardsTargetBarEmit, AwardsTargetBarProps } from './AwardsTargetBar'
+import { useAwardsTargetBarLogic } from './AwardsTargetBar'
+
+const props = withDefaults(defineProps<AwardsTargetBarProps>(), {
+  loading: false,
+  error: '',
+  profileUrl: '',
+  avatarTo: '',
+})
+
+const emit = defineEmits<AwardsTargetBarEmit>()
+
+const {
+  steamId,
+  displayName,
+  isProfileLink,
+  handleBarClick,
+  handleBarKeydown,
+  handleLoginClick,
+  handleBindClick,
+  handleRetryClick,
+  focusBind,
+} = useAwardsTargetBarLogic(props, emit)
+
+defineExpose({ focusBind })
+</script>
+
+<template>
+  <section
+    ref="containerRef"
+    class="awards-target-bar"
+    :class="{ 'awards-target-bar--link': isProfileLink }"
+    :role="isProfileLink ? 'link' : undefined"
+    :tabindex="isProfileLink ? 0 : undefined"
+    :aria-label="isProfileLink ? '在 Steam 中查看资料' : '收礼 Steam 账号'"
+    @click="handleBarClick"
+    @keydown.enter="handleBarKeydown"
+    @keydown.space.prevent="handleBarKeydown"
+  >
+    <div v-if="props.loading" class="awards-target-bar__row">
+      <span class="awards-target-bar__avatar-placeholder" aria-hidden="true" />
+      <span class="awards-target-bar__message">正在读取…</span>
+    </div>
+
+    <div v-else-if="props.mode === 'anonymous'" class="awards-target-bar__row">
+      <span class="awards-target-bar__dot awards-target-bar__dot--accent" aria-hidden="true" />
+      <span class="awards-target-bar__message">登录后查看收礼账号</span>
+      <span class="awards-target-bar__actions">
+        <button class="awards-target-bar__button" type="button" @click="handleLoginClick">
+          登录
+        </button>
+      </span>
+    </div>
+
+    <div v-else-if="props.mode === 'unbound'" class="awards-target-bar__row">
+      <span class="awards-target-bar__dot awards-target-bar__dot--accent" aria-hidden="true" />
+      <span class="awards-target-bar__message" :role="props.error ? 'alert' : undefined">
+        {{ props.error || '尚未绑定 Steam' }}
+      </span>
+      <span class="awards-target-bar__actions">
+        <button
+          v-if="props.error"
+          class="awards-target-bar__button awards-target-bar__button--quiet"
+          type="button"
+          @click="handleRetryClick"
+        >
+          重试
+        </button>
+        <button
+          ref="bindButtonRef"
+          class="awards-target-bar__button"
+          type="button"
+          @click="handleBindClick"
+        >
+          去绑定
+        </button>
+      </span>
+    </div>
+
+    <div v-else class="awards-target-bar__row">
+      <RouterLink
+        v-if="props.avatarTo"
+        :to="props.avatarTo"
+        class="awards-target-bar__avatar-link"
+        aria-label="前往账号中心"
+        title="前往账号中心"
+      >
+        <SteamUserAvatar
+          :steam-id="steamId"
+          :src="props.target?.avatar_url"
+          :name="displayName"
+          :size="34"
+        />
+      </RouterLink>
+      <SteamUserAvatar
+        v-else
+        :steam-id="steamId"
+        :src="props.target?.avatar_url"
+        :name="displayName"
+        :size="34"
+      />
+
+      <span class="awards-target-bar__identity">
+        <span class="awards-target-bar__name">{{ displayName }}</span>
+        <span v-if="steamId" class="awards-target-bar__steam-id">{{ steamId }}</span>
+      </span>
+
+      <span class="awards-target-bar__actions">
+        <slot name="target-actions" />
+      </span>
+    </div>
+  </section>
+</template>
+
+<style scoped src="./AwardsTargetBar.css"></style>

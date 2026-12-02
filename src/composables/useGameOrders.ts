@@ -103,7 +103,11 @@ export function useGameOrders(options: UseGameOrdersOptions) {
     return task
   }
 
-  async function create(appId: number, message: string): Promise<CreateOrderResult> {
+  async function create(
+    appId: number,
+    message: string,
+    providerSteamId: string | null = null,
+  ): Promise<CreateOrderResult> {
     const token = auth.session?.accessToken
     if (!token) return { ok: false, kind: 'unauthorized', message: '' }
 
@@ -111,6 +115,7 @@ export function useGameOrders(options: UseGameOrdersOptions) {
       const order = await createGameOrder(token, {
         appId,
         message: message.trim() || undefined,
+        providerSteamId,
       })
       if (disposed) return { ok: false, kind: 'error', message: '' }
       replace(order)
@@ -161,7 +166,7 @@ export function useGameOrders(options: UseGameOrdersOptions) {
       }
       const message = messageOf(caught, GENERIC_ACTION_ERROR)
       actionError.value = message
-      // 后端可能已改变订单状态（超时、释放库存），静默重拉一次。
+      // 后端可能已改变订单状态（超时、释放预扣余额），静默重拉一次。
       await load(true)
       // 如果订单卡片已经显示同一原因，就不再在分区顶部重复。
       const refreshed = items.value.find((item) => item.id === order.id)

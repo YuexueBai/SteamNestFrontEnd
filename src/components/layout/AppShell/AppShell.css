@@ -1,0 +1,75 @@
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--sn-bg, #141415);
+  color: var(--sn-text, #ededed);
+  font-family: var(--sn-font, "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
+    "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif);
+  font-weight: var(--sn-w-body, 380);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 26px;
+  height: 56px;
+  padding: 0 24px;
+  background: var(--sn-band, #171718);
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--sn-text, #ededed);
+  font-size: 14px;
+  font-weight: var(--sn-w-strong, 520);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.app-brand::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--sn-accent, #e2603c);
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.app-brand:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 3px;
+}
+
+.app-main {
+  flex: 1;
+  background:
+    radial-gradient(
+      120% 78% at 50% -12%,
+      var(--sn-accent-glow, rgba(226, 96, 60, 0.055)),
+      transparent 58%
+    ),
+    var(--sn-bg, #141415);
+}
+
+@media (max-width: 700px) {
+  .app-header {
+    gap: 12px;
+    padding: 0 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-header {
+    gap: 10px;
+    padding: 0 12px;
+  }
+}

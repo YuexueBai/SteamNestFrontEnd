@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import { RouterLink, RouterView } from 'vue-router'
+
+import LoginDialog from '@/components/auth/LoginDialog/LoginDialog.vue'
+import SteamBindDialog from '@/components/steam/SteamBindDialog/SteamBindDialog.vue'
+import { ToastHost } from '@/framework'
+
+import { useAppShellLogic } from './AppShell'
+
+const {
+  accessToken,
+  isLoginDialogOpen,
+  isSteamBindDialogOpen,
+  steamBindContext,
+  handleLoginSuccess,
+  handleLoginClose,
+  handleSteamBindCompleted,
+  handleSteamBindCancel,
+  handleSteamBindUnauthorized,
+  handleSteamBindConflict,
+} = useAppShellLogic()
+</script>
+
+<template>
+  <div class="app-shell">
+    <header class="app-header">
+      <RouterLink to="/" class="app-brand">SteamNest</RouterLink>
+    </header>
+
+    <main class="app-main">
+      <RouterView />
+    </main>
+
+    <LoginDialog
+      :open="isLoginDialogOpen"
+      @close="handleLoginClose"
+      @success="handleLoginSuccess"
+    />
+    <SteamBindDialog
+      :open="isSteamBindDialogOpen"
+      :token="accessToken"
+      :context="steamBindContext"
+      @close="handleSteamBindCancel"
+      @bound="handleSteamBindCompleted"
+      @unauthorized="handleSteamBindUnauthorized"
+      @conflict="handleSteamBindConflict"
+    />
+    <ToastHost />
+  </div>
+</template>
+
+<style scoped src="./AppShell.css"></style>

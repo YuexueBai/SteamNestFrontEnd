@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * 社区荣誉媒体同步：目录 → 本地 release + current 符号链接。
+ * 社区荣誉媒体同步：
+ *   - 荣誉图标 → 本地 release + current 符号链接（原子发布，可回滚）。
+ *   - 用户/服务账号头像 → 独立的 `avatars/` 目录（带名称与哈希，直接长缓存）。
  *
  * 元数据（ETag / Last-Modified）只负责快速跳过；sha256 才决定是否替换文件。
  * 没有任何内容变化时不生成 release、不切换 current、不改版本号。
@@ -10,6 +12,7 @@ import path from 'node:path'
 
 import {
   acquireLock,
+  avatarManifestPayload,
   computeAvatarVersion,
   computeIconVersion,
   copyOrLink,
@@ -21,7 +24,6 @@ import {
   normalizeCatalog,
   nowIso,
   pathExists,
-  providerMap,
   publishCurrent,
   pruneReleases,
   readJson,
@@ -31,6 +33,7 @@ import {
   shortHash,
   stableStringify,
   suspiciousContentType,
+  todayStamp,
   writeCurrentJson,
   writeJsonAtomic,
 } from './lib.mjs'
@@ -39,6 +42,7 @@ const VALUE_FLAGS = new Set([
   'catalog-url',
   'catalog-file',
   'out',
+  'avatar-dir',
   'concurrency',
   'timeout',
   'retries',
@@ -55,13 +59,14 @@ function usage() {
 
 选项：
   --out <dir>            媒体根目录，默认 .awards-media
+  --avatar-dir <dir>     头像目录，默认 <out>/../avatars
   --concurrency <n>      并发请求数，默认 4
   --timeout <ms>         单次请求超时，默认 15000
   --retries <n>          网络/5xx 重试次数，默认 3
   --image-base <url>     荣誉图标源地址，默认 Steam CDN
   --force                忽略本地 HTTP 元数据做全量校验；哈希相同仍不替换
   --skip-avatars         只同步荣誉图标，服务账号头像沿用上一版
-  --prune                把已下架资源和过期头像移到 trash/（默认关闭）
+  --prune                清理已下架资源和过期头像（默认关闭）
   --keep <n>             保留最近 n 个 release，默认 3
   --publish link|copy    发布方式；Windows 默认 copy，其它默认 link
   --dry-run              只打印差异，不写任何文件
@@ -73,6 +78,7 @@ function parseArgs(argv) {
     catalogUrl: null,
     catalogFile: null,
     out: '.awards-media',
+    avatarDir: null,
     concurrency: 4,
     timeout: 15000,
     retries: 3,
@@ -235,6 +241,8 @@ async function main() {
   }
 
   const out = path.resolve(options.out)
+  // 头像独立于 release：后端运行时会往里写用户头像，前端同步只负责服务账号。
+  const avatarDir = path.resolve(options.avatarDir ?? path.join(out, '..', 'avatars'))
   const publishMode = options.publish ?? (process.platform === 'win32' ? 'copy' : 'link')
   if (!['link', 'copy'].includes(publishMode)) {
     throw new Error(`--publish 只支持 link 或 copy，收到：${publishMode}`)
@@ -264,6 +272,7 @@ async function main() {
 
     const prevDir = path.join(out, 'current')
     const prevManifest = await readJson(path.join(prevDir, 'manifest.json'), null)
+    const prevAvatarManifest = await readJson(path.join(avatarDir, 'manifest.json'), null)
 
     const failures = []
     const counts = {
@@ -274,11 +283,19 @@ async function main() {
       reused: 0,
     }
     const pendingFiles = new Map()
+    const pendingAvatarFiles = new Map()
     let needsRepair = false
 
-    async function processAsset({ url, key, kind, prevEntry }) {
+    async function processAsset({
+      url,
+      key,
+      kind,
+      prevEntry,
+      prevBaseDir = prevDir,
+      pending = pendingFiles,
+    }) {
       const previousState = state.assets[key] ?? null
-      const previousAbs = prevEntry ? path.join(prevDir, prevEntry.path) : null
+      const previousAbs = prevEntry ? path.join(prevBaseDir, prevEntry.path) : null
       const expectedSha = previousState?.sha256 ?? prevEntry?.sha256 ?? null
 
       let localOk = false
@@ -289,7 +306,8 @@ async function main() {
           localOk = false
         }
       }
-      if (prevEntry && !localOk) needsRepair = true
+      // 头像在独立目录里，缺文件只需重新下载，不该触发图标 release 重建。
+      if (prevEntry && !localOk && kind !== 'avatar') needsRepair = true
 
       const conditional = Boolean(
         !options.force &&
@@ -345,7 +363,6 @@ async function main() {
               const relativePath =
                 kind === 'avatar'
                   ? path.posix.join(
-                      'avatars',
                       'providers',
                       `${key.slice('provider:'.length)}-${shortHash(hash)}.${
                         info.kind === 'jpeg' ? 'jpg' : info.kind
@@ -362,7 +379,7 @@ async function main() {
                 source_url: url,
                 fetched_at: nowIso(),
               }
-              pendingFiles.set(relativePath, { type: 'buffer', buffer: response.buffer })
+              pending.set(relativePath, { type: 'buffer', buffer: response.buffer })
               status = 'replaced'
               counts.replaced += 1
             }
@@ -430,16 +447,25 @@ async function main() {
       }
     }
 
-    // 2) 服务账号头像：失败不阻断图标发布。
+    // 2) 服务账号头像：写入独立 avatars/，名称一并记录；失败不阻断图标发布。
     let providers = {}
     if (options.skipAvatars) {
-      providers = { ...(prevManifest?.providers ?? {}) }
-      for (const [steamId, entry] of Object.entries(providers)) {
+      providers = { ...(prevAvatarManifest?.providers ?? {}) }
+      for (const provider of providerInputs) {
+        const entry = providers[provider.steam_id] ?? {}
+        providers[provider.steam_id] = {
+          ...entry,
+          name: provider.nickname ?? entry.name ?? null,
+        }
+      }
+      for (const steamId of Object.keys(providers)) {
+        if (!providerInputs.some((provider) => provider.steam_id === steamId)) {
+          delete providers[steamId]
+          continue
+        }
+        const entry = providers[steamId]
         if (!entry?.path) continue
-        const previousAbs = path.join(prevDir, entry.path)
-        if (await pathExists(previousAbs)) {
-          pendingFiles.set(entry.path, { type: 'reuse', fromAbs: previousAbs })
-        } else {
+        if (!(await pathExists(path.join(avatarDir, entry.path)))) {
           delete providers[steamId]
           counts.failed += 1
           failures.push({
@@ -456,7 +482,7 @@ async function main() {
           steamId: provider.steam_id,
           avatarUrl: provider.avatar_url,
           key: `provider:${provider.steam_id}`,
-          prevEntry: prevManifest?.providers?.[provider.steam_id] ?? null,
+          prevEntry: prevAvatarManifest?.providers?.[provider.steam_id] ?? null,
         }))
 
       const avatarResults = await mapLimit(avatarTasks, options.concurrency, async (task) => ({
@@ -466,15 +492,22 @@ async function main() {
           key: task.key,
           kind: 'avatar',
           prevEntry: task.prevEntry,
+          prevBaseDir: avatarDir,
+          pending: pendingAvatarFiles,
         }),
       }))
 
-      for (const result of avatarResults) {
-        if (result.entry) providers[result.steamId] = result.entry
+      const avatarsById = new Map(avatarResults.map((result) => [result.steamId, result.entry]))
+      for (const provider of providerInputs) {
+        const entry = avatarsById.get(provider.steam_id)
+        // 没有头像也要保存名称，前端可在接口缺 nickname 时回退。
+        providers[provider.steam_id] = entry
+          ? { ...entry, name: provider.nickname ?? entry.name ?? null }
+          : { name: provider.nickname ?? null }
       }
     }
 
-    // 3) 组装 manifest。reused 文件在发布时硬链接/复制到新 release。
+    // 3) 组装图标 manifest。reused 文件在发布时硬链接/复制到新 release。
     for (const item of Object.values(items)) {
       for (const kind of ['still', 'animated']) {
         const entry = item[kind]
@@ -484,14 +517,6 @@ async function main() {
             fromAbs: path.join(prevDir, entry.path),
           })
         }
-      }
-    }
-    for (const entry of Object.values(providers)) {
-      if (entry?.path && !pendingFiles.has(entry.path)) {
-        pendingFiles.set(entry.path, {
-          type: 'reuse',
-          fromAbs: path.join(prevDir, entry.path),
-        })
       }
     }
 
@@ -506,17 +531,19 @@ async function main() {
       source: 'steam-store',
       count: Object.keys(items).length,
       items,
-      providers,
       failures,
     }
 
     const contentEqual = Boolean(prevManifest) &&
       prevManifest.icon_version === iconVersion &&
-      prevManifest.avatar_version === avatarVersion &&
-      stableStringify(prevManifest.items ?? {}) === stableStringify(items) &&
-      stableStringify(providerMap(prevManifest.providers ?? {})) ===
-        stableStringify(providerMap(providers))
+      stableStringify(prevManifest.items ?? {}) === stableStringify(items)
     const changed = !contentEqual || needsRepair
+
+    const avatarManifest = avatarManifestPayload(prevAvatarManifest, providers)
+    const avatarChanged = !prevAvatarManifest ||
+      prevAvatarManifest.version !== avatarManifest.version ||
+      stableStringify(prevAvatarManifest.providers ?? {}) !== stableStringify(providers)
+    const avatarNeedsWrite = avatarChanged || pendingAvatarFiles.size > 0
 
     const report = {
       schema: 1,
@@ -524,13 +551,14 @@ async function main() {
       finished_at: nowIso(),
       dry_run: options.dryRun,
       out,
+      avatar_dir: avatarDir,
       publish: publishMode,
       catalog: {
         source: catalogSource,
         awards: reactionids.length,
         providers: providerInputs.length,
       },
-      result: fatal ? 'aborted' : changed ? 'changed' : 'noop',
+      result: fatal ? 'aborted' : changed || avatarChanged ? 'changed' : 'noop',
       needs_repair: needsRepair,
       release: null,
       icon_version: iconVersion,
@@ -566,10 +594,72 @@ async function main() {
       return
     }
 
+    // 头像独立发布：图标没有变化时也要落盘，不参与 release/回滚。
+    async function publishAvatars() {
+      if (options.dryRun) return
+      await fs.mkdir(path.join(avatarDir, 'users'), { recursive: true })
+      await fs.mkdir(path.join(avatarDir, 'providers'), { recursive: true })
+      for (const [relativePath, operation] of pendingAvatarFiles) {
+        const destination = path.join(avatarDir, relativePath)
+        await fs.mkdir(path.dirname(destination), { recursive: true })
+        if (operation.type === 'buffer') {
+          await fs.writeFile(destination, operation.buffer)
+        }
+      }
+      if (avatarNeedsWrite) {
+        // 后端可能刚写入了用户头像或目录内账号的头像：只合并仍然有效的条目，
+        // 避免把已下架服务账号重新加回来（那会让 --prune 永远清不掉旧文件）。
+        const latest = await readJson(path.join(avatarDir, 'manifest.json'), null)
+        if (latest && typeof latest === 'object') {
+          avatarManifest.users = latest.users ?? avatarManifest.users
+          const validProviders = new Set(
+            providerInputs.map((provider) => provider.steam_id),
+          )
+          for (const [steamId, entry] of Object.entries(latest.providers ?? {})) {
+            if (
+              validProviders.has(steamId) &&
+              !(steamId in avatarManifest.providers)
+            ) {
+              avatarManifest.providers[steamId] = entry
+            }
+          }
+          avatarManifest.version = computeAvatarVersion(avatarManifest.providers)
+        }
+        await writeJsonAtomic(path.join(avatarDir, 'manifest.json'), avatarManifest)
+      }
+    }
+
+    async function runPrune() {
+      if (!options.prune) return
+      report.pruned = await pruneAssets(
+        out,
+        prevManifest,
+        manifest,
+        avatarDir,
+        prevAvatarManifest,
+        providers,
+        providerInputs,
+        state,
+        options,
+      )
+      if (report.pruned.length > 0) {
+        console.log(`清理旧资源：${report.pruned.join(', ')}`)
+      }
+    }
+
+    await publishAvatars()
+
     if (!changed) {
+      await runPrune()
       await writeState()
       await writeReport()
-      console.log('没有内容变化：不生成 release，不切换 current。')
+      console.log(
+        avatarChanged
+          ? options.dryRun
+            ? 'dry-run：头像有变化（未写入）。'
+            : '图标没有变化；头像已同步到 ' + path.relative(process.cwd(), avatarDir)
+          : '没有内容变化：不生成 release，不切换 current。',
+      )
       console.log(
         `icon_version=${iconVersion} avatar_version=${avatarVersion} ` +
           `(304=${counts.not_modified}, same=${counts.same_content}, failed=${counts.failed})`,
@@ -581,6 +671,10 @@ async function main() {
       console.log('dry-run：将发布新的 release。')
       console.log(`  release: ${releaseStamp(iconVersion)}`)
       console.log(`  files: ${pendingFiles.size}`)
+      console.log(
+        `  avatars: ${pendingAvatarFiles.size} 个文件，` +
+          `${Object.keys(providers).length} 个服务账号`,
+      )
       console.log(`  icon_version=${iconVersion} avatar_version=${avatarVersion}`)
       for (const failure of failures) {
         console.warn(`  failure: ${failure.asset}: ${failure.error}`)
@@ -628,10 +722,7 @@ async function main() {
       console.log(`清理旧 release：${removedReleases.join(', ')}`)
     }
 
-    if (options.prune) {
-      const pruned = await pruneAssets(out, prevManifest, manifest, providerInputs, state, options)
-      report.pruned = pruned
-    }
+    await runPrune()
 
     await writeState()
     await writeReport()
@@ -656,10 +747,20 @@ async function main() {
 /**
  * --prune：
  * - 已下架的 reactionid 图标移到 trash/<date>/<release>/...
- * - 同一 steam_id 只保留当前与上一版头像
+ * - 头像只保留当前与上一版 manifest 引用；用户头像由后端管理，不清理
  * - 清理 state 中对应缓存
  */
-async function pruneAssets(out, prevManifest, manifest, providerInputs, state, options) {
+async function pruneAssets(
+  out,
+  prevManifest,
+  manifest,
+  avatarDir,
+  prevAvatarManifest,
+  providers,
+  providerInputs,
+  state,
+  options,
+) {
   const actions = []
   const seenFiles = new Set()
   const releaseNames = await listReleases(out)
@@ -691,27 +792,36 @@ async function pruneAssets(out, prevManifest, manifest, providerInputs, state, o
     }
   }
 
-  // 头像：从新到旧保留每个 steam_id 的两版。
-  const perProvider = new Map()
-  for (const releaseName of [...releaseNames].reverse()) {
-    const releaseManifest = manifests.get(releaseName)
-    if (!releaseManifest) continue
-    for (const [steamId, entry] of Object.entries(releaseManifest.providers ?? {})) {
-      const count = perProvider.get(steamId) ?? 0
-      if (count < 2) {
-        perProvider.set(steamId, count + 1)
-        continue
-      }
-      if (!entry?.path) continue
-      const key = `${releaseName}/${entry.path}`
-      if (seenFiles.has(key)) continue
-      seenFiles.add(key)
-      actions.push({ release: releaseName, path: entry.path, reason: 'old-avatar' })
-    }
+  // 头像：当前与上一版 manifest 引用的文件都保留，其余移入 .trash。
+  const keepAvatarPaths = new Set()
+  for (const entry of Object.values({
+    ...(prevAvatarManifest?.providers ?? {}),
+    ...(providers ?? {}),
+  })) {
+    if (entry?.path) keepAvatarPaths.add(entry.path)
+  }
+  let providerFiles = []
+  try {
+    providerFiles = await fs.readdir(path.join(avatarDir, 'providers'), {
+      withFileTypes: true,
+    })
+  } catch {
+    providerFiles = []
+  }
+  for (const item of providerFiles) {
+    if (!item.isFile()) continue
+    const relativePath = `providers/${item.name}`
+    if (keepAvatarPaths.has(relativePath)) continue
+    actions.push({ avatar: true, path: relativePath, reason: 'old-avatar' })
   }
 
   for (const action of actions) {
-    if (!options.dryRun) {
+    if (options.dryRun) continue
+    if (action.avatar) {
+      const destination = path.join(avatarDir, '.trash', todayStamp(), action.path)
+      await fs.mkdir(path.dirname(destination), { recursive: true })
+      await fs.rename(path.join(avatarDir, action.path), destination).catch(() => {})
+    } else {
       await moveToTrash(out, action.release, action.path)
     }
   }
@@ -729,7 +839,10 @@ async function pruneAssets(out, prevManifest, manifest, providerInputs, state, o
     }
   }
 
-  return actions.map((action) => `${action.release}/${action.path} (${action.reason})`)
+  return actions.map(
+    (action) =>
+      `${action.avatar ? action.path : `${action.release}/${action.path}`} (${action.reason})`,
+  )
 }
 
 main().catch((error) => {

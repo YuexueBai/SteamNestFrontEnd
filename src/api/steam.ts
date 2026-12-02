@@ -5,7 +5,6 @@ import type {
   SteamAccount,
   SteamBindPreview,
   SteamBindingResponse,
-  SteamFriend,
 } from '@/types/steam'
 
 /**
@@ -55,41 +54,6 @@ export function unbindSteamAccount(token: string): Promise<void> {
   return apiRequest<void>('/steam/binding', { method: 'DELETE', token })
 }
 
-/** 好友缓存接口可能直接返回数组，也可能带 source / synced_at；两种都收敛成同一结构。 */
-export interface SteamFriendsResult {
-  friends: SteamFriend[]
-  source: 'steam' | 'cache'
-  syncedAt: string | null
-}
-
-interface RawFriendsResponse {
-  friends?: SteamFriend[]
-  source?: string
-  synced_at?: string | null
-}
-
-export async function fetchSteamFriends(
-  token: string,
-  refresh = false,
-): Promise<SteamFriendsResult> {
-  const data = await apiRequest<SteamFriend[] | RawFriendsResponse>(
-    `/steam/friends?refresh=${refresh ? 'true' : 'false'}`,
-    { token },
-  )
-  if (Array.isArray(data)) {
-    return {
-      friends: data,
-      source: refresh ? 'steam' : 'cache',
-      syncedAt: null,
-    }
-  }
-  return {
-    friends: Array.isArray(data.friends) ? data.friends : [],
-    source: data.source === 'steam' ? 'steam' : 'cache',
-    syncedAt: data.synced_at ?? null,
-  }
-}
-
 /** 当前账号的服务账号好友请求状态；没有记录时返回 null。 */
 export function fetchServiceFriendRequest(token: string): Promise<ServiceFriendRequest | null> {
   return apiRequest<ServiceFriendRequest | null>('/steam/friend-requests', { token })
@@ -98,11 +62,21 @@ export function fetchServiceFriendRequest(token: string): Promise<ServiceFriendR
 /**
  * 让服务账号向当前绑定账号发起好友请求（幂等）。
  * 后端会复用未超时的 pending 请求；已是好友时直接返回 accepted。
+ * providerSteamId 指定由哪个服务账号发起（与页面选择保持一致）。
  */
-export function requestServiceAccountFriend(token: string): Promise<ServiceFriendRequest> {
-  return apiRequest<ServiceFriendRequest>('/steam/friend-requests', {
-    method: 'POST',
-    token,
-  })
+export function requestServiceAccountFriend(
+  token: string,
+  providerSteamId?: string | null,
+): Promise<ServiceFriendRequest> {
+  const params = new URLSearchParams()
+  if (providerSteamId) params.set('provider_steam_id', providerSteamId)
+  const query = params.toString()
+  return apiRequest<ServiceFriendRequest>(
+    `/steam/friend-requests${query ? `?${query}` : ''}`,
+    {
+      method: 'POST',
+      token,
+    },
+  )
 }
 

@@ -47,7 +47,8 @@ const BACKEND_MESSAGES: Record<string, string> = {
     '该订单使用的服务账号已不在启用列表中，无法继续交付。',
   'The target Steam account cannot be its own service account':
     '收礼账号不能同时作为服务账号，请选择其它服务账号。',
-  'Steam award provider accounts are not configured': '服务器未配置社区奖励服务账号。',
+  'Steam award provider accounts are not configured':
+    '服务器未配置服务账号（社区奖励与赠送共用同一份 ServiceAccount.json）。',
   'Unable to read community awards from the service accounts':
     '暂时无法从服务账号读取社区奖励配置，请稍后重试。',
   'The service account cookie is invalid or expired':
@@ -67,6 +68,7 @@ const BACKEND_MESSAGES: Record<string, string> = {
   'Order has expired': '订单已超时，请重新下单。',
   'Order is not in a deliverable state': '订单当前状态不可重试交付。',
   'Order is not ready for community award delivery': '订单当前状态不可交付社区奖励。',
+  'Order delivery is already in progress': '订单正在后台交付中，请稍候自动刷新。',
 
   // Steam 绑定（404 的 'Steam profile was not found' 仍沿用上面的荣誉页译文；
   // 绑定场景在 api/steam.ts 内按需重映射，不覆盖全局 key）
@@ -83,8 +85,12 @@ const BACKEND_MESSAGES: Record<string, string> = {
   'Unable to verify the Steam account with Steam right now; try again later':
     '暂时无法向 Steam 校验账号，请稍后重试。',
 
-  // 游戏赠送：功能开关、资格、下单与库存礼物
+  // 游戏赠送：功能开关、资格与下单
   'Feature is disabled: game_shop': '游戏出售服务暂未开放。',
+  'Feature is disabled: community_rewards': '社区荣誉服务暂未开放。',
+  'Steam account was unbound': 'Steam 账号已解绑，未支付订单已自动取消。',
+  'The service account does not have enough Steam points': '所选服务账号的可用 Steam 点数不足。',
+  'Steam did not confirm the community award was delivered': 'Steam 尚未确认该项荣誉送达，可稍后重试。',
   'The service account has not added this Steam account as a friend':
     '服务账号尚未添加当前 Steam 账号为好友，请先通过好友请求建立好友关系。',
   'The service account friendship is too recent to send gifts (requires N days)':
@@ -92,8 +98,76 @@ const BACKEND_MESSAGES: Record<string, string> = {
   'Unable to confirm when the service account became friends with this Steam account':
     '无法确认服务账号与当前 Steam 账号成为好友的时间，暂时无法赠送。',
   'Gift eligibility check failed': '赠送资格检查失败，请稍后重试。',
-  'No gift copy of this game is available in the service account inventory':
-    '服务账号库存中没有该游戏的礼物副本，暂时无法下单。',
+  'The service account wallet balance is unavailable; try again later':
+    '暂时无法读取服务账号的 Steam 钱包余额，请稍后重试。',
+  'The service account wallet balance is not enough for this order':
+    '所选服务账号的 Steam 钱包余额不足，请切换服务账号或稍后再试。',
+  'The service account wallet currency does not match the game price':
+    '服务账号钱包币种与游戏价格币种不一致，暂时无法下单。',
+  'The service account has not purchased this game yet; the order stays paid until a gift copy is available':
+    '服务账号尚未购买该游戏，订单已支付并保留；采购完成后可重试赠送。',
+
+  // 游戏自动购买（服务账号 Steam 钱包）
+  'Automatic purchase is disabled for this deployment':
+    '服务器未开启自动购买，订单已支付并保留，请等待人工采购后重试赠送。',
+  'The order price exceeds the automatic purchase limit':
+    '订单金额超过自动购买单笔上限，已暂停扣款。',
+  'The service account reached its daily automatic purchase limit':
+    '服务账号今日自动购买额度已用完，订单已保留。',
+  'The service account is already processing an automatic purchase; try again later':
+    '服务账号正在处理另一笔自动购买，请稍后重试。',
+  'Automatic purchases are too frequent for this service account; try again later':
+    '自动购买过于频繁，请稍后重试。',
+  'Automatic purchase dry run completed; no wallet charge was made':
+    '自动购买演练完成，未实际扣款。',
+  'The game was purchased; waiting for the gift copy to appear in the account inventory':
+    '游戏已扣款购买，正在等待礼物副本进入库存，请稍后重试赠送。',
+  'The automatic purchase result is unconfirmed; check the Steam account before retrying':
+    '自动购买结果未确认，请先到 Steam 账号核对扣款与库存，再决定是否重试。',
+  'The Steam price changed after the order was created; automatic purchase aborted':
+    'Steam 价格已变化，自动购买已中止，订单保留。',
+  'The Steam checkout total is higher than the order price; automatic purchase aborted':
+    'Steam 结账总额高于订单金额，自动购买已中止，订单保留。',
+  'Automatic purchase attempts are exhausted for this order; verify Steam before resetting':
+    '该订单自动购买次数已用尽，请先到 Steam 核对后再重置。',
+  'No matching Steam package was found for this game; automatic purchase aborted':
+    '未找到与订单价格匹配的 Steam 套餐，自动购买已中止。',
+  'The Steam wallet balance is not enough to complete the purchase':
+    '服务账号 Steam 钱包余额不足，无法完成扣款。',
+  'Steam wallet country mismatch; the gift cannot be purchased in this region':
+    'Steam 钱包地区与礼物地区不一致，无法自动购买。',
+  'The Steam wallet currency does not match the game price':
+    'Steam 钱包币种与游戏价格不一致，无法自动购买。',
+  'Steam requires card verification; automatic wallet purchase is unavailable':
+    'Steam 要求进行支付验证，无法自动用钱包扣款。',
+  'Steam requires an external payment provider; automatic wallet purchase is unavailable':
+    'Steam 要求使用外部支付方式，无法自动用钱包扣款。',
+  'Steam requires another payment method to reach the minimum amount':
+    'Steam 要求补充其它支付方式才能达到最低支付金额。',
+  'Steam checkout timed out before payment; the pending transaction will be aborted on retry':
+    'Steam 结账超时，尚未确认扣款；重试时会先撤销挂起的交易。',
+  'Steam checkout did not confirm the final transaction':
+    'Steam 未确认最终扣款结果，请先核对账号后再重试。',
+  'Steam did not expose the game in the account cart':
+    'Steam 购物车中没有出现所选游戏，自动购买已中止。',
+  'The service account shopping cart is not empty; automatic purchase aborted':
+    '服务账号购物车不为空，已中止自动购买。',
+  'Steam could not add the game to the cart': 'Steam 未能把游戏加入购物车。',
+  'Steam checkout could not be initialized': 'Steam 结账初始化失败。',
+  'Steam checkout could not quote the final price': 'Steam 未能返回最终价格。',
+  'Steam rejected the wallet transaction': 'Steam 拒绝了钱包扣款。',
+  'The Steam store session has expired; update the service account cookies':
+    '服务账号的 Steam 商店会话已失效，请更新服务器上的 Cookie。',
+  'A gift copy for this game already exists for the recipient':
+    '该收礼人已存在这款游戏的礼物副本，已中止重复购买。',
+  'Steam does not allow this game to be purchased as a gift':
+    'Steam 不允许该游戏作为礼物购买。',
+  'The Steam wallet country does not support this purchase':
+    'Steam 钱包地区不支持该购买。',
+  'Steam rejected the checkout because the account data is incomplete':
+    'Steam 因账号资料不完整拒绝了结账。',
+  'Steam checkout returned a non-JSON response': 'Steam 结账返回了无法解析的响应。',
+  'Steam checkout returned an unexpected response': 'Steam 结账返回了异常响应。',
   'The game is free or has no purchasable price in the configured store region':
     '该游戏免费或当前商店地区不可购买，无法下单。',
   'Only Steam games can be purchased with this flow': '该条目不是可购买的游戏，无法下单。',
@@ -110,19 +184,8 @@ const BACKEND_MESSAGES: Record<string, string> = {
     '绑定账号已变更，无法继续赠送该订单，请联系管理员处理。',
   'Steam requires a longer friendship before this gift can be sent':
     'Steam 判定好友时长不足，暂时无法赠送；已支付订单会保留，可等待条件满足后重试或退款。',
-  'Steam rejected the gift request': 'Steam 拒绝了本次赠送请求，请检查礼物 ID 与好友关系。',
-  'Steam did not confirm the gift was sent': 'Steam 未确认赠送成功，请稍后到 Steam 库存中核对。',
-  'Recipient is not in the Steam friend list': '收礼人不在该 Steam 账号的好友列表中。',
-  'Cannot send a gift to yourself': '不能给自己赠送游戏。',
-  'Steam inventory is not accessible; it may be private':
-    '无法读取 Steam 礼物库存：请将 Steam 库存设为公开。',
-  'Steam store session is not configured': '服务器未配置 Steam 商店会话，无法赠送游戏。',
-  'Steam store session is not configured (STEAM_STORE_SESSION_ID / STEAM_STORE_LOGIN_SECURE)':
-    '服务器未配置 Steam 商店会话，无法赠送游戏。',
-  'Steam store session is invalid or expired; update STEAM_STORE_SESSION_ID / STEAM_STORE_LOGIN_SECURE':
-    'Steam 商店会话已失效，请更新服务器配置。',
-  'Steam store session does not belong to the bound Steam account':
-    '服务器上的 Steam 商店会话不属于当前绑定账号。',
+  'Steam rejected the gift request': 'Steam 拒绝了本次赠送请求，请检查好友关系或稍后重试。',
+  'Steam did not confirm the gift was sent': 'Steam 未确认赠送成功，请稍后核对订单与账号状态。',
   'STEAM_API_KEY is not configured': '服务器未配置 Steam Web API Key，暂时无法获取好友列表。',
   'Steam friend list is not accessible; check STEAM_API_KEY or make the profile and friend list public':
     '无法获取 Steam 好友列表：请检查 API Key，并将个人资料与好友列表设为公开。',
@@ -214,9 +277,41 @@ function describeError(payload: unknown, status: number): string {
   return `请求失败（HTTP ${status}）。`
 }
 
-/** 把后端 detail 字符串翻成中文；未知英文 detail 返回 null，由调用方兜底。 */
+const PARTIAL_DELIVERY_RE =
+  /^(\d+)\s+of\s+(\d+)\s+community awards could not be delivered/i
+const ALL_FAILED_DELIVERY_RE = /^All\s+(\d+)\s+community awards failed/i
+const ATTEMPTS_SUFFIX_RE = /^(.*?)\s*\(failed after (\d+) attempts\)$/i
+
+/** 把后端 detail 字符串翻成中文（支持动态拼接的交付失败文案）；未知英文 detail 返回 null。 */
 export function backendMessage(detail: string): string | null {
-  return BACKEND_MESSAGES[detail] ?? null
+  const exact = BACKEND_MESSAGES[detail]
+  if (exact) return exact
+
+  const partial = PARTIAL_DELIVERY_RE.exec(detail)
+  if (partial) {
+    return `有 ${partial[1]} / ${partial[2]} 项社区奖励暂未送达，可点击重试交付。`
+  }
+  const allFailed = ALL_FAILED_DELIVERY_RE.exec(detail)
+  if (allFailed) {
+    return `全部 ${allFailed[1]} 项社区奖励均未送达，请检查服务账号或点击重试交付。`
+  }
+  const withAttempts = ATTEMPTS_SUFFIX_RE.exec(detail)
+  if (withAttempts) {
+    const base = withAttempts[1]?.trim() ?? ''
+    const mappedBase = BACKEND_MESSAGES[base]
+    return mappedBase
+      ? `${mappedBase}（已尝试 ${withAttempts[2]} 次）`
+      : `该项交付失败（已尝试 ${withAttempts[2]} 次），可重试。`
+  }
+
+  return null
+}
+
+let tokenProvider: (() => string | null) | null = null
+
+/** 配置全局 Token 读取器；显式传入 options.token 时仍优先使用参数值。 */
+export function configureHttp(config: { getToken?: () => string | null }): void {
+  tokenProvider = config.getToken ?? null
 }
 
 interface RequestOptions {
@@ -231,8 +326,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json'
   }
-  if (options.token) {
-    headers.Authorization = `Bearer ${options.token}`
+  const authToken = options.token !== undefined ? options.token : tokenProvider?.() ?? null
+  if (authToken) {
+    headers.Authorization = `Bearer ${authToken}`
   }
 
   let response: Response

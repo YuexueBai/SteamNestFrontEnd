@@ -1,4 +1,4 @@
-/** 赠送资格与库存礼物。 */
+/** 赠送资格与服务账号。 */
 
 export type GiftEligibilityReason =
   | 'eligible'
@@ -6,37 +6,41 @@ export type GiftEligibilityReason =
   | 'friendship_too_recent'
   | 'friend_since_unknown'
   | 'check_disabled'
+  | 'unavailable'
 
 export interface GiftEligibility {
   eligible: boolean
   reason: GiftEligibilityReason
   service_steam_id: string | null
+  service_personaname?: string | null
+  service_avatar_url?: string | null
   friend_since: string | null
   friendship_days: number | null
   required_friend_days: number
   source: string
   eligible_at: string | null
   checked_at: string
+  balance_status?: 'ready' | 'unknown'
+  balance_cents?: number | null
+  balance_currency?: string | null
+  balance_formatted?: string | null
+  balance_error?: string | null
 }
 
-export interface GiftInventoryItem {
-  gift_id: string
-  app_id: number | null
-  game_name: string | null
-  icon_url: string | null
-}
-
-export type SteamGiftStatus = 'pending' | 'sent' | 'failed'
-
-export interface SteamGift {
-  id: number
-  gift_id: string
-  recipient_steam_id: string
-  recipient_name: string | null
-  message: string | null
-  signature: string | null
-  status: SteamGiftStatus
+/** 可选的赠送服务账号（与社区奖励共用同一份账号配置）。 */
+export interface GiftProvider {
+  steam_id: string
+  nickname: string | null
+  avatar_url: string | null
+  eligible: boolean
+  reason: GiftEligibilityReason
+  friendship_days: number | null
+  required_friend_days: number
   error: string | null
-  created_at: string
-  sent_at: string | null
+  /** 服务账号 Steam 钱包余额；unknown 时前端隐藏余额行。 */
+  balance_status?: 'ready' | 'unknown'
+  balance_cents?: number | null
+  balance_currency?: string | null
+  balance_formatted?: string | null
+  balance_error?: string | null
 }

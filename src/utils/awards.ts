@@ -1,13 +1,18 @@
 import { backendMessage } from '@/api/http'
+import { avatarFileUrl, type AvatarEntries } from '@/utils/avatars'
 
 import type {
   Award,
   AwardAccessState,
+  AwardAvailability,
+  AwardCatalogItem,
   AwardItemStatus,
   AwardOrder,
   AwardOrderStatus,
+  AwardProviderView,
   AwardPricingView,
   ProviderReason,
+  PublicAwardProvider,
 } from '@/types/awards'
 
 /**
@@ -27,20 +32,21 @@ export function awardImageUrl(reactionid: string, animated = false, version = ''
   return `${AWARD_IMAGE_BASE}/${animated ? 'animated' : 'still'}/${reactionid}.png${query}`
 }
 
-/** 服务账号头像优先用 current.json 的本地内容寻址路径，缺失时回落远端 avatar_url。 */
+/** 服务账号头像优先用 `/avatars/manifest.json` 的本地路径，缺失时回落远端 avatar_url。 */
 export function providerAvatarUrl(
   steamId: string,
   remoteUrl: string | null,
-  providers: Record<string, string> = {},
+  providers: AvatarEntries = {},
 ): string {
-  const local = providers[steamId]
-  if (local) return `${AWARD_IMAGE_BASE}/${local.replace(/^\/+/, '')}`
+  const local = providers[steamId]?.path
+  if (local) return avatarFileUrl(local)
   return remoteUrl ?? ''
 }
 
 export const AWARD_ORDER_STATUS_LABELS: Record<AwardOrderStatus, string> = {
   pending_payment: '待支付',
-  paid: '已支付 · 待交付',
+  paid: '已支付 · 排队交付',
+  delivering: '交付中…',
   delivered: '已交付',
   partially_delivered: '部分交付',
   failed: '交付失败',
@@ -87,6 +93,71 @@ export function formatDateTime(iso: string | null | undefined): string {
 
 export function awardTitle(award: Pick<Award, 'reactionid' | 'title'>): string {
   return award.title || `社区奖励 ${award.reactionid}`
+}
+
+type ProviderBudget = Pick<PublicAwardProvider, 'points' | 'available_points' | 'reason'>
+
+/** 服务账号被硬阻断：公开目录与个人 offer 共用同一判定。 */
+export function providerHardBlocked(provider: ProviderBudget): boolean {
+  return (
+    provider.points === null ||
+    provider.available_points === null ||
+    provider.reason === 'target_is_provider' ||
+    provider.reason === 'cookie_expired' ||
+    provider.reason === 'points_unavailable'
+  )
+}
+
+export interface AwardAvailabilityInput {
+  award: AwardCatalogItem
+  provider: AwardProviderView | null
+  selected: ReadonlySet<string>
+  giftedIds: ReadonlySet<string>
+  giftableIds: ReadonlySet<string>
+  /** 当前账号剩余点数；null 表示没有预算约束（未选中服务账号）。 */
+  remaining: number | null
+}
+
+/**
+ * 卡片可点状态的优先级：
+ * 已赠送 → 已获得 → 已选（永远可取消）→ 账号不可用 → 买不起 → 可点。
+ * 没有当前服务账号时按“账号不可用”处理，避免无可用账号时仍能勾选。
+ */
+export function awardAvailability(input: AwardAvailabilityInput): AwardAvailability {
+  const { award, provider, selected, giftedIds, giftableIds, remaining } = input
+  // 本站记录优先于 Steam 的 obtained：同一项既已赠送又已获得时显示“已赠送”。
+  if (giftedIds.has(award.reactionid)) return 'gifted'
+  if (award.obtained) return 'obtained'
+  if (selected.has(award.reactionid)) return 'enabled'
+  if (!provider || providerHardBlocked(provider)) return 'blocked'
+  // 不在后端权威集合里：已获得/已赠送已在上面处理，这里只可能是买不起。
+  if (!giftableIds.has(award.reactionid)) return 'insufficient'
+  if (remaining !== null && award.points_cost > remaining) return 'insufficient'
+  return 'enabled'
+}
+
+/**
+ * 按目录顺序贪心挑选仍可负担的荣誉。
+ * - 不传 preferred：用于全选，从空预算开始装填。
+ * - 传入 preferred：用于剪枝，只保留已选项里仍可负担的部分。
+ * 只有后端权威可赠送集合中的项才会被选中。
+ */
+export function pickAffordableAwards(
+  catalog: readonly AwardCatalogItem[],
+  giftableIds: ReadonlySet<string>,
+  budget: number | null,
+  preferred?: ReadonlySet<string>,
+): Set<string> {
+  const result = new Set<string>()
+  let remaining = budget
+  for (const award of catalog) {
+    if (!giftableIds.has(award.reactionid)) continue
+    if (preferred && !preferred.has(award.reactionid)) continue
+    if (remaining !== null && award.points_cost > remaining) continue
+    result.add(award.reactionid)
+    if (remaining !== null) remaining -= award.points_cost
+  }
+  return result
 }
 
 /** 所选点数的原价（分）。 */

@@ -1,70 +1,88 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
+import { AWARD_IMAGE_BASE, AWARD_IMAGE_VERSION_FALLBACK } from '@/utils/awards'
 import {
-  AWARD_IMAGE_BASE,
-  AWARD_IMAGE_VERSION_FALLBACK,
-} from '@/utils/awards'
+  AVATAR_BASE,
+  avatarNameOf,
+  avatarUrlOf,
+  normalizeAvatarEntries,
+  type AvatarEntries,
+  type AvatarManifest,
+} from '@/utils/avatars'
 
 export interface AwardMediaManifest {
   icon_version?: string
-  avatar_version?: string
   generated_at?: string
   count?: number
-  providers?: Record<string, string>
 }
 
 /**
- * 每个会话读取一次 `/awards-media/current.json`。
- * 失败时保留构建期 `VITE_AWARD_IMAGE_VERSION`；服务账号没有构建期映射，
- * 由组件回退到 `provider.avatar_url` 再回退首字母。
+ * 每个会话读取一次图标清单（`/awards-media/current.json`）与头像清单
+ * （`/avatars/manifest.json`）。两者互相独立：任一失败都不阻塞另一种资源，
+ * 组件在缺项时回落到远端 avatar_url，再回落到首字母。
  */
 export const useAwardAssetsStore = defineStore('awardAssets', () => {
   const iconVersion = ref(AWARD_IMAGE_VERSION_FALLBACK)
   const avatarVersion = ref('')
   const generatedAt = ref('')
-  const providers = ref<Record<string, string>>({})
+  const providers = ref<AvatarEntries>({})
+  const users = ref<AvatarEntries>({})
   const loaded = ref(false)
+  const avatarsLoaded = ref(false)
   const failed = ref(false)
+  const avatarsFailed = ref(false)
 
   let loadPromise: Promise<void> | null = null
+  let avatarsRefreshPromise: Promise<void> | null = null
 
-  function sanitizeProviders(value: unknown): Record<string, string> {
-    if (!value || typeof value !== 'object') return {}
-    const next: Record<string, string> = {}
-    for (const [steamId, path] of Object.entries(value as Record<string, unknown>)) {
-      if (
-        typeof path === 'string' &&
-        /^avatars\/providers\/[A-Za-z0-9._-]+$/.test(path)
-      ) {
-        next[steamId] = path
-      }
-    }
-    return next
-  }
-
-  async function runLoad(): Promise<void> {
+  async function fetchJson(url: string): Promise<unknown | null> {
     const controller = new AbortController()
     const timer = window.setTimeout(() => controller.abort(), 3000)
     try {
-      const response = await fetch(`${AWARD_IMAGE_BASE}/current.json`, {
+      const response = await fetch(url, {
         cache: 'no-cache',
         headers: { Accept: 'application/json' },
         signal: controller.signal,
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      const data = (await response.json()) as AwardMediaManifest
-      iconVersion.value = data.icon_version || AWARD_IMAGE_VERSION_FALLBACK
-      avatarVersion.value = data.avatar_version || ''
-      generatedAt.value = data.generated_at || ''
-      providers.value = sanitizeProviders(data.providers)
+      return (await response.json()) as unknown
     } catch {
-      // 构建期版本号已是 iconVersion 的初始值；头像回退由组件负责。
-      failed.value = true
+      return null
     } finally {
       window.clearTimeout(timer)
-      loaded.value = true
     }
+  }
+
+  async function loadMedia(): Promise<void> {
+    const data = (await fetchJson(`${AWARD_IMAGE_BASE}/current.json`)) as AwardMediaManifest | null
+    if (!data || typeof data !== 'object') {
+      // 构建期版本号已是 iconVersion 的初始值；图标缺失由组件回退。
+      failed.value = true
+    } else {
+      iconVersion.value = data.icon_version || AWARD_IMAGE_VERSION_FALLBACK
+      generatedAt.value = data.generated_at || ''
+      failed.value = false
+    }
+    loaded.value = true
+  }
+
+  async function loadAvatars(): Promise<void> {
+    const data = (await fetchJson(`${AVATAR_BASE}/manifest.json`)) as AvatarManifest | null
+    if (data && typeof data === 'object') {
+      providers.value = normalizeAvatarEntries(data.providers)
+      users.value = normalizeAvatarEntries(data.users)
+      avatarVersion.value = typeof data.version === 'string' ? data.version : ''
+      avatarsFailed.value = false
+    } else {
+      // 保留空表：组件会继续使用接口返回的远端头像。
+      avatarsFailed.value = true
+    }
+    avatarsLoaded.value = true
+  }
+
+  function runLoad(): Promise<void> {
+    return Promise.all([loadMedia(), loadAvatars()]).then(() => undefined)
   }
 
   function ensureLoaded(): Promise<void> {
@@ -74,13 +92,48 @@ export const useAwardAssetsStore = defineStore('awardAssets', () => {
     return loadPromise
   }
 
+  /** 个人化 offer 到达后，后端会写入用户头像与名称；并发补拉自动合并为一次请求。 */
+  function refreshAvatars(): Promise<void> {
+    if (avatarsRefreshPromise) return avatarsRefreshPromise
+    const task = loadAvatars()
+    avatarsRefreshPromise = task
+    void task.finally(() => {
+      if (avatarsRefreshPromise === task) avatarsRefreshPromise = null
+    })
+    return task
+  }
+
+  function providerAvatar(steamId: string | null | undefined): string {
+    return avatarUrlOf(providers.value, steamId)
+  }
+
+  function providerName(steamId: string | null | undefined): string {
+    return avatarNameOf(providers.value, steamId)
+  }
+
+  function userAvatar(steamId: string | null | undefined): string {
+    return avatarUrlOf(users.value, steamId)
+  }
+
+  function userName(steamId: string | null | undefined): string {
+    return avatarNameOf(users.value, steamId)
+  }
+
   return {
     iconVersion,
     avatarVersion,
     generatedAt,
     providers,
+    users,
     loaded,
+    avatarsLoaded,
     failed,
+    avatarsFailed,
     ensureLoaded,
+    refreshAvatars,
+    providerAvatar,
+    providerName,
+    userAvatar,
+    userName,
   }
 })

@@ -1,0 +1,144 @@
+.award-provider-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sn-step-1, #0f0f10);
+  color: var(--sn-text, #ededed);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    box-shadow 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.award-provider-row:hover:not(:disabled):not(.award-provider-row--selected) {
+  background: #151517;
+}
+
+.award-provider-row--selected {
+  background: var(--sn-step-2, #232325);
+  box-shadow:
+    0 0 0 2px rgba(226, 96, 60, 0.62),
+    0 0 0 6px rgba(226, 96, 60, 0.14);
+}
+
+.award-provider-row--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.award-provider-row:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 2px;
+}
+
+.award-provider-row__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--sn-step-3, #2a2a2d);
+  color: var(--sn-text-2, #a1a1a6);
+  font-size: 12px;
+  font-weight: var(--sn-w-medium, 460);
+  overflow: hidden;
+}
+
+.award-provider-row__avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.award-provider-row__details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.award-provider-row__name {
+  font-size: 13px;
+  font-weight: var(--sn-w-medium, 460);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.award-provider-row__points {
+  font-size: 12px;
+  font-weight: var(--sn-w-body, 380);
+  color: var(--sn-text-3, #85858b);
+  font-variant-numeric: tabular-nums;
+}
+
+.award-provider-row__indicator {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--sn-step-3, #2a2a2d);
+  transition: background-color 180ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+/* 圆点常态展示该账号的可赠送状态；选中状态由整行橙色光圈承担。
+   圆点用实心色，避免内环把颜色压缩成一圈细边、看起来发灰。 */
+.award-provider-row--available .award-provider-row__indicator {
+  background: var(--sn-success, #4cc38a);
+}
+
+.award-provider-row--unavailable .award-provider-row__indicator,
+.award-provider-row--pending .award-provider-row__indicator {
+  background: var(--sn-accent, #e2603c);
+}
+
+/* 个人化数据未回：橙色呼吸，数据到达即停。 */
+.award-provider-row--pending .award-provider-row__indicator {
+  animation: award-provider-row-breathe 1.15s ease-in-out infinite alternate;
+}
+
+@keyframes award-provider-row-breathe {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 视觉隐藏的状态文本，供 role="status" 播报。 */
+.award-provider-row__sr-status {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .award-provider-row__indicator {
+    transition: none;
+  }
+
+  .award-provider-row--pending .award-provider-row__indicator {
+    animation: none;
+    opacity: 0.55;
+  }
+}

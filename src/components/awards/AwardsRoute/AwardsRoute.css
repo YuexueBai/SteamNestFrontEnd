@@ -1,0 +1,15 @@
+.awards-route {
+  padding-top: 32px;
+}
+
+/*
+ * v3 整页高度固定：12 行从顶栏（AppShell 的 56px）下方开始计算。
+ * 桌面端不出现页面滚动，只有服务账号列表内部滚动。
+ */
+@media (min-width: 1200px) {
+  .awards-route {
+    height: calc(100vh - 56px);
+    padding-top: 0;
+    overflow: hidden;
+  }
+}

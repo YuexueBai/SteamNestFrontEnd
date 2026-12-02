@@ -1,0 +1,26 @@
+.toast-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 90;
+  max-width: min(92vw, 480px);
+  padding: 10px 16px;
+  border-radius: 9px;
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text, #ededed);
+  font-size: 12.5px;
+  line-height: 1.5;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast-banner--success {
+  background: #1b2a23;
+  color: var(--sn-success, #4cc38a);
+}
+
+.toast-banner--error {
+  background: #2f1b1d;
+  color: var(--sn-danger-text, #f0a3a6);
+}

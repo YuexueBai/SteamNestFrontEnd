@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录卡 · 切换位置连续性</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0b0c;
+    --surface-top: #1c1c1e;
+    --surface: #19191b;
+    --step1: #0f0f10;
+    --step2: #232325;
+    --step3: #2a2a2d;
+    --text: #ededed;
+    --text2: #a1a1a6;
+    --text3: #85858b;
+    --accent: #e2603c;
+    --danger-soft: rgba(229, 72, 77, 0.14);
+    --danger-text: #f0a3a6;
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --mo: 1;
+    --font: "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
+      "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .page {
+    max-width: 1020px;
+    margin: 0 auto;
+    padding: 44px 32px 72px;
+  }
+
+  header {
+    max-width: 620px;
+    padding-bottom: 24px;
+    margin-bottom: 32px;
+    border-bottom: 1px solid rgba(237, 237, 237, 0.07);
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: 19px;
+    font-weight: 520;
+    letter-spacing: 0.01em;
+  }
+
+  .lede {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: var(--text2);
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 264px minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+  }
+
+  .controls {
+    position: sticky;
+    top: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  h2 {
+    margin: 0 0 10px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--text3);
+  }
+
+  /* 形态选择 */
+
+  .modes {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mode-btn {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-left: 2px solid transparent;
+    border-radius: 0 8px 8px 0;
+    background: none;
+    color: var(--text2);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 150ms var(--ease), border-color 150ms var(--ease);
+  }
+
+  .mode-btn:hover { background: rgba(237, 237, 237, 0.03); }
+
+  .mode-btn.is-on {
+    border-left-color: var(--accent);
+    background: var(--step1);
+    color: var(--text);
+  }
+
+  .mode-name {
+    display: block;
+    font-size: 13px;
+    font-weight: 460;
+  }
+
+  .mode-desc {
+    display: block;
+    margin-top: 3px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text3);
+  }
+
+  .mode-btn.is-on .mode-desc { color: var(--text2); }
+
+  /* 开关 */
+
+  .switches {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--text2);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .switch input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .track {
+    position: relative;
+    flex: none;
+    width: 28px;
+    height: 16px;
+    border-radius: 8px;
+    background: var(--step3);
+    transition: background-color 160ms var(--ease);
+  }
+
+  .track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #b6b6bb;
+    transition: transform 160ms var(--ease), background-color 160ms var(--ease);
+  }
+
+  .switch input:checked + .track { background: var(--accent); }
+
+  .switch input:checked + .track::after {
+    transform: translateX(12px);
+    background: #fff;
+  }
+
+  .switch input:focus-visible + .track {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* 读数 */
+
+  .readout .hint {
+    margin: -2px 0 8px;
+    font-size: 10.5px;
+    color: var(--text3);
+  }
+
+  .delta-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid rgba(237, 237, 237, 0.07);
+  }
+
+  .delta-list li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(237, 237, 237, 0.05);
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .dl-val {
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text3);
+  }
+
+  .dl-val.off { color: var(--accent); }
+  .dl-val.zero { color: var(--text3); }
+  .dl-val.muted { color: var(--text3); }
+
+  .dl-val i {
+    margin-left: 1px;
+    font-style: normal;
+    font-size: 10px;
+    color: var(--text3);
+  }
+
+  .verdict {
+    margin: 10px 0 0;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--text3);
+  }
+
+  .verdict.warn { color: var(--danger-text); }
+  .verdict.ok { color: var(--text2); }
+
+  /* 舞台 */
+
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding-top: 4px;
+  }
+
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(440px, 100%);
+    min-height: 560px;
+    padding: 40px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, var(--surface-top) 0%, var(--surface) 100%);
+    box-shadow: 0 22px 56px rgba(0, 0, 0, 0.42);
+    --row-field: 67px;
+    --submit-h: 48px;
+  }
+
+  /* Tab */
+
+  .tabs {
+    position: relative;
+    display: flex;
+    flex: none;
+    gap: 4px;
+    height: 44px;
+    padding: 4px;
+    margin-bottom: 24px;
+    border-radius: 10px;
+    background: var(--step1);
+  }
+
+  .tab {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--text3);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 460;
+    cursor: pointer;
+    transition: color 150ms var(--ease), background-color 150ms var(--ease);
+  }
+
+  .tab:hover { color: var(--text2); }
+  .tab.is-on { color: var(--text); }
+
+  .tabs:not(.is-sliding) .tab.is-on { background: var(--step2); }
+
+  .tabs:not(.is-sliding) .tab.is-on::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 5px;
+    width: 16px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--accent);
+    transform: translateX(-50%);
+  }
+
+  .pill {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    display: none;
+    width: calc(50% - 6px);
+    height: 36px;
+    border-radius: 7px;
+    background: var(--step2);
+    transform: translateX(0);
+    transition: transform calc(220ms * var(--mo)) var(--ease);
+  }
+
+  .pill::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 5px;
+    width: 16px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--accent);
+    transform: translateX(-50%);
+  }
+
+  .tabs.is-sliding .pill { display: block; }
+  .tabs.is-sliding[data-tab="register"] .pill { transform: translateX(calc(100% + 4px)); }
+  .tabs.no-anim .pill { transition: none; }
+
+  /* 表单 */
+
+  .form { flex: 1; min-height: 0; margin: 0; }
+
+  .form.mode-current {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    gap: 18px;
+  }
+
+  .form.mode-grid {
+    display: grid;
+    grid-template-rows: var(--row-field) var(--row-field) var(--row-field) 44px var(--submit-h) auto;
+    row-gap: 20px;
+    align-content: space-between;
+  }
+
+  .field { min-width: 0; margin: 0; }
+
+  .label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 460;
+    line-height: 1.25;
+    color: var(--text2);
+  }
+
+  /* 现状保留字体默认行高，方案里才把它固定 */
+  .form.mode-current .label { line-height: normal; }
+
+  .input {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--step1);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 380;
+    transition: background-color 150ms var(--ease), box-shadow 150ms var(--ease);
+  }
+
+  .input::placeholder { color: var(--text3); }
+  .input:hover { background: #1d1d1f; }
+
+  .input:focus {
+    outline: none;
+    background: #1f1f22;
+    box-shadow: 0 0 0 2px rgba(226, 96, 60, 0.62), 0 0 0 6px rgba(226, 96, 60, 0.14);
+  }
+
+  .input-wrap { position: relative; }
+
+  .password { padding-right: 44px; }
+
+  .eye {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--text3);
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition: color 150ms var(--ease), background-color 150ms var(--ease);
+  }
+
+  .eye:hover { color: var(--text2); background: rgba(237, 237, 237, 0.06); }
+
+  .eye svg { display: none; }
+  .eye .off { display: block; }
+  .eye.is-visible .off { display: none; }
+  .eye.is-visible .on { display: block; }
+
+  .row3 { min-width: 0; }
+
+  .row3.row-leave {
+    opacity: 0;
+    transition: opacity calc(90ms * var(--mo)) var(--ease);
+  }
+
+  .row3.row-enter { animation: row-in calc(150ms * var(--mo)) var(--ease) both; }
+
+  @keyframes row-in {
+    from { opacity: 0; transform: translateY(2px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12.5px;
+    font-weight: 380;
+    color: var(--text2);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .check input {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 0;
+    border-radius: 4px;
+    background: var(--step3);
+    cursor: pointer;
+    transition: background-color 160ms var(--ease);
+  }
+
+  .check input:hover { background: #333336; }
+  .check input:checked { background: var(--accent); }
+  .check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .alert {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: var(--danger-soft);
+    color: var(--danger-text);
+    font-size: 12px;
+    line-height: 1.4;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity calc(90ms * var(--mo)) var(--ease);
+  }
+
+  .alert.show { visibility: visible; opacity: 1; }
+
+  .alert-mark {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: var(--submit-h);
+    border: 0;
+    border-radius: 8px;
+    background: #ededed;
+    color: #101011;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 460;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: background-color 150ms var(--ease), transform 140ms var(--ease);
+  }
+
+  .submit:hover { background: #f7f7f7; }
+  .submit:active { transform: translateY(1px); }
+
+  .legal {
+    margin: 0;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.6;
+    font-weight: 380;
+    color: var(--text3);
+  }
+
+  /* 基线 */
+
+  .guides {
+    position: absolute;
+    inset: 0;
+    display: none;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .guides.is-on { display: block; }
+
+  .guide {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    border-top: 1px dashed rgba(226, 96, 60, 0.45);
+  }
+
+  .guide span {
+    position: absolute;
+    top: -15px;
+    right: 0;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: rgba(15, 15, 16, 0.82);
+    color: var(--accent);
+    font-size: 9.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mode-note {
+    max-width: 440px;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.65;
+    color: var(--text3);
+    text-align: center;
+  }
+
+  .stage-hint {
+    margin: 0;
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  @media (max-width: 900px) {
+    .page { padding: 32px 20px 56px; }
+    .layout { grid-template-columns: 1fr; gap: 32px; }
+    .controls { position: static; }
+    .stage { order: -1; }
+    .modes { display: grid; grid-template-columns: 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pill, .row3, .alert, .tab, .track, .track::after { transition-duration: 1ms !important; }
+    .row3.row-enter { animation-duration: 1ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>登录卡：切换时的位置连续性</h1>
+    <p class="lede">
+      同一组元素在「登录 / 注册」之间应停在同一位置。切换形态查看差异，读数以表单顶部为原点，比较注册相对登录的位移。
+    </p>
+  </header>
+
+  <div class="layout">
+    <aside class="controls">
+      <section>
+        <h2>形态</h2>
+        <div class="modes" role="radiogroup" aria-label="对照形态">
+          <button class="mode-btn is-on" type="button" data-mode="current" role="radio" aria-checked="true">
+            <span class="mode-name">改动前</span>
+            <span class="mode-desc">两张面板各自均分剩余高度</span>
+          </button>
+          <button class="mode-btn" type="button" data-mode="aligned" role="radio" aria-checked="false">
+            <span class="mode-name">只对齐</span>
+            <span class="mode-desc">固定行高，切换瞬时完成</span>
+          </button>
+          <button class="mode-btn" type="button" data-mode="recommended" role="radio" aria-checked="false">
+            <span class="mode-name">对齐 + 过渡</span>
+            <span class="mode-desc">只动指示器与第三行</span>
+          </button>
+        </div>
+      </section>
+
+      <section>
+        <h2>显示</h2>
+        <div class="switches">
+          <label class="switch">
+            <input type="checkbox" id="sw-guides">
+            <span class="track"></span>
+            <span>基线</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="sw-slow">
+            <span class="track"></span>
+            <span>慢放 ×4</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="sw-alert">
+            <span class="track"></span>
+            <span>错误提示</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="readout">
+        <h2>切换位移</h2>
+        <p class="hint">注册 − 登录，单位 px</p>
+        <ul class="delta-list" id="readout"></ul>
+        <p class="verdict" id="verdict">切换一次登录 / 注册即可测量。</p>
+      </section>
+    </aside>
+
+    <main class="stage">
+      <div class="card" id="card">
+        <div class="tabs" id="tabs" role="tablist" aria-label="登录或注册" data-tab="login">
+          <span class="pill" aria-hidden="true"></span>
+          <button class="tab is-on" type="button" role="tab" data-tab="login" aria-selected="true" tabindex="0">登录</button>
+          <button class="tab" type="button" role="tab" data-tab="register" aria-selected="false" tabindex="-1">注册</button>
+        </div>
+
+        <form class="form mode-current" id="form" novalidate>
+          <div class="field f-username">
+            <label class="label" for="u">用户名</label>
+            <input class="input" id="u" type="text" placeholder="输入用户名" autocomplete="username">
+          </div>
+
+          <div class="field f-password">
+            <label class="label" for="p">密码</label>
+            <div class="input-wrap">
+              <input class="input password" id="p" type="password" placeholder="输入密码" autocomplete="current-password">
+              <button class="eye" type="button" aria-label="显示密码">
+                <svg class="off" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1.5 9S4.2 4.2 9 4.2 16.5 9 16.5 9 13.8 13.8 9 13.8 1.5 9 1.5 9Z"/>
+                  <circle cx="9" cy="9" r="2.1"/>
+                </svg>
+                <svg class="on" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1.5 9S4.2 4.2 9 4.2 16.5 9 16.5 9 13.8 13.8 9 13.8 1.5 9 1.5 9Z"/>
+                  <circle cx="9" cy="9" r="2.1"/>
+                  <path d="M3.2 3.2 14.8 14.8"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="row3" id="row3"></div>
+
+          <div class="alert" id="alert" role="alert">
+            <span class="alert-mark" aria-hidden="true"></span>
+            <span>用户名或密码不正确。</span>
+          </div>
+
+          <button class="submit" id="submit" type="button">登录</button>
+          <p class="legal" id="legal">登录即表示同意《用户协议》与《隐私政策》</p>
+        </form>
+
+        <div class="guides" id="guides" aria-hidden="true"></div>
+      </div>
+
+      <p class="mode-note" id="modeNote">两张面板各自均分剩余高度：注册多一个字段、登录多一个勾选，于是每个元素得到不同偏移。</p>
+      <p class="stage-hint">登录 / 注册按钮可切换，方向键同样有效</p>
+    </main>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const card = document.getElementById('card');
+    const form = document.getElementById('form');
+    const tabs = document.getElementById('tabs');
+    const tabBtns = Array.from(tabs.querySelectorAll('.tab'));
+    const row3 = document.getElementById('row3');
+    const usernameInput = document.getElementById('u');
+    const passwordInput = document.getElementById('p');
+    const submitBtn = document.getElementById('submit');
+    const legalEl = document.getElementById('legal');
+    const alertEl = document.getElementById('alert');
+    const guidesEl = document.getElementById('guides');
+    const readoutEl = document.getElementById('readout');
+    const verdictEl = document.getElementById('verdict');
+    const modeNote = document.getElementById('modeNote');
+    const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const state = { mode: 'current', tab: 'login', guides: false, slow: false, alert: false };
+    const values = {
+      login: { username: '', password: '' },
+      register: { username: '', password: '', confirm: '' }
+    };
+    const measured = { login: null, register: null };
+    let switchToken = 0;
+
+    const ROWS = [
+      ['username', '用户名'],
+      ['password', '密码'],
+      ['row3', '第三行'],
+      ['alert', '提示条'],
+      ['submit', '提交按钮'],
+      ['legal', '协议']
+    ];
+
+    const NOTES = {
+      current: '改动前的做法：两张面板各自均分剩余高度，注册多一个字段、登录多一个勾选，于是每个元素得到不同偏移。',
+      aligned: '固定行高后，六行在两个状态下坐标一致；切换是瞬时的，没有任何移动。',
+      recommended: '位置一致后，只让 Tab 指示器滑动、第三行淡入。用户名、密码、按钮、协议都不动。'
+    };
+
+    const eyeIcons = `
+      <svg class="off" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M1.5 9S4.2 4.2 9 4.2 16.5 9 16.5 9 13.8 13.8 9 13.8 1.5 9 1.5 9Z"/>
+        <circle cx="9" cy="9" r="2.1"/>
+      </svg>
+      <svg class="on" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M1.5 9S4.2 4.2 9 4.2 16.5 9 16.5 9 13.8 13.8 9 13.8 1.5 9 1.5 9Z"/>
+        <circle cx="9" cy="9" r="2.1"/>
+        <path d="M3.2 3.2 14.8 14.8"/>
+      </svg>`;
+
+    function mo() {
+      return state.slow ? 4 : 1;
+    }
+
+    function row3Markup() {
+      if (state.tab === 'login') {
+        return '<label class="check"><input type="checkbox" checked><span>记住我</span></label>';
+      }
+      return `
+        <div class="field f-confirm">
+          <label class="label" for="c">确认密码</label>
+          <div class="input-wrap">
+            <input class="input password" id="c" type="password" placeholder="再输入一次" autocomplete="new-password">
+            <button class="eye" type="button" aria-label="显示密码">${eyeIcons}</button>
+          </div>
+        </div>`;
+    }
+
+    function paintRow3() {
+      row3.innerHTML = row3Markup();
+      const confirm = row3.querySelector('#c');
+      if (confirm) confirm.value = values.register.confirm;
+    }
+
+    function syncChrome() {
+      const isLogin = state.tab === 'login';
+
+      tabs.dataset.tab = state.tab;
+      tabs.classList.toggle('is-sliding', state.mode === 'recommended');
+
+      tabBtns.forEach((btn) => {
+        const on = btn.dataset.tab === state.tab;
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-selected', String(on));
+        btn.tabIndex = on ? 0 : -1;
+      });
+
+      usernameInput.placeholder = isLogin ? '输入用户名' : '3-32 位字母、数字、_ . -';
+      passwordInput.placeholder = isLogin ? '输入密码' : '至少 8 位';
+      passwordInput.autocomplete = isLogin ? 'current-password' : 'new-password';
+      usernameInput.value = values[state.tab].username;
+      passwordInput.value = values[state.tab].password;
+
+      submitBtn.textContent = isLogin ? '登录' : '注册';
+      legalEl.textContent = (isLogin ? '登录' : '注册') + '即表示同意《用户协议》与《隐私政策》';
+      alertEl.classList.toggle('show', state.alert);
+    }
+
+    function setTab(next) {
+      if (next === state.tab) return;
+
+      state.tab = next;
+      const token = ++switchToken;
+      syncChrome();
+
+      const animate = state.mode === 'recommended' && !reduceMotion.matches;
+
+      row3.classList.remove('row-enter');
+
+      if (!animate) {
+        row3.classList.remove('row-leave');
+        paintRow3();
+        measure();
+        return;
+      }
+
+      row3.classList.add('row-leave');
+      window.setTimeout(() => {
+        if (token !== switchToken) return;
+        row3.classList.remove('row-leave');
+        paintRow3();
+        row3.classList.add('row-enter');
+        window.setTimeout(() => {
+          if (token === switchToken) row3.classList.remove('row-enter');
+        }, 160 * mo());
+        measure();
+      }, 90 * mo());
+    }
+
+    function setMode(mode) {
+      if (mode === state.mode) return;
+
+      state.mode = mode;
+      switchToken++;
+
+      form.classList.toggle('mode-current', mode === 'current');
+      form.classList.toggle('mode-grid', mode !== 'current');
+      tabs.classList.add('no-anim');
+      row3.classList.remove('row-leave', 'row-enter');
+
+      modeBtns.forEach((btn) => {
+        const on = btn.dataset.mode === mode;
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-checked', String(on));
+      });
+      modeNote.textContent = NOTES[mode];
+
+      syncChrome();
+      paintRow3();
+
+      measured.login = null;
+      measured.register = null;
+      measure();
+
+      window.setTimeout(() => {
+        tabs.classList.remove('no-anim');
+      }, 50);
+    }
+
+    function topOf(selector) {
+      const el = form.querySelector(selector);
+      if (!el) return null;
+      return el.getBoundingClientRect().top - form.getBoundingClientRect().top;
+    }
+
+    function measure() {
+      measured[state.tab] = {
+        username: topOf('.f-username .label'),
+        password: topOf('.f-password .label'),
+        row3: topOf('.row3'),
+        alert: topOf('.alert'),
+        submit: topOf('.submit'),
+        legal: topOf('.legal')
+      };
+      renderReadout();
+      drawGuides();
+    }
+
+    function renderReadout() {
+      const a = measured.login;
+      const b = measured.register;
+
+      if (!a || !b) {
+        readoutEl.innerHTML = ROWS
+          .map(([, label]) => `<li><span>${label}</span><span class="dl-val muted">—</span></li>`)
+          .join('');
+        verdictEl.textContent = '切换一次登录 / 注册即可测量。';
+        verdictEl.className = 'verdict';
+        return;
+      }
+
+      let max = 0;
+      readoutEl.innerHTML = ROWS
+        .map(([key, label]) => {
+          const d = b[key] - a[key];
+          max = Math.max(max, Math.abs(d));
+          const near = Math.abs(d) < 0.5;
+          const value = near ? '0.0' : (d > 0 ? '+' : '−') + Math.abs(d).toFixed(1);
+          return `<li><span>${label}</span><span class="dl-val ${near ? 'zero' : 'off'}">${value}<i>px</i></span></li>`;
+        })
+        .join('');
+
+      if (max <= 1) {
+        verdictEl.textContent = '六项对齐：最大位移 ≤ 1px。';
+        verdictEl.className = 'verdict ok';
+      } else {
+        verdictEl.textContent = `最大位移 ${max.toFixed(1)}px，方向不一致。`;
+        verdictEl.className = 'verdict warn';
+      }
+    }
+
+    function drawGuides() {
+      if (!state.guides) {
+        guidesEl.innerHTML = '';
+        guidesEl.classList.remove('is-on');
+        return;
+      }
+
+      guidesEl.classList.add('is-on');
+      const cardTop = card.getBoundingClientRect().top;
+      const targets = [
+        form.querySelector('.f-username .label'),
+        form.querySelector('.f-password .label'),
+        form.querySelector('.row3'),
+        form.querySelector('.alert'),
+        form.querySelector('.submit'),
+        form.querySelector('.legal')
+      ];
+
+      guidesEl.innerHTML = targets
+        .map((el) => {
+          if (!el) return '';
+          const y = el.getBoundingClientRect().top - cardTop;
+          return `<div class="guide" style="top:${y.toFixed(1)}px"><span>${Math.round(y)}</span></div>`;
+        })
+        .join('');
+    }
+
+    form.addEventListener('input', (event) => {
+      const target = event.target;
+      if (target.id === 'u') values[state.tab].username = target.value;
+      else if (target.id === 'p') values[state.tab].password = target.value;
+      else if (target.id === 'c') values.register.confirm = target.value;
+    });
+
+    form.addEventListener('click', (event) => {
+      const eye = event.target.closest('.eye');
+      if (!eye) return;
+      const input = eye.parentElement.querySelector('input');
+      if (!input) return;
+      input.type = input.type === 'password' ? 'text' : 'password';
+      eye.classList.toggle('is-visible');
+      eye.setAttribute('aria-label', eye.classList.contains('is-visible') ? '隐藏密码' : '显示密码');
+    });
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => setTab(btn.dataset.tab));
+    });
+
+    tabs.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const next = state.tab === 'login' ? 'register' : 'login';
+      setTab(next);
+      const target = tabBtns.find((btn) => btn.dataset.tab === next);
+      if (target) target.focus();
+    });
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    document.getElementById('sw-guides').addEventListener('change', (event) => {
+      state.guides = event.target.checked;
+      drawGuides();
+    });
+
+    document.getElementById('sw-slow').addEventListener('change', (event) => {
+      state.slow = event.target.checked;
+      document.documentElement.style.setProperty('--mo', String(mo()));
+    });
+
+    document.getElementById('sw-alert').addEventListener('change', (event) => {
+      state.alert = event.target.checked;
+      alertEl.classList.toggle('show', state.alert);
+      measure();
+    });
+
+    paintRow3();
+    syncChrome();
+    measure();
+  })();
+</script>
+</body>
+</html>

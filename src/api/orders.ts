@@ -8,13 +8,16 @@ export function fetchGameOrders(token: string): Promise<GameOrder[]> {
 
 export function createGameOrder(
   token: string,
-  payload: { appId: number; message?: string },
+  payload: { appId: number; message?: string; providerSteamId?: string | null },
 ): Promise<GameOrder> {
   return apiRequest<GameOrder>('/steam/orders', {
     method: 'POST',
     token,
     body: {
       app_id: payload.appId,
+      ...(payload.providerSteamId
+        ? { provider_steam_id: payload.providerSteamId }
+        : {}),
       ...(payload.message ? { message: payload.message } : {}),
     },
   })

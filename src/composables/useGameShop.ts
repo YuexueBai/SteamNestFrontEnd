@@ -9,6 +9,8 @@ export interface UseGameShopOptions {
   onUnauthorized: () => void
   /** 浏览中开关被关闭时由页面重新读取 /features。 */
   onForbidden?: () => void
+  /** 当前选中的服务账号；列表用它计算可购状态。 */
+  providerId?: () => string | null
 }
 
 /**
@@ -26,11 +28,13 @@ export function useGameShop(options: UseGameShopOptions) {
   const total = ref(0)
   const source = ref<'steam' | 'catalog'>('steam')
   const status = ref<ListStatus>('idle')
+  const loadingMore = ref(false)
   const error = ref('')
 
   let sequence = 0
   let disposed = false
   let active: { key: string; promise: Promise<void> } | null = null
+  let loadMorePromise: Promise<void> | null = null
 
   onBeforeUnmount(() => {
     disposed = true
@@ -40,6 +44,13 @@ export function useGameShop(options: UseGameShopOptions) {
   const loading = computed(() => status.value === 'loading')
   const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
   const showPager = computed(() => source.value === 'catalog' && total.value > pageSize.value)
+  const hasMore = computed(
+    () =>
+      status.value === 'ready' &&
+      source.value === 'catalog' &&
+      page.value < totalPages.value &&
+      items.value.length < total.value,
+  )
 
   const statusLine = computed(() => {
     if (mode.value === 'catalog') {
@@ -58,9 +69,12 @@ export function useGameShop(options: UseGameShopOptions) {
   }
 
   function requestKey(): string {
-    if (mode.value === 'featured') return 'featured'
-    if (mode.value === 'search') return `search:${query.value}`
-    return `catalog:${page.value}`
+    // 服务账号影响可购状态；切换账号时即使目录参数相同也要重新查询。
+    const provider = options.providerId?.() ?? ''
+    const suffix = provider ? `|provider:${provider}` : ''
+    if (mode.value === 'featured') return `featured${suffix}`
+    if (mode.value === 'search') return `search:${query.value}${suffix}`
+    return `catalog:${page.value}${suffix}`
   }
 
   async function run(silent: boolean, mySequence: number): Promise<void> {
@@ -73,13 +87,15 @@ export function useGameShop(options: UseGameShopOptions) {
     }
 
     try {
+      const providerId = options.providerId?.() ?? null
       const data =
         mode.value === 'featured'
-          ? await fetchFeaturedGames(token)
+          ? await fetchFeaturedGames(token, providerId)
           : await fetchGameList(token, {
               query: mode.value === 'search' ? query.value : '',
               page: page.value,
               pageSize: pageSize.value,
+              providerId,
             })
 
       if (disposed || mySequence !== sequence) return
@@ -155,11 +171,65 @@ export function useGameShop(options: UseGameShopOptions) {
     return request(false)
   }
 
+  /** 滚动到底部时追加下一页，保留已加载的列表。 */
+  function loadMore(): Promise<void> {
+    const token = auth.session?.accessToken
+    if (!token || !hasMore.value || loadingMore.value || loading.value) {
+      return Promise.resolve()
+    }
+    if (loadMorePromise) return loadMorePromise
+
+    const nextPage = page.value + 1
+    const mySequence = sequence
+    loadingMore.value = true
+
+    const task = (async () => {
+      try {
+        const providerId = options.providerId?.() ?? null
+        const data = await fetchGameList(token, {
+          query: mode.value === 'search' ? query.value : '',
+          page: nextPage,
+          pageSize: pageSize.value,
+          providerId,
+        })
+        if (disposed || mySequence !== sequence) return
+
+        const seen = new Set(items.value.map((item) => item.app_id))
+        const appended = data.games.filter((game) => !seen.has(game.app_id))
+        items.value = [...items.value, ...appended]
+        total.value = data.total
+        source.value = data.source
+        page.value = nextPage
+        if (data.page_size > 0) pageSize.value = data.page_size
+      } catch (caught) {
+        if (disposed || mySequence !== sequence) return
+        if (caught instanceof ApiError && caught.status === 401) {
+          status.value = 'idle'
+          options.onUnauthorized()
+          return
+        }
+        if (caught instanceof ApiError && caught.status === 403) {
+          options.onForbidden?.()
+        }
+      } finally {
+        if (!disposed && mySequence === sequence) {
+          loadingMore.value = false
+        }
+      }
+    })()
+
+    loadMorePromise = task
+    void task.finally(() => {
+      if (loadMorePromise === task) loadMorePromise = null
+    })
+    return task
+  }
+
   function retry(): Promise<void> {
     return request(false)
   }
 
-  /** 订单动作后静默刷新当前列表库存，不显示骨架。 */
+  /** 订单动作或切换服务账号后静默刷新当前列表的可购状态，不显示骨架。 */
   function reloadCurrent(): Promise<void> {
     if (status.value !== 'ready' || loading.value) return Promise.resolve()
     return request(true)
@@ -168,6 +238,7 @@ export function useGameShop(options: UseGameShopOptions) {
   function reset(): void {
     sequence += 1
     active = null
+    loadMorePromise = null
     mode.value = 'featured'
     query.value = ''
     page.value = 1
@@ -176,6 +247,7 @@ export function useGameShop(options: UseGameShopOptions) {
     total.value = 0
     source.value = 'steam'
     status.value = 'idle'
+    loadingMore.value = false
     error.value = ''
   }
 
@@ -190,6 +262,8 @@ export function useGameShop(options: UseGameShopOptions) {
     status,
     error,
     loading,
+    loadingMore,
+    hasMore,
     totalPages,
     showPager,
     statusLine,
@@ -197,6 +271,7 @@ export function useGameShop(options: UseGameShopOptions) {
     search,
     loadCatalog,
     goToPage,
+    loadMore,
     retry,
     reloadCurrent,
     reset,

@@ -1,0 +1,196 @@
+.game-orders-section {
+  margin-top: 32px;
+  color: var(--sn-text, #ededed);
+  font-family: var(--sn-font, "Inter", "Segoe UI", "PingFang SC", system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-orders-section,
+.game-orders-section * {
+  box-sizing: border-box;
+}
+
+.game-orders-section__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.game-orders-section__title {
+  margin: 0;
+  color: var(--sn-text, #ededed);
+  font-size: 15px;
+  font-weight: var(--sn-w-medium, 460);
+}
+
+.game-orders-section__count {
+  color: var(--sn-text-3, #85858b);
+  font-size: 12px;
+}
+
+.game-orders-section__refresh {
+  margin-left: auto;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sn-text-2, #a1a1a6);
+  font: inherit;
+  font-size: 12px;
+  font-weight: var(--sn-w-medium, 460);
+  cursor: pointer;
+  transition: background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.game-orders-section__refresh:hover:not(:disabled) {
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text, #ededed);
+}
+
+.game-orders-section__refresh:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 2px;
+}
+
+.game-orders-section__refresh:disabled {
+  color: var(--sn-text-3, #85858b);
+  cursor: not-allowed;
+}
+
+.game-orders-section__alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--sn-danger-soft, rgba(229, 72, 77, 0.14));
+  color: var(--sn-danger-text, #f0a3a6);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.game-orders-section__inline-retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sn-text, #ededed);
+  font: inherit;
+  font-weight: var(--sn-w-medium, 460);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.game-orders-section__inline-retry:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 3px;
+}
+
+.game-orders-section__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-orders-section__skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.game-orders-section__skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--sn-step-1, #0f0f10);
+}
+
+.game-orders-section__skeleton-line {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--sn-step-2, #232325);
+  animation: game-orders-pulse 1.4s ease-in-out infinite alternate;
+}
+
+.game-orders-section__skeleton-line.is-wide {
+  width: 70%;
+}
+
+.game-orders-section__skeleton-line.is-narrow {
+  width: 40%;
+}
+
+.game-orders-section__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 32px 20px;
+  border-radius: 10px;
+  background: var(--sn-step-1, #0f0f10);
+  text-align: center;
+}
+
+.game-orders-section__empty-text {
+  margin: 0;
+  color: var(--sn-text-3, #85858b);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.game-orders-section__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: var(--sn-w-medium, 460);
+  cursor: pointer;
+}
+
+.game-orders-section__button.is-paper {
+  background: var(--sn-paper, #ededed);
+  color: var(--sn-paper-ink, #101011);
+}
+
+.game-orders-section__button.is-paper:hover {
+  background: var(--sn-paper-hover, #f7f7f7);
+}
+
+.game-orders-section__button:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 2px;
+}
+
+@keyframes game-orders-pulse {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-orders-section__refresh {
+    transition: none;
+  }
+
+  .game-orders-section__skeleton-line {
+    animation: none;
+  }
+}

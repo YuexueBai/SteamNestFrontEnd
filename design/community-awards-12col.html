@@ -1,0 +1,1920 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>社区荣誉 · 12×12 栅格设计稿</title>
+<style>
+  :root {
+    color-scheme: dark;
+
+    --sn-bg: #141415;
+    --sn-band: #171718;
+    --sn-surface: #19191b;
+    --sn-surface-top: #1c1c1e;
+    --sn-step-1: #0f0f10;
+    --sn-step-2: #232325;
+    --sn-step-3: #2a2a2d;
+    --sn-step-4: #333336;
+    --sn-text: #ededed;
+    --sn-text-2: #a1a1a6;
+    --sn-text-3: #85858b;
+    --sn-paper: #ededed;
+    --sn-paper-ink: #101011;
+    --sn-accent: #e2603c;
+    --sn-accent-ink: #1b1009;
+    --sn-accent-soft: rgba(226, 96, 60, 0.14);
+    --sn-success: #4cc38a;
+    --sn-success-soft: rgba(76, 195, 138, 0.12);
+    --sn-danger-text: #f0a3a6;
+    --sn-r-card: 14px;
+    --sn-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --sn-ease-like: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --sn-w-body: 380;
+    --sn-w-medium: 460;
+    --sn-w-strong: 520;
+    --sn-font: "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
+      "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    --sn-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Consolas,
+      monospace;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: var(--sn-bg);
+    color: var(--sn-text);
+    font-family: var(--sn-font);
+    font-size: 14px;
+    font-weight: var(--sn-w-body);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    font: inherit;
+  }
+
+  .shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--sn-bg);
+  }
+
+  /* ---------- 顶栏 ---------- */
+
+  .appbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 26px;
+    height: 56px;
+    padding: 0 24px;
+    background: var(--sn-band);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--sn-text);
+    font-size: 14px;
+    font-weight: var(--sn-w-strong);
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .brand::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid var(--sn-accent);
+    border-radius: 2px;
+    transform: rotate(45deg);
+  }
+
+  .nav {
+    display: flex;
+    align-items: stretch;
+    gap: 20px;
+    height: 56px;
+  }
+
+  .nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    color: var(--sn-text-3);
+    font-size: 13px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 150ms var(--sn-ease);
+  }
+
+  .nav-item:hover {
+    color: var(--sn-text-2);
+  }
+
+  .nav-item.is-active {
+    color: var(--sn-text);
+    font-weight: var(--sn-w-medium);
+  }
+
+  .nav-item.is-active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--sn-accent);
+  }
+
+  .appbar-right {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 9px;
+    margin-left: auto;
+  }
+
+  .user-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 4px;
+    border-radius: 8px;
+    color: var(--sn-text-2);
+    font-size: 12.5px;
+    text-decoration: none;
+  }
+
+  .user-chip img {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--sn-step-3);
+  }
+
+  .user-name {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .logout {
+    flex: none;
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--sn-step-2);
+    color: var(--sn-text);
+    font-size: 12px;
+    font-weight: var(--sn-w-medium);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 150ms var(--sn-ease);
+  }
+
+  .logout:hover {
+    background: var(--sn-step-4);
+  }
+
+  .brand:focus-visible,
+  .nav-item:focus-visible,
+  .user-chip:focus-visible,
+  .logout:focus-visible {
+    outline: 2px solid var(--sn-accent);
+    outline-offset: 3px;
+  }
+
+  .page {
+    flex: 1;
+    min-height: 0;
+    background:
+      radial-gradient(
+        120% 78% at 50% -12%,
+        rgba(226, 96, 60, 0.055),
+        transparent 58%
+      ),
+      var(--sn-bg);
+  }
+
+  /* ---------- 12×12 页面栅格 ---------- */
+
+  .stage {
+    --row-h: calc((100vh - 56px) / 12);
+    --art-size: min(52px, calc(var(--row-h) - 16px));
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: repeat(12, minmax(0, 1fr));
+    height: calc(100vh - 56px);
+    min-height: 600px;
+  }
+
+  .grid-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: none;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: repeat(12, minmax(0, 1fr));
+    pointer-events: none;
+  }
+
+  body.show-grid .grid-veil {
+    display: grid;
+  }
+
+  .veil-cell {
+    position: relative;
+    border-right: 1px solid rgba(237, 237, 237, 0.06);
+    border-bottom: 1px solid rgba(237, 237, 237, 0.06);
+  }
+
+  .veil-cell.is-gutter {
+    background: rgba(0, 0, 0, 0.22);
+  }
+
+  .veil-cell b {
+    position: absolute;
+    display: block;
+    color: rgba(226, 96, 60, 0.55);
+    font-family: var(--sn-mono);
+    font-size: 9.5px;
+    font-weight: var(--sn-w-medium);
+    line-height: 1;
+    font-style: normal;
+  }
+
+  .veil-cell b.is-col {
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .veil-cell b.is-row {
+    top: 50%;
+    left: 6px;
+    transform: translateY(-50%);
+  }
+
+  .veil-region {
+    position: absolute;
+    top: calc(100% / 12);
+    right: calc(100% / 6);
+    bottom: calc(100% / 6);
+    left: calc(100% / 6);
+    border: 1px dashed rgba(226, 96, 60, 0.4);
+    pointer-events: none;
+  }
+
+  /* 元素整格对齐：标题在第 2 行，工作台占第 3–10 行、第 3–10 列。 */
+  .page-head {
+    grid-row: 2;
+    grid-column: 3 / 11;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: 36px;
+    line-height: 1.1;
+    font-weight: var(--sn-w-medium);
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--sn-step-2);
+    color: var(--sn-text-2);
+    font-size: 12.5px;
+    font-weight: var(--sn-w-medium);
+    cursor: pointer;
+    transition:
+      background-color 150ms var(--sn-ease),
+      color 150ms var(--sn-ease),
+      transform 140ms var(--sn-ease);
+  }
+
+  .btn-secondary:hover {
+    background: var(--sn-step-4);
+    color: var(--sn-text);
+  }
+
+  .btn-secondary:active {
+    transform: translateY(1px);
+  }
+
+  .btn-secondary:focus-visible {
+    outline: 2px solid var(--sn-accent);
+    outline-offset: 3px;
+  }
+
+  /* ---------- 工作台：荣誉 6 格 + 账号 2 格 ---------- */
+
+  .workbench {
+    grid-row: 3 / 11;
+    grid-column: 3 / 11;
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 2fr);
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    min-height: 0;
+    border-radius: var(--sn-r-card);
+    background: linear-gradient(180deg, var(--sn-surface-top) 0%, var(--sn-surface) 100%);
+    overflow: hidden;
+  }
+
+  .awards {
+    grid-column: 1;
+    grid-row: 1 / 9;
+    display: grid;
+    grid-template-rows: var(--row-h) minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .awards-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    min-width: 0;
+    padding: 0 20px;
+  }
+
+  .wb-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: var(--sn-w-medium);
+  }
+
+  .meta {
+    color: var(--sn-text-3);
+    font-size: 12px;
+    font-weight: var(--sn-w-body);
+  }
+
+  .mini-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .mini-btn {
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--sn-step-2);
+    color: var(--sn-text-2);
+    font-size: 12px;
+    font-weight: var(--sn-w-medium);
+    cursor: pointer;
+    transition:
+      background-color 150ms var(--sn-ease),
+      color 150ms var(--sn-ease);
+  }
+
+  .mini-btn:hover:not(:disabled) {
+    background: var(--sn-step-4);
+    color: var(--sn-text);
+  }
+
+  .mini-btn:focus-visible {
+    outline: 2px solid var(--sn-accent);
+    outline-offset: 2px;
+  }
+
+  .mini-btn:disabled {
+    color: var(--sn-text-3);
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  /* ---------- 滚动区域（荣誉、账号共用） ---------- */
+
+  .scroll-zone {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .scroll-body {
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .scroll-body::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scroll-fade {
+    position: absolute;
+    right: 0;
+    left: 0;
+    z-index: 2;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms var(--sn-ease);
+  }
+
+  .scroll-fade.is-on {
+    opacity: 1;
+  }
+
+  .scroll-fade.is-top {
+    top: 0;
+    height: 12px;
+    background: linear-gradient(180deg, rgba(27, 27, 29, 0.75) 8%, rgba(27, 27, 29, 0) 100%);
+  }
+
+  .scroll-fade.is-bottom {
+    bottom: 0;
+    height: 14px;
+    background: linear-gradient(0deg, rgba(25, 25, 27, 0.45) 2%, rgba(25, 25, 27, 0) 100%);
+  }
+
+  .thumb {
+    position: absolute;
+    right: 4px;
+    z-index: 3;
+    width: 3px;
+    border-radius: 2px;
+    background: #4a4a4f;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms var(--sn-ease), background-color 150ms var(--sn-ease);
+  }
+
+  .thumb.is-on {
+    opacity: 1;
+  }
+
+  .scroll-zone:hover .thumb.is-on {
+    background: #646469;
+  }
+
+  /* ---------- 荣誉卡片：每张占 1 行 × 2 格，内容居中 ---------- */
+
+  .awards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: var(--row-h);
+    align-content: start;
+  }
+
+  .award-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-width: 0;
+    margin: 3px 4px;
+    padding: 4px 14px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--sn-step-1);
+    color: var(--sn-text);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 150ms var(--sn-ease);
+  }
+
+  .award-card:hover:not(:disabled) {
+    background: #151517;
+  }
+
+  .award-card.is-selected {
+    background: var(--sn-step-2);
+  }
+
+  .award-card.is-obtained {
+    background: transparent;
+    color: #5c5c60;
+    cursor: default;
+  }
+
+  .award-card:focus-visible {
+    outline: 2px solid var(--sn-accent);
+    outline-offset: -2px;
+  }
+
+  .award-card.is-obtained:focus-visible {
+    outline: none;
+  }
+
+  .award-art {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--art-size, 52px);
+    height: var(--art-size, 52px);
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--sn-step-3), #232326);
+    overflow: hidden;
+  }
+
+  .award-art.is-muted {
+    background: #141416;
+  }
+
+  .award-art img {
+    display: block;
+    width: calc(var(--art-size, 52px) - 12px);
+    height: calc(var(--art-size, 52px) - 12px);
+    object-fit: contain;
+  }
+
+  .award-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .award-name {
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: var(--sn-w-medium);
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .award-cost {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--sn-text-3);
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .award-card.is-obtained .award-cost {
+    color: #5c5c60;
+  }
+
+  .coin {
+    flex: none;
+  }
+
+  .award-obtained {
+    color: var(--sn-text-3);
+    font-size: 12px;
+  }
+
+  .award-check {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    transform: translateY(-50%);
+    background: var(--sn-step-3);
+    transition: background-color 160ms var(--sn-ease);
+  }
+
+  .award-check::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 4px;
+    height: 8px;
+    margin: auto;
+    border-right: 2px solid var(--sn-accent-ink);
+    border-bottom: 2px solid var(--sn-accent-ink);
+    transform: rotate(42deg);
+    opacity: 0;
+  }
+
+  .award-card.is-selected .award-check {
+    background: var(--sn-accent);
+  }
+
+  .award-card.is-selected .award-check::after {
+    opacity: 1;
+    animation: award-tick 300ms var(--sn-ease-like) both;
+  }
+
+  @keyframes award-tick {
+    from {
+      transform: rotate(42deg) scale(0.45);
+      opacity: 0.35;
+    }
+    to {
+      transform: rotate(42deg) scale(1);
+      opacity: 1;
+    }
+  }
+
+  /* ---------- 账号：2 格宽，每个账号占 1 行，内容居中 ---------- */
+
+  .settle {
+    grid-column: 2;
+    grid-row: 1 / 9;
+    display: grid;
+    grid-template-rows: var(--row-h) repeat(5, var(--row-h)) minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+    border-left: 1px solid rgba(237, 237, 237, 0.06);
+  }
+
+  .settle-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    padding: 0 12px;
+  }
+
+  .settle-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .settle-title {
+    margin: 0;
+    color: var(--sn-text);
+    font-size: 15px;
+    font-weight: var(--sn-w-medium);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .settle-sub {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    color: var(--sn-text-3);
+    font-size: 11.5px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .settle-label {
+    margin: 0;
+    color: var(--sn-text-3);
+    font-size: 12px;
+    font-weight: var(--sn-w-medium);
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .count {
+    color: var(--sn-text-3);
+    font-size: 11.5px;
+    font-weight: var(--sn-w-body);
+  }
+
+  .count[hidden] {
+    display: none;
+  }
+
+  .shortage {
+    margin-left: auto;
+    color: var(--sn-danger-text);
+    font-size: 11.5px;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .provider-zone {
+    grid-row: 2 / 7;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .provider-list {
+    display: grid;
+    grid-auto-rows: var(--row-h);
+    align-content: start;
+  }
+
+  .provider-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+    margin: 2px 4px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--sn-step-1);
+    color: var(--sn-text);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 150ms var(--sn-ease);
+  }
+
+  .provider-row:hover:not(:disabled):not(.is-selected) {
+    background: #151517;
+  }
+
+  .provider-row.is-selected {
+    background: var(--sn-step-2);
+  }
+
+  .provider-row:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .provider-row:focus-visible {
+    outline: 2px solid var(--sn-accent);
+    outline-offset: -2px;
+  }
+
+  .provider-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--sn-step-3);
+    color: var(--sn-text-2);
+    font-size: 12px;
+    font-weight: var(--sn-w-medium);
+    overflow: hidden;
+  }
+
+  .provider-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .provider-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .provider-name {
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: var(--sn-w-medium);
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .provider-points {
+    overflow: hidden;
+    color: var(--sn-text-3);
+    font-size: 12px;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .provider-radio {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--sn-step-3);
+  }
+
+  .provider-row.is-selected .provider-radio {
+    background: var(--sn-accent);
+    box-shadow: inset 0 0 0 3.5px var(--sn-step-2);
+  }
+
+  /* ---------- 收礼账号 ---------- */
+
+  .target-block {
+    grid-row: 7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 4px 12px 6px;
+    border-top: 1px solid rgba(237, 237, 237, 0.06);
+  }
+
+  .target-block .settle-label {
+    align-self: flex-start;
+  }
+
+  .target-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: var(--sn-step-1);
+  }
+
+  .target-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .target-avatar {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--sn-step-3);
+  }
+
+  .target-name {
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: var(--sn-w-medium);
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .target-id {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--sn-text-3);
+    font-family: var(--sn-mono);
+    font-size: 10px;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .target-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 100%;
+  }
+
+  .price {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: var(--sn-w-medium);
+    white-space: nowrap;
+  }
+
+  .price s {
+    color: var(--sn-text-3);
+    font-size: 11.5px;
+    font-weight: var(--sn-w-body);
+    text-decoration: line-through;
+  }
+
+  .price-free {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--sn-success-soft);
+    color: var(--sn-success);
+    font-size: 11.5px;
+    font-weight: var(--sn-w-medium);
+    line-height: 1.5;
+  }
+
+  .price-none {
+    color: var(--sn-text-3);
+  }
+
+  .buy {
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--sn-success);
+    color: var(--sn-paper-ink);
+    font-size: 12.5px;
+    font-weight: var(--sn-w-medium);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 150ms var(--sn-ease),
+      transform 140ms var(--sn-ease);
+  }
+
+  .buy:hover:not(:disabled) {
+    background: #5fd39a;
+  }
+
+  .buy:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .buy:focus-visible {
+    outline: 2px solid var(--sn-success);
+    outline-offset: 3px;
+  }
+
+  .buy:disabled {
+    background: var(--sn-step-2);
+    color: var(--sn-text-3);
+    cursor: not-allowed;
+  }
+
+  /* ---------- 标注 ---------- */
+
+  .note {
+    position: absolute;
+    z-index: 45;
+    display: none;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--sn-bg);
+    border-radius: 50%;
+    background: var(--sn-accent);
+    color: var(--sn-accent-ink);
+    font-size: 10.5px;
+    font-weight: var(--sn-w-strong);
+    line-height: 1;
+  }
+
+  body.show-notes .note {
+    display: grid;
+  }
+
+  .note-1 {
+    top: calc(100% / 12 - 9px);
+    left: calc(100% / 6 - 9px);
+  }
+
+  .note-2 {
+    top: calc(100% / 12 - 9px);
+    right: calc(100% / 6 - 9px);
+  }
+
+  .note-3 {
+    top: calc(100% * 3 / 12);
+    left: calc(100% * 2 / 3 - 9px);
+  }
+
+  .note-4 {
+    top: calc(100% * 8 / 12);
+    right: calc(100% / 6 - 9px);
+  }
+
+  .note-5 {
+    top: calc(100% * 4 / 12 - 9px);
+    left: calc(100% / 6 - 9px);
+  }
+
+  body.show-notes .page-head,
+  body.show-notes .workbench {
+    outline: 1px dashed rgba(226, 96, 60, 0.4);
+    outline-offset: 4px;
+  }
+
+  /* ---------- 设计说明条 ---------- */
+
+  .design-tools {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 100;
+    border-top: 1px solid rgba(237, 237, 237, 0.06);
+    background: rgba(20, 20, 21, 0.96);
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(14px);
+  }
+
+  .spec-inner {
+    width: 100%;
+    padding: 0 24px;
+  }
+
+  .spec-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(237, 237, 237, 0.05);
+    color: var(--sn-text-3);
+    font-size: 10.5px;
+    line-height: 1.5;
+  }
+
+  body:not(.show-notes) .spec-legend {
+    display: none;
+  }
+
+  .spec-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .spec-legend b {
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--sn-accent-soft);
+    color: var(--sn-accent);
+    font-size: 9.5px;
+    font-weight: var(--sn-w-strong);
+  }
+
+  .spec-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 22px;
+    min-height: 46px;
+    padding: 8px 0;
+  }
+
+  .spec-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-right: auto;
+    color: var(--sn-text);
+    font-size: 12px;
+    font-weight: var(--sn-w-medium);
+    white-space: nowrap;
+  }
+
+  .spec-title em {
+    color: var(--sn-text-3);
+    font-size: 10.5px;
+    font-style: normal;
+    font-weight: var(--sn-w-body);
+  }
+
+  .spec-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--sn-text-2);
+    font-size: 11.5px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .spec-switch input {
+    width: 13px;
+    height: 13px;
+    margin: 0;
+    accent-color: var(--sn-accent);
+  }
+
+  .spec-range {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--sn-text-2);
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .spec-range input {
+    width: 120px;
+    accent-color: var(--sn-accent);
+  }
+
+  .spec-range output {
+    width: 38px;
+    color: var(--sn-text);
+    text-align: right;
+  }
+
+  .spec-metric {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--sn-step-1);
+    color: var(--sn-text-3);
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+
+  .spec-metric b {
+    color: var(--sn-text);
+    font-family: var(--sn-mono);
+    font-size: 11px;
+    font-weight: var(--sn-w-medium);
+  }
+
+  /* ---------- 响应式 ---------- */
+
+  @media (max-width: 1199px) {
+    .stage {
+      display: block;
+      height: auto;
+      min-height: 0;
+    }
+
+    .grid-veil {
+      display: none !important;
+    }
+
+    .note {
+      display: none !important;
+    }
+
+    body.show-notes .page-head,
+    body.show-notes .workbench {
+      outline: none;
+    }
+
+    .spec-legend,
+    .spec-metric.is-cell,
+    .spec-switch {
+      display: none;
+    }
+
+    .page-head {
+      padding: 32px 20px 0;
+    }
+
+    .page-title {
+      font-size: 30px;
+    }
+
+    .workbench {
+      display: block;
+      margin: 24px 20px 40px;
+    }
+
+    .awards {
+      display: block;
+    }
+
+    .awards-head {
+      padding: 16px 20px 0;
+    }
+
+    .awards-grid {
+      grid-auto-rows: auto;
+    }
+
+    .award-card {
+      min-height: 72px;
+      margin: 6px;
+      padding: 12px 14px;
+    }
+
+    .settle {
+      display: block;
+      border-top: 1px solid rgba(237, 237, 237, 0.06);
+      border-left: 0;
+    }
+
+    .settle-head {
+      padding: 16px 20px 0;
+    }
+
+    .provider-zone {
+      display: block;
+    }
+
+    .provider-list {
+      grid-auto-rows: auto;
+      max-height: 300px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .provider-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .provider-row {
+      min-height: 52px;
+      margin: 3px 6px;
+      padding: 12px 14px;
+    }
+
+    .thumb,
+    .scroll-fade {
+      display: none;
+    }
+
+    .target-block {
+      padding: 12px 20px 20px;
+    }
+
+    .target-bar {
+      padding: 12px 14px;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .awards-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 700px) {
+    .appbar {
+      gap: 12px;
+      padding: 0 16px;
+    }
+
+    .nav {
+      gap: 14px;
+    }
+
+    .user-name {
+      display: none;
+    }
+
+    .awards-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .design-tools {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body class="show-grid show-notes">
+  <div class="shell">
+    <header class="appbar">
+      <a class="brand" href="#">SteamNest</a>
+
+      <nav class="nav" aria-label="主导航">
+        <a class="nav-item is-active" href="#">社区荣誉</a>
+        <a class="nav-item" href="#">游戏</a>
+        <a class="nav-item" href="#">账号</a>
+      </nav>
+
+      <div class="appbar-right">
+        <a class="user-chip" href="#">
+          <img src="../avatars/users/76561198974418738-4099a423.jpg" alt="" />
+          <span class="user-name">喵露露</span>
+        </a>
+        <button class="logout" type="button">退出登录</button>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="stage" id="stage">
+        <div class="grid-veil" id="gridVeil" aria-hidden="true"></div>
+
+        <span class="note note-1" title="标题行：第 2 行，左右各空 2 格">1</span>
+        <span class="note note-2" title="工作台：第 3–10 行 × 第 3–10 列（8 格 × 8 行）">2</span>
+        <span class="note note-3" title="荣誉 6 格 + 账号 2 格，分界在格线上">3</span>
+        <span class="note note-4" title="账号 2 格宽，每个账号占 1 行；超出内部滚动">4</span>
+        <span class="note note-5" title="每张荣誉占 1 行 × 2 格，内容在两格内居中">5</span>
+
+        <header class="page-head">
+          <h1 class="page-title">社区荣誉</h1>
+          <button class="btn-secondary" type="button" title="设计稿：刷新行为不在演示范围">
+            刷新
+          </button>
+        </header>
+
+        <div class="workbench">
+          <section class="awards" aria-labelledby="selectTitle">
+            <header class="awards-head">
+              <h2 class="wb-title" id="selectTitle">选择荣誉</h2>
+              <span class="meta" id="availableMeta">11 项可选</span>
+              <div class="mini-actions">
+                <button class="mini-btn" id="selectAll" type="button">全选</button>
+                <button class="mini-btn" id="clearAll" type="button">清空</button>
+              </div>
+            </header>
+
+            <div class="scroll-zone" id="awardsZone">
+              <div
+                class="scroll-body awards-grid"
+                id="awardGrid"
+                role="listbox"
+                aria-label="可赠送的社区荣誉"
+                aria-multiselectable="true"
+              ></div>
+              <div class="scroll-fade is-top" aria-hidden="true"></div>
+              <div class="scroll-fade is-bottom" aria-hidden="true"></div>
+              <div class="thumb" aria-hidden="true"></div>
+            </div>
+          </section>
+
+          <aside class="settle" aria-label="结算">
+            <div class="settle-head">
+              <div class="settle-titles">
+                <h2 class="settle-title">结算</h2>
+                <span class="settle-sub">服务账号 <span class="count" id="providerCount">8</span></span>
+              </div>
+              <span class="shortage" id="shortage" role="status"></span>
+            </div>
+
+            <div class="provider-zone scroll-zone" id="providerZone">
+              <div
+                class="scroll-body provider-list"
+                id="providerList"
+                role="radiogroup"
+                aria-label="服务账号"
+              ></div>
+              <div class="scroll-fade is-top" aria-hidden="true"></div>
+              <div class="scroll-fade is-bottom" aria-hidden="true"></div>
+              <div class="thumb" aria-hidden="true"></div>
+            </div>
+
+            <div class="target-block">
+              <h3 class="settle-label">收礼账号</h3>
+              <div class="target-bar">
+                <span class="target-name-row">
+                  <img
+                    class="target-avatar"
+                    src="../avatars/users/76561198974418738-4099a423.jpg"
+                    alt=""
+                  />
+                  <span class="target-name">喵露露</span>
+                </span>
+                <span class="target-id">76561198974418738</span>
+                <span class="target-actions">
+                  <span class="price" id="price" aria-live="polite"></span>
+                  <button class="buy" id="buy" type="button">购买</button>
+                </span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <aside class="design-tools" aria-label="设计稿控制条">
+    <div class="spec-inner">
+      <div class="spec-legend">
+        <span><b>1</b>全屏 12×12 栅格，纵横无间隔；标题在第 2 行</span>
+        <span><b>2</b>左右各空 2 格、上空 1 格、下空 2 格</span>
+        <span><b>3</b>荣誉 6 格宽 + 账号 2 格宽</span>
+        <span><b>4</b>每个账号占 1 行，内容在格内居中；超出内部滚动</span>
+        <span><b>5</b>每张荣誉占 1 行 × 2 格，内容在两格内居中</span>
+      </div>
+
+      <div class="spec-bar">
+        <span class="spec-title">
+          社区荣誉 · 12×12 栅格设计稿
+          <em>2026-11-29 · 示例数据 · 未改动 src</em>
+        </span>
+
+        <label class="spec-switch">
+          <input type="checkbox" id="toggleGrid" checked />
+          显示栅格
+        </label>
+        <label class="spec-switch">
+          <input type="checkbox" id="toggleNotes" checked />
+          显示标注
+        </label>
+
+        <label class="spec-range">
+          服务账号
+          <input
+            id="accountRange"
+            type="range"
+            min="3"
+            max="18"
+            step="1"
+            value="8"
+            title="拖动验证：账号增加只改变列表内部滚动，页面高度不变"
+          />
+          <output id="accountOut">8 个</output>
+        </label>
+
+        <span class="spec-metric is-cell">格 <b id="cellOut">—</b></span>
+        <span class="spec-metric">可见 <b id="rowsOut">—</b></span>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    (() => {
+      const AWARD_ICON_BASE = "../.awards-media/current";
+      const POINTS_RATE_CENTS_PER_1000 = 1000;
+      const FREE_MODE = true;
+      const MAX_VISIBLE_ACCOUNTS = 5;
+
+      const awards = [
+        { id: "24", title: "余烬", points: 500, obtained: false, selected: true },
+        { id: "25", title: "星火", points: 800, obtained: false },
+        { id: "26", title: "守望", points: 1200, obtained: false, selected: true },
+        { id: "27", title: "长明", points: 1500, obtained: false },
+        { id: "28", title: "回响", points: 1800, obtained: true },
+        { id: "29", title: "潮汐", points: 2200, obtained: false },
+        { id: "30", title: "折光", points: 3000, obtained: false, selected: true },
+        { id: "31", title: "远行", points: 4000, obtained: false },
+        { id: "32", title: "拾光", points: 5000, obtained: false },
+        { id: "33", title: "夜航", points: 6000, obtained: false },
+        { id: "34", title: "晨钟", points: 8000, obtained: false },
+        { id: "35", title: "灯下", points: 10000, obtained: false },
+      ];
+
+      const providerFixtures = [
+        { id: "76561199385361456", name: "白洲梓", avatar: "../avatars/providers/76561199385361456-ec7a074f.jpg", points: 12480 },
+        { id: "76561199852301118", name: "日富美", avatar: "../avatars/providers/76561199852301118-ec3ba749.jpg", points: 6200 },
+        { id: "76561198000000003", name: "灰原遥", points: 3100 },
+        { id: "76561198000000004", name: "青叶凛", points: 9860 },
+        { id: "76561198000000005", name: "远山灯", points: 4700 },
+        { id: "76561198000000006", name: "南风", points: null, reason: "cookie_expired" },
+        { id: "76561198000000007", name: "榊原澪", points: 15300 },
+        { id: "76561198000000008", name: "宫水澪", points: 7450 },
+        { id: "76561198000000009", name: "若叶", points: 5900 },
+        { id: "76561198000000010", name: "星野", points: 8100 },
+        { id: "76561198000000011", name: "浅仓", points: 11200 },
+        { id: "76561198000000012", name: "桐谷", points: 2400 },
+        { id: "76561198000000013", name: "白羽", points: 13600 },
+        { id: "76561198000000014", name: "森野", points: 6050 },
+        { id: "76561198000000015", name: "藤宫", points: 9000 },
+        { id: "76561198000000016", name: "橘", points: 4300 },
+        { id: "76561198000000017", name: "小野寺", points: 7800 },
+        { id: "76561198000000018", name: "相泽", points: 10500 },
+      ];
+
+      const REASON_TEXT = {
+        cookie_expired: "服务账号 Cookie 已失效",
+        points_unavailable: "无法读取服务账号点数",
+        target_is_provider: "收礼账号不能作为服务账号",
+      };
+
+      const stage = document.getElementById("stage");
+      const veil = document.getElementById("gridVeil");
+      const awardGrid = document.getElementById("awardGrid");
+      const awardsZone = document.getElementById("awardsZone");
+      const providerList = document.getElementById("providerList");
+      const providerZone = document.getElementById("providerZone");
+      const providerCount = document.getElementById("providerCount");
+      const availableMeta = document.getElementById("availableMeta");
+      const shortage = document.getElementById("shortage");
+      const price = document.getElementById("price");
+      const buy = document.getElementById("buy");
+      const accountRange = document.getElementById("accountRange");
+      const accountOut = document.getElementById("accountOut");
+      const cellOut = document.getElementById("cellOut");
+      const rowsOut = document.getElementById("rowsOut");
+
+      let providerTotal = Number(accountRange.value);
+      let selectedProviderId = providerFixtures[0].id;
+
+      const formatNumber = (value) => Number(value || 0).toLocaleString("zh-CN");
+      const formatCents = (cents) => `¥${(cents / 100).toFixed(2)}`;
+
+      /* ---------- 栅格叠加层与行高 ---------- */
+
+      function buildVeil() {
+        const frag = document.createDocumentFragment();
+        for (let row = 1; row <= 12; row += 1) {
+          for (let col = 1; col <= 12; col += 1) {
+            const cell = document.createElement("span");
+            cell.className = "veil-cell";
+            cell.style.gridRow = String(row);
+            cell.style.gridColumn = String(col);
+            if (col <= 2 || col >= 11 || row === 1 || row >= 11) {
+              cell.classList.add("is-gutter");
+            }
+            if (row === 1 && col > 1) {
+              const label = document.createElement("b");
+              label.className = "is-col";
+              label.textContent = String(col);
+              cell.append(label);
+            } else if (col === 1) {
+              const label = document.createElement("b");
+              label.className = "is-row";
+              label.textContent = String(row);
+              cell.append(label);
+            }
+            frag.append(cell);
+          }
+        }
+        const region = document.createElement("span");
+        region.className = "veil-region";
+        frag.append(region);
+        veil.replaceChildren(frag);
+      }
+
+      /** 行高 = 舞台高度 / 12，卡片、账号行都严格占整数行。 */
+      function syncRowHeight() {
+        const height = stage.getBoundingClientRect().height;
+        stage.style.setProperty("--row-h", `${height / 12}px`);
+      }
+
+      /* ---------- 滚动区域：渐隐 + 3px 指示条 ---------- */
+
+      const scrollers = [];
+
+      function bindScroller(zone) {
+        const body = zone.querySelector(".scroll-body");
+        const fadeTop = zone.querySelector(".scroll-fade.is-top");
+        const fadeBottom = zone.querySelector(".scroll-fade.is-bottom");
+        const thumb = zone.querySelector(".thumb");
+
+        function update() {
+          const scrollHeight = body.scrollHeight;
+          const clientHeight = body.clientHeight;
+          const canScroll = scrollHeight > clientHeight + 1;
+          const scrollTop = body.scrollTop;
+          const atBottom = scrollTop + clientHeight >= scrollHeight - 1;
+
+          fadeBottom.classList.toggle("is-on", canScroll && !atBottom);
+          fadeTop.classList.toggle("is-on", canScroll && scrollTop > 1);
+          thumb.classList.toggle("is-on", canScroll);
+
+          if (canScroll) {
+            const track = clientHeight - 8;
+            const height = Math.max(24, (track * clientHeight) / scrollHeight);
+            const maxTop = track - height;
+            const ratio = scrollTop / Math.max(1, scrollHeight - clientHeight);
+            thumb.style.height = `${height}px`;
+            thumb.style.top = `${4 + ratio * maxTop}px`;
+          }
+        }
+
+        body.addEventListener("scroll", update, { passive: true });
+        scrollers.push(update);
+        return update;
+      }
+
+      function refreshScrollers() {
+        requestAnimationFrame(() => {
+          scrollers.forEach((update) => update());
+          updateMetrics();
+        });
+      }
+
+      /* ---------- 荣誉 ---------- */
+
+      function coinSvg() {
+        return '<svg class="coin" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#5c5c60"/><circle cx="8" cy="8" r="5.4" fill="#85858b"/></svg>';
+      }
+
+      function renderAwards() {
+        awardGrid.innerHTML = awards
+          .map((award) => {
+            const selected = Boolean(award.selected) && !award.obtained;
+            const classes = [
+              "award-card",
+              selected ? "is-selected" : "",
+              award.obtained ? "is-obtained" : "",
+            ]
+              .filter(Boolean)
+              .join(" ");
+            const status = award.obtained
+              ? '<span class="award-obtained">已获得</span>'
+              : "";
+            const check = award.obtained
+              ? ""
+              : '<span class="award-check" aria-hidden="true"></span>';
+            const ariaLabel = `${award.title}，${award.points} 点${
+              award.obtained ? "，已获得" : ""
+            }`;
+
+            return `
+              <button
+                class="${classes}"
+                type="button"
+                role="option"
+                data-award="${award.id}"
+                aria-label="${ariaLabel}"
+                aria-selected="${selected}"
+                ${award.obtained ? 'aria-disabled="true" disabled' : ""}
+              >
+                <span class="award-art ${award.obtained ? "is-muted" : ""}">
+                  <img
+                    src="${AWARD_ICON_BASE}/still/${award.id}.png"
+                    data-still="${AWARD_ICON_BASE}/still/${award.id}.png"
+                    data-animated="${AWARD_ICON_BASE}/animated/${award.id}.png"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </span>
+                <span class="award-info">
+                  <span class="award-name">${award.title}</span>
+                  <span class="award-cost">${coinSvg()}${formatNumber(award.points)}</span>
+                  ${status}
+                </span>
+                ${check}
+              </button>
+            `;
+          })
+          .join("");
+
+        const available = awards.filter((award) => !award.obtained).length;
+        availableMeta.textContent = `${available} 项可选`;
+        document.getElementById("selectAll").disabled = available === 0;
+        document.getElementById("clearAll").disabled = available === 0;
+        refreshScrollers();
+      }
+
+      /* ---------- 服务账号 ---------- */
+
+      function selectedAwards() {
+        return awards.filter((award) => award.selected && !award.obtained);
+      }
+
+      function selectedPoints() {
+        return selectedAwards().reduce((sum, award) => sum + award.points, 0);
+      }
+
+      function selectedProvider() {
+        return providerFixtures.find((provider) => provider.id === selectedProviderId) || null;
+      }
+
+      function isProviderBlocked(provider) {
+        return Boolean(provider.reason) || provider.points === null;
+      }
+
+      function providerPointsText(provider) {
+        if (provider.reason) return REASON_TEXT[provider.reason] || "点数不可用";
+        const available = `可用 ${formatNumber(provider.points)} 点`;
+        if (provider.points < selectedPoints()) return `${available} · 点数不足`;
+        return available;
+      }
+
+      function renderProviders() {
+        const rows = providerFixtures.slice(0, providerTotal);
+        const scrollTop = providerList.scrollTop;
+
+        providerList.innerHTML = rows
+          .map((provider) => {
+            const selected = provider.id === selectedProviderId;
+            const blocked = isProviderBlocked(provider);
+            const initial = provider.name.slice(0, 1).toUpperCase();
+            const avatar = provider.avatar
+              ? `<img src="${provider.avatar}" alt="" loading="lazy" decoding="async" />`
+              : `<span aria-hidden="true">${initial}</span>`;
+            const points = providerPointsText(provider);
+
+            return `
+              <button
+                class="provider-row ${selected ? "is-selected" : ""}"
+                type="button"
+                role="radio"
+                data-provider="${provider.id}"
+                aria-checked="${selected}"
+                aria-disabled="${blocked}"
+                ${blocked ? "disabled" : ""}
+                title="${provider.name}：${points}"
+              >
+                <span class="provider-avatar">${avatar}</span>
+                <span class="provider-text">
+                  <span class="provider-name">${provider.name}</span>
+                  <span class="provider-points">${points}</span>
+                </span>
+                <span class="provider-radio" aria-hidden="true"></span>
+              </button>
+            `;
+          })
+          .join("");
+
+        providerList.scrollTop = scrollTop;
+        providerCount.textContent = String(providerTotal);
+        providerCount.hidden = providerTotal <= MAX_VISIBLE_ACCOUNTS;
+        providerList.setAttribute("aria-label", `服务账号，共 ${providerTotal} 个`);
+
+        updateSummary();
+        refreshScrollers();
+      }
+
+      function updateSummary() {
+        const points = selectedPoints();
+        const provider = selectedProvider();
+        const providerBlocked = !provider || isProviderBlocked(provider);
+        const listPrice = points > 0 ? Math.ceil((points * POINTS_RATE_CENTS_PER_1000) / 1000) : 0;
+
+        if (points <= 0) {
+          price.innerHTML = '<span class="price-none">—</span>';
+          price.setAttribute("aria-label", "应付 —");
+        } else if (FREE_MODE) {
+          price.innerHTML = `<s>${formatCents(listPrice)}</s><span class="price-free">免费</span>`;
+          price.setAttribute(
+            "aria-label",
+            `应付：原价 ${formatCents(listPrice)}，测试期免费`
+          );
+        } else {
+          price.textContent = formatCents(listPrice);
+          price.setAttribute("aria-label", `应付 ${formatCents(listPrice)}`);
+        }
+
+        let hint = "购买荣誉";
+        let disabled = false;
+        if (points <= 0) {
+          disabled = true;
+          hint = "请选择荣誉";
+        } else if (!provider) {
+          disabled = true;
+          hint = "请选择服务账号";
+        } else if (providerBlocked) {
+          disabled = true;
+          hint = "服务账号不可用";
+        } else if (provider.points < points) {
+          disabled = true;
+          hint = "点数不足";
+        }
+
+        buy.disabled = disabled;
+        buy.title = disabled ? `暂不可购买：${hint}` : hint;
+
+        if (provider && !providerBlocked && points > provider.points) {
+          shortage.textContent = `还差 ${formatNumber(points - provider.points)} 点`;
+        } else {
+          shortage.textContent = "";
+        }
+      }
+
+      /* ---------- 指标 ---------- */
+
+      function updateMetrics() {
+        const stageRect = stage.getBoundingClientRect();
+        cellOut.textContent = `${Math.round(stageRect.width / 12)} × ${Math.round(
+          stageRect.height / 12
+        )}`;
+
+        const body = providerZone.querySelector(".scroll-body");
+        const firstRow = providerList.querySelector(".provider-row");
+        if (firstRow) {
+          const rowH = firstRow.getBoundingClientRect().height + 4;
+          rowsOut.textContent = `${(body.clientHeight / rowH).toFixed(1)} 行`;
+        }
+      }
+
+      /* ---------- 交互 ---------- */
+
+      function selectProvider(id) {
+        const provider = providerFixtures.find((item) => item.id === id);
+        if (!provider || isProviderBlocked(provider)) return;
+        selectedProviderId = id;
+        renderProviders();
+      }
+
+      function toggleAward(id) {
+        const award = awards.find((item) => item.id === id);
+        if (!award || award.obtained) return;
+        award.selected = !award.selected;
+
+        const card = awardGrid.querySelector(`[data-award="${id}"]`);
+        if (card) {
+          card.classList.toggle("is-selected", award.selected);
+          card.setAttribute("aria-selected", String(award.selected));
+        }
+
+        renderProviders();
+      }
+
+      function setAllAwards(selected) {
+        awards.forEach((award) => {
+          if (!award.obtained) award.selected = selected;
+        });
+        renderAwards();
+        renderProviders();
+      }
+
+      awardGrid.addEventListener("click", (event) => {
+        const card = event.target.closest("[data-award]");
+        if (!card) return;
+        toggleAward(card.dataset.award);
+      });
+
+      awardGrid.addEventListener("pointerover", (event) => {
+        const img = event.target.closest(".award-art img");
+        if (!img) return;
+        const card = img.closest(".award-card");
+        if (card && card.classList.contains("is-obtained")) return;
+        if (img.dataset.animated && img.src !== img.dataset.animated) {
+          img.src = img.dataset.animated;
+        }
+      });
+
+      awardGrid.addEventListener("pointerout", (event) => {
+        const img = event.target.closest(".award-art img");
+        if (!img) return;
+        if (img.dataset.still && img.src !== img.dataset.still) {
+          img.src = img.dataset.still;
+        }
+      });
+
+      providerList.addEventListener("click", (event) => {
+        const row = event.target.closest("[data-provider]");
+        if (!row || row.disabled) return;
+        selectProvider(row.dataset.provider);
+      });
+
+      document.getElementById("selectAll").addEventListener("click", () => setAllAwards(true));
+      document.getElementById("clearAll").addEventListener("click", () => setAllAwards(false));
+
+      accountRange.addEventListener("input", () => {
+        providerTotal = Number(accountRange.value);
+        accountOut.textContent = `${providerTotal} 个`;
+        if (!providerFixtures.slice(0, providerTotal).some((p) => p.id === selectedProviderId)) {
+          selectedProviderId = providerFixtures[0].id;
+        }
+        renderProviders();
+      });
+
+      document.getElementById("toggleGrid").addEventListener("change", (event) => {
+        document.body.classList.toggle("show-grid", event.target.checked);
+      });
+
+      document.getElementById("toggleNotes").addEventListener("change", (event) => {
+        document.body.classList.toggle("show-notes", event.target.checked);
+      });
+
+      if ("ResizeObserver" in window) {
+        const observer = new ResizeObserver(() => {
+          syncRowHeight();
+          refreshScrollers();
+        });
+        observer.observe(stage);
+        observer.observe(providerZone);
+      }
+
+      window.addEventListener("resize", () => {
+        syncRowHeight();
+        refreshScrollers();
+      });
+
+      buildVeil();
+      syncRowHeight();
+      bindScroller(awardsZone);
+      bindScroller(providerZone);
+      renderAwards();
+      renderProviders();
+      accountOut.textContent = `${providerTotal} 个`;
+      updateMetrics();
+    })();
+  </script>
+</body>
+</html>

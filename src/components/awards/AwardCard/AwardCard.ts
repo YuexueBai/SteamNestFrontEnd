@@ -1,0 +1,68 @@
+import { computed, ref } from 'vue'
+
+import type { AwardAvailability, AwardCatalogItem } from '@/types/awards'
+import { awardTitle, formatPoints } from '@/utils/awards'
+
+export interface AwardCardProps {
+  award: AwardCatalogItem
+  selected: boolean
+  state?: AwardAvailability
+}
+
+export type AwardCardEmit = {
+  toggle: [reactionid: string]
+}
+
+export function useAwardCardLogic(
+  props: Readonly<Required<AwardCardProps>>,
+  emit: (event: 'toggle', reactionid: string) => void,
+) {
+  const awardLabel = computed(() => awardTitle(props.award))
+  // 悬停整张卡片即播放图标动态图；禁用态由 `animated` 自行关掉。
+  const isHovered = ref(false)
+  const isDisabled = computed(() => props.state !== 'enabled')
+  const isSelected = computed(() => props.selected && props.state === 'enabled')
+  const isObtained = computed(() => props.state === 'obtained')
+
+  const unavailableReason = computed(() => {
+    if (props.state === 'obtained') return '已获得'
+    if (props.state === 'gifted') return '已赠送'
+    if (props.state === 'insufficient') return '点数不足'
+    if (props.state === 'blocked') return '账号不可用'
+    return ''
+  })
+
+  const formattedPoints = computed(() => formatPoints(props.award.points_cost))
+
+  const cardAriaLabel = computed(() => {
+    const reasonSuffix = unavailableReason.value ? `，${unavailableReason.value}` : ''
+    return `${awardLabel.value}，${props.award.points_cost} 点${reasonSuffix}`
+  })
+
+  function handleMouseEnter(): void {
+    isHovered.value = true
+  }
+
+  function handleMouseLeave(): void {
+    isHovered.value = false
+  }
+
+  function handleCardClick(): void {
+    if (isDisabled.value) return
+    emit('toggle', props.award.reactionid)
+  }
+
+  return {
+    awardLabel,
+    isHovered,
+    isDisabled,
+    isSelected,
+    isObtained,
+    unavailableReason,
+    formattedPoints,
+    cardAriaLabel,
+    handleMouseEnter,
+    handleMouseLeave,
+    handleCardClick,
+  }
+}

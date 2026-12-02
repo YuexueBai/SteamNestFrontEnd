@@ -1,0 +1,109 @@
+import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
+
+import type { Award, AwardOffer, AwardOrder, AwardProviderView } from '@/types/awards'
+import { awardTitle, formatCents, formatPoints, listPriceCents } from '@/utils/awards'
+
+export interface AwardConfirmDialogProps {
+  open: boolean
+  step: 'confirm' | 'success'
+  offer: AwardOffer | null
+  provider: AwardProviderView | null
+  confirmAwards: Award[]
+  successAwards: Award[]
+  selectedPoints: number
+  submitting: boolean
+  error: string
+  order: AwardOrder | null
+  successText: string
+  successDetail: string
+}
+
+export type AwardConfirmDialogEmit = {
+  close: []
+  confirm: []
+}
+
+type AwardConfirmDialogEmitFn = {
+  (event: 'close'): void
+  (event: 'confirm'): void
+}
+
+export function useAwardConfirmDialogLogic(
+  props: Readonly<AwardConfirmDialogProps>,
+  emit: AwardConfirmDialogEmitFn,
+) {
+  const closeButtonRef = useTemplateRef<HTMLButtonElement>('closeButtonRef')
+  const titleId = `${useId()}-dialog-title`
+
+  const targetDisplayName = computed(
+    () => props.offer?.target.personaname || props.offer?.target.steam_id || '',
+  )
+  const providerDisplayName = computed(
+    () => props.provider?.nickname || props.provider?.steam_id || '',
+  )
+
+  const confirmSummaryText = computed(() => {
+    const awardCount = props.confirmAwards.length
+    if (!awardCount || !props.offer) return ''
+    return `向 ${targetDisplayName.value} 送出以下 ${awardCount} 个荣誉？`
+  })
+
+  const priceSummaryLine = computed(() => {
+    if (!props.offer) return ''
+    const totalCents = listPriceCents(props.selectedPoints, props.offer)
+    const amountText = props.offer.free_mode
+      ? '测试期免费'
+      : `实付 ${formatCents(totalCents, props.offer.currency)}`
+    return `共 ${formatPoints(props.selectedPoints)} 点 · ${amountText} · 服务账号 ${providerDisplayName.value}`
+  })
+
+  const isMultipleConfirmAwards = computed(() => props.confirmAwards.length > 1)
+  const confirmArtSize = computed(() => (isMultipleConfirmAwards.value ? 44 : 64))
+
+  const resultTitle = computed(() => {
+    const orderStatus = props.order?.status
+    if (orderStatus === 'paid' || orderStatus === 'delivering') return '正在送出'
+    if (orderStatus === 'pending_payment') return '订单已创建'
+    if (orderStatus === 'partially_delivered' || orderStatus === 'failed') return '交付未完成'
+    return '已送出'
+  })
+
+  watch(
+    () => props.step,
+    async () => {
+      if (!props.open) return
+      await nextTick()
+      closeButtonRef.value?.focus()
+    },
+  )
+
+  function handleCloseRequest(): void {
+    if (props.submitting) return
+    emit('close')
+  }
+
+  function handleDialogOpened(): void {
+    closeButtonRef.value?.focus()
+  }
+
+  function handleConfirmClick(): void {
+    emit('confirm')
+  }
+
+  function getAwardTitle(award: Award): string {
+    return awardTitle(award)
+  }
+
+  return {
+    titleId,
+    confirmSummaryText,
+    priceSummaryLine,
+    isMultipleConfirmAwards,
+    confirmArtSize,
+    resultTitle,
+    handleCloseRequest,
+    handleDialogOpened,
+    handleConfirmClick,
+    getAwardTitle,
+  }
+}

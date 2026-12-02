@@ -4,6 +4,10 @@
   box-sizing: border-box;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 html,
 body,
 #app {
@@ -13,8 +17,8 @@ body,
 body {
   margin: 0;
   min-width: 320px;
-  background: var(--sn-bg, var(--el-bg-color-page));
-  color: var(--sn-text, var(--el-text-color-primary));
+  background: var(--sn-bg, #141415);
+  color: var(--sn-text, #ededed);
   font-family: var(
     --sn-font,
     "Inter",
@@ -28,4 +32,29 @@ body {
   );
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+}
+
+/* 勾选标记：给容器加 .sn-tick，勾号由 ::after 在容器内自动居中。
+   组件只负责底色 / 尺寸 / 动效，不要再手写 left/top 偏移。
+   原生 checkbox 未勾选时不生成勾号；容器尺寸变化时勾号自动跟随。 */
+.sn-tick {
+  position: relative;
+}
+
+.sn-tick::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--sn-tick-w, 4px);
+  height: var(--sn-tick-h, 8px);
+  border-right: var(--sn-tick-stroke, 2px) solid
+    var(--sn-tick-ink, var(--sn-accent-ink, #1b1009));
+  border-bottom: var(--sn-tick-stroke, 2px) solid
+    var(--sn-tick-ink, var(--sn-accent-ink, #1b1009));
+  transform: rotate(42deg);
+}
+
+input[type="checkbox"].sn-tick:not(:checked)::after {
+  content: none;
 }

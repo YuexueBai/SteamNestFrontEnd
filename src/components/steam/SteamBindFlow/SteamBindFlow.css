@@ -1,0 +1,274 @@
+.steam-bind-flow {
+  box-sizing: border-box;
+  position: relative;
+  color: var(--sn-text, #ededed);
+  font-family: var(--sn-font, "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
+    "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.steam-bind-flow,
+.steam-bind-flow * {
+  box-sizing: border-box;
+}
+
+.steam-bind-flow__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.steam-bind-flow__heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.steam-bind-flow__title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: var(--sn-w-medium, 460);
+  color: var(--sn-text, #ededed);
+}
+
+.steam-bind-flow__description {
+  max-width: 54ch;
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  font-weight: var(--sn-w-body, 380);
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+.steam-bind-flow__context-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--sn-accent-soft, rgba(226, 96, 60, 0.14));
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--sn-accent, #e2603c);
+}
+
+.steam-bind-flow__context-notice::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.steam-bind-flow__close-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sn-step-1, #0f0f10);
+  color: var(--sn-text-2, #a1a1a6);
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.steam-bind-flow__close-button:hover {
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text, #ededed);
+}
+
+.steam-bind-flow__close-button:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 2px;
+}
+
+.steam-bind-flow__body {
+  margin-top: 16px;
+}
+
+.steam-bind-flow__label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: var(--sn-w-medium, 460);
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+.steam-bind-flow__input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sn-step-1, #0f0f10);
+  color: var(--sn-text, #ededed);
+  font: inherit;
+  font-size: 14px;
+  font-weight: var(--sn-w-body, 380);
+  transition:
+    background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    box-shadow 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.steam-bind-flow__input::placeholder {
+  color: var(--sn-text-3, #85858b);
+}
+
+.steam-bind-flow__input:hover:not(:disabled) {
+  background: var(--sn-surface-top, #1c1c1e);
+}
+
+.steam-bind-flow__input:focus {
+  outline: none;
+  background: var(--sn-surface-top, #1c1c1e);
+  box-shadow:
+    0 0 0 2px var(--sn-focus-ring, rgba(226, 96, 60, 0.62)),
+    0 0 0 6px var(--sn-focus-ring-soft, rgba(226, 96, 60, 0.14));
+}
+
+.steam-bind-flow__input:disabled {
+  background: var(--sn-band, #171718);
+  color: var(--sn-text-3, #85858b);
+}
+
+.steam-bind-flow__hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  font-weight: var(--sn-w-body, 380);
+  color: var(--sn-text-3, #85858b);
+}
+
+.steam-bind-flow__preview-kicker {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: var(--sn-w-medium, 460);
+  color: var(--sn-text-3, #85858b);
+}
+
+.steam-bind-flow__busy-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+.steam-bind-flow__alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--sn-danger-soft, rgba(229, 72, 77, 0.14));
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--sn-danger-text, #f0a3a6);
+}
+
+.steam-bind-flow__alert-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-family: var(--sn-mono, ui-monospace, Consolas, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.steam-bind-flow__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.steam-bind-flow__back-button {
+  margin-right: auto;
+}
+
+.steam-bind-flow__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: var(--sn-w-medium, 460);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.steam-bind-flow__button--primary {
+  background: var(--sn-paper, #ededed);
+  color: var(--sn-paper-ink, #101011);
+}
+
+.steam-bind-flow__button--primary:hover:not(:disabled) {
+  background: var(--sn-paper-hover, #f7f7f7);
+}
+
+.steam-bind-flow__button--secondary {
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text, #ededed);
+}
+
+.steam-bind-flow__button--secondary:hover:not(:disabled) {
+  background: var(--sn-step-4, #333336);
+}
+
+.steam-bind-flow__button--ghost {
+  padding: 0 10px;
+  background: transparent;
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+.steam-bind-flow__button--ghost:hover:not(:disabled) {
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text, #ededed);
+}
+
+.steam-bind-flow__button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.steam-bind-flow__button:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 3px;
+}
+
+.steam-bind-flow__button:disabled {
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text-3, #85858b);
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .steam-bind-flow__button,
+  .steam-bind-flow__close-button,
+  .steam-bind-flow__input {
+    transition: none;
+  }
+}

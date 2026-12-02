@@ -7,6 +7,8 @@ export interface GameOrder {
   app_id: number
   game_name: string
   recipient_steam_id: string
+  /** 下单时选中的服务账号；旧订单可能为空。 */
+  service_steam_id: string | null
   price_cents: number
   currency: string
   price_formatted: string | null

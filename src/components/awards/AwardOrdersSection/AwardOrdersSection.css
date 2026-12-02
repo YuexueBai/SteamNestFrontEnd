@@ -1,0 +1,97 @@
+.award-orders-section {
+  margin-top: 28px;
+}
+
+.award-orders-section__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.award-orders-section__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: var(--sn-w-medium, 460);
+  color: var(--sn-text, #ededed);
+}
+
+.award-orders-section__status {
+  font-size: 12px;
+  font-weight: var(--sn-w-body, 380);
+  color: var(--sn-text-3, #85858b);
+}
+
+.award-orders-section__refresh {
+  margin-left: auto;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sn-text-2, #a1a1a6);
+  font: inherit;
+  font-size: 12px;
+  font-weight: var(--sn-w-medium, 460);
+  cursor: pointer;
+  transition: background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.award-orders-section__refresh:hover:not(:disabled) {
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text, #ededed);
+}
+
+.award-orders-section__refresh:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 2px;
+}
+
+.award-orders-section__refresh:disabled {
+  color: var(--sn-text-3, #85858b);
+  cursor: progress;
+}
+
+.award-orders-section__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.award-orders-section__unlock {
+  width: 100%;
+  padding: 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sn-step-1, #0f0f10);
+  color: var(--sn-text-3, #85858b);
+  font: inherit;
+  font-size: 13px;
+  font-weight: var(--sn-w-body, 380);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.award-orders-section__unlock:hover {
+  background: #151517;
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+.award-orders-section__unlock:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 2px;
+}
+
+.award-orders-section__empty {
+  margin: 0;
+  padding: 16px 0;
+  font-size: 12.5px;
+  color: var(--sn-text-3, #85858b);
+}

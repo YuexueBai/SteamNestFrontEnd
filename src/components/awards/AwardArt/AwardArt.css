@@ -1,0 +1,23 @@
+.award-art {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--sn-art-box, 52px);
+  height: var(--sn-art-box, 52px);
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--sn-step-3, #2a2a2d), #232326);
+  color: var(--sn-text-3, #85858b);
+  font-size: 14px;
+  font-weight: var(--sn-w-medium, 460);
+  overflow: hidden;
+}
+
+.award-art--muted {
+  background: #141416;
+}
+
+.award-art__canvas {
+  width: calc(var(--sn-art-box, 52px) - 8px);
+  height: calc(var(--sn-art-box, 52px) - 8px);
+}

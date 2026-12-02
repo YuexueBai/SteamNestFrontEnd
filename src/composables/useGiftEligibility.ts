@@ -1,10 +1,10 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 
-import { fetchGiftEligibility } from '@/api/games'
+import { fetchGiftEligibility, fetchGiftProviders } from '@/api/games'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import type { ListStatus } from '@/types/games'
-import type { GiftEligibility, GiftEligibilityReason } from '@/types/gifts'
+import type { GiftEligibility, GiftEligibilityReason, GiftProvider } from '@/types/gifts'
 import { formatGameDateTime } from '@/utils/games'
 
 export interface UseGiftEligibilityOptions {
@@ -23,6 +23,7 @@ export interface EligibilityView {
 }
 
 const GENERIC_ERROR = '赠送资格检查失败，请稍后重试。'
+const PROVIDERS_ERROR = '读取服务账号列表失败，请稍后重试。'
 
 /**
  * 赠送资格：只在已绑定时由页面调用。
@@ -37,9 +38,17 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
   /** 资格接口返回 409「请先绑定」时，页面应回到绑定引导而不是报错。 */
   const requiresBinding = ref(false)
 
+  /** 可选的赠送服务账号；页面在这里选择由哪个账号赠送。 */
+  const providers = ref<GiftProvider[]>([])
+  const providersStatus = ref<ListStatus>('idle')
+  const providersError = ref('')
+  const providerId = ref<string | null>(null)
+
   let sequence = 0
   let disposed = false
   let loadPromise: Promise<void> | null = null
+  let providersSequence = 0
+  let providersPromise: Promise<void> | null = null
 
   onBeforeUnmount(() => {
     disposed = true
@@ -47,6 +56,10 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
   })
 
   const serviceSteamId = computed(() => data.value?.service_steam_id ?? null)
+
+  const selectedProvider = computed(
+    () => providers.value.find((item) => item.steam_id === providerId.value) ?? null,
+  )
 
   const view = computed<EligibilityView>(() => {
     if (status.value === 'loading' || status.value === 'idle') {
@@ -168,6 +181,78 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     return ''
   }
 
+  function applyProviders(list: GiftProvider[]): void {
+    providers.value = list
+    // 保留当前选择；否则优先选一个当前可赠送的账号，再退回第一个。
+    const keep = list.find((item) => item.steam_id === providerId.value)
+    const next = keep ?? list.find((item) => item.eligible) ?? list[0] ?? null
+    providerId.value = next?.steam_id ?? null
+  }
+
+  function loadProviders(refresh = false): Promise<void> {
+    const token = auth.session?.accessToken
+    if (!token) {
+      clearProviders()
+      return Promise.resolve()
+    }
+    if (providersPromise && !refresh) return providersPromise
+
+    const mySequence = ++providersSequence
+    providersStatus.value = 'loading'
+    providersError.value = ''
+
+    const task = (async () => {
+      try {
+        const list = await fetchGiftProviders(token)
+        if (disposed || mySequence !== providersSequence) return
+        applyProviders(Array.isArray(list) ? list : [])
+        providersStatus.value = 'ready'
+      } catch (caught) {
+        if (disposed || mySequence !== providersSequence) return
+        if (caught instanceof ApiError && caught.status === 401) {
+          providersStatus.value = 'idle'
+          options.onUnauthorized()
+          return
+        }
+        providersError.value =
+          caught instanceof ApiError ? caught.message : PROVIDERS_ERROR
+        providersStatus.value = 'error'
+      }
+    })()
+
+    providersPromise = task
+    void task.finally(() => {
+      if (providersPromise === task) providersPromise = null
+    })
+    return task
+  }
+
+  function clearProviders(): void {
+    providersSequence += 1
+    providersPromise = null
+    providers.value = []
+    providersStatus.value = 'idle'
+    providersError.value = ''
+    providerId.value = null
+  }
+
+  /** 切换服务账号后立即重新检查该账号的赠送资格。 */
+  function selectProvider(steamId: string): void {
+    if (providerId.value === steamId) return
+    providerId.value = steamId
+    const token = auth.session?.accessToken
+    if (!token) {
+      clear()
+      return
+    }
+    const mySequence = ++sequence
+    const task = run(mySequence, false)
+    loadPromise = task
+    void task.finally(() => {
+      if (loadPromise === task) loadPromise = null
+    })
+  }
+
   async function run(mySequence: number, refresh: boolean): Promise<void> {
     const token = auth.session?.accessToken
     if (!token) {
@@ -175,12 +260,27 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
       return
     }
 
+    // 首次进入/刷新时先拿到可选服务账号，资格检查才能带上用户的选择。
+    // 全部账号都「暂时不可用」时也重读一次（例如刚绑定完成、旧结果还没有资格）。
+    if (
+      providers.value.length === 0 ||
+      refresh ||
+      providers.value.every((item) => item.reason === 'unavailable')
+    ) {
+      await loadProviders(refresh)
+      if (disposed || mySequence !== sequence) return
+      if (!auth.session?.accessToken) {
+        clear()
+        return
+      }
+    }
+
     status.value = 'loading'
     error.value = ''
     requiresBinding.value = false
 
     try {
-      const result = await fetchGiftEligibility(token, refresh)
+      const result = await fetchGiftEligibility(token, refresh, providerId.value)
       if (disposed || mySequence !== sequence) return
       data.value = result
       status.value = 'ready'
@@ -236,6 +336,7 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     status.value = 'idle'
     error.value = ''
     requiresBinding.value = false
+    clearProviders()
   }
 
   return {
@@ -244,6 +345,13 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     error,
     requiresBinding,
     serviceSteamId,
+    providers,
+    providersStatus,
+    providersError,
+    providerId,
+    selectedProvider,
+    selectProvider,
+    loadProviders,
     view,
     load,
     clear,

@@ -14,7 +14,10 @@ export interface GameSummary {
   name: string
   image_url: string | null
   price: GamePrice | null
-  available_gifts: number
+  /** 服务账号余额能否覆盖当前价格；null 表示余额或价格未知。 */
+  purchasable?: boolean | null
+  /** insufficient_balance 等稳定代码，由前端翻译。 */
+  purchase_block_reason?: string | null
   category: string | null
 }
 
@@ -34,5 +37,5 @@ export interface GameDetail extends GameSummary {
 
 export type ShopMode = 'featured' | 'search' | 'catalog'
 
-/** 目录、订单、库存、记录共用的列表状态。 */
+/** 目录与订单共用的列表状态。 */
 export type ListStatus = 'idle' | 'loading' | 'ready' | 'error'

@@ -1,0 +1,13 @@
+.steam-user-avatar {
+  display: inline-block;
+  flex: none;
+  width: var(--sn-steam-avatar-size, 34px);
+  height: var(--sn-steam-avatar-size, 34px);
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--sn-step-3, #2a2a2d);
+  color: var(--sn-text-2, #a1a1a6);
+  font-size: calc(var(--sn-steam-avatar-size, 34px) * 0.38);
+  font-weight: var(--sn-w-medium, 460);
+  line-height: 1;
+}

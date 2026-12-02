@@ -1,3 +1,5 @@
+import type { SteamAccount } from '@/types/steam'
+
 import { apiRequest } from './http'
 
 export interface LoginResponse {
@@ -9,6 +11,8 @@ export interface LoginResponse {
 export interface UserResponse {
   id: number
   username: string
+  /** 后端 /auth/me 顺带返回已绑定的 Steam 账号，避免冷启动再串行查一次 /steam/binding。 */
+  steam_account?: SteamAccount | null
 }
 
 export function login(username: string, password: string): Promise<LoginResponse> {

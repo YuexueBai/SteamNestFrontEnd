@@ -1,0 +1,230 @@
+.awards-settle-panel {
+  box-sizing: border-box;
+  padding: 24px;
+  border-radius: var(--sn-r-card, 14px);
+  background: linear-gradient(
+    180deg,
+    var(--sn-surface-top, #1c1c1e) 0%,
+    var(--sn-surface, #19191b) 100%
+  );
+}
+
+.awards-settle-panel__divider {
+  height: 1px;
+  margin: 18px 0;
+  background: rgba(237, 237, 237, 0.07);
+}
+
+.awards-settle-panel__section + .awards-settle-panel__section {
+  margin-top: 16px;
+}
+
+.awards-settle-panel__label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 18px;
+  margin-bottom: 10px;
+}
+
+.awards-settle-panel__label-group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.awards-settle-panel__label-row .awards-settle-panel__label {
+  margin: 0;
+}
+
+.awards-settle-panel__label {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: var(--sn-w-medium, 460);
+  color: var(--sn-text-3, #85858b);
+}
+
+.awards-settle-panel__count {
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: var(--sn-w-body, 380);
+  color: var(--sn-text-3, #85858b);
+  font-variant-numeric: tabular-nums;
+}
+
+.awards-settle-panel__provider-scroll {
+  position: relative;
+  min-width: 0;
+}
+
+.awards-settle-panel__provider-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  padding: 2px 4px;
+  margin: 0 -4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.awards-settle-panel__provider-list::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.awards-settle-panel__skeleton {
+  display: block;
+  flex: none;
+  height: 58px;
+  border-radius: 10px;
+  background: var(--sn-step-1, #0f0f10);
+  animation: awards-settle-panel-pulse 1.4s ease-in-out infinite alternate;
+}
+
+.awards-settle-panel__empty {
+  margin: 0;
+  padding: 12px 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--sn-text-3, #85858b);
+}
+
+@keyframes awards-settle-panel-pulse {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+
+/* 隐藏原生滚动条后，用上下渐隐提示还有内容。 */
+.awards-settle-panel__scroll-fade {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  z-index: 1;
+  height: 18px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.awards-settle-panel__scroll-fade--top {
+  top: 0;
+  background: linear-gradient(180deg, rgba(27, 27, 29, 0.96), rgba(27, 27, 29, 0));
+}
+
+.awards-settle-panel__scroll-fade--bottom {
+  bottom: 0;
+  background: linear-gradient(0deg, rgba(26, 26, 28, 0.96), rgba(26, 26, 28, 0));
+}
+
+.awards-settle-panel__provider-scroll--can-up .awards-settle-panel__scroll-fade--top,
+.awards-settle-panel__provider-scroll--can-down .awards-settle-panel__scroll-fade--bottom {
+  opacity: 1;
+}
+
+/* 3px 指示条落在面板 padding 内，不占列表宽度。 */
+.awards-settle-panel__scroll-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -12px;
+  width: 3px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.awards-settle-panel__scroll-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: rgba(237, 237, 237, 0.22);
+  transition: opacity 160ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.awards-settle-panel__shortage-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: var(--sn-w-body, 380);
+  color: var(--sn-danger-text, #f0a3a6);
+  white-space: nowrap;
+}
+
+.awards-settle-panel__target-section {
+  flex: none;
+}
+
+/* 1200px 起：3/8 结算栏占满工作台高度，收礼账号固定在底部。 */
+@media (min-width: 1200px) {
+  .awards-settle-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    padding: 22px 24px 24px;
+    border-radius: 0;
+    border-left: 1px solid rgba(237, 237, 237, 0.07);
+    background: none;
+    overflow: hidden;
+  }
+
+  .awards-settle-panel__divider {
+    flex: none;
+    margin: 10px 0;
+  }
+
+  .awards-settle-panel__section + .awards-settle-panel__section {
+    margin-top: 0;
+  }
+
+  .awards-settle-panel__providers-section {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .awards-settle-panel__label-row {
+    flex: none;
+    margin-bottom: 6px;
+  }
+
+  .awards-settle-panel__target-section .awards-settle-panel__label {
+    margin-bottom: 6px;
+  }
+
+  .awards-settle-panel__provider-scroll {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .awards-settle-panel__provider-list {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .awards-settle-panel__scroll-fade,
+  .awards-settle-panel__scroll-thumb {
+    transition: none;
+  }
+
+  .awards-settle-panel__skeleton {
+    animation: none;
+  }
+}

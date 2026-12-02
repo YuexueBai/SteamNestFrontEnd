@@ -1,0 +1,130 @@
+.gift-eligibility-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--sn-step-1, #0f0f10);
+  color: var(--sn-text-2, #a1a1a6);
+  font-family: var(--sn-font, "Inter", "Segoe UI", "PingFang SC", system-ui, sans-serif);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.gift-eligibility-bar,
+.gift-eligibility-bar * {
+  box-sizing: border-box;
+}
+
+.gift-eligibility-bar.is-error {
+  background: var(--sn-danger-soft, rgba(229, 72, 77, 0.14));
+}
+
+.gift-eligibility-bar__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sn-success, #4cc38a);
+}
+
+.gift-eligibility-bar.is-warn .gift-eligibility-bar__dot {
+  background: var(--sn-warn, #c9a227);
+}
+
+.gift-eligibility-bar.is-error .gift-eligibility-bar__dot {
+  background: var(--sn-danger, #e5484d);
+  border-radius: 1px;
+}
+
+.gift-eligibility-bar.is-loading .gift-eligibility-bar__dot {
+  background: var(--sn-text-3, #85858b);
+  animation: gift-eligibility-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.gift-eligibility-bar__text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.gift-eligibility-bar.is-error .gift-eligibility-bar__text {
+  color: var(--sn-danger-text, #f0a3a6);
+}
+
+.gift-eligibility-bar__action {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: var(--sn-w-medium, 460);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.gift-eligibility-bar__action.is-secondary {
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text, #ededed);
+}
+
+.gift-eligibility-bar__action.is-secondary:hover {
+  background: var(--sn-step-4, #333336);
+}
+
+.gift-eligibility-bar__action.is-ghost {
+  background: transparent;
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+.gift-eligibility-bar__action.is-ghost:hover:not(:disabled) {
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text, #ededed);
+}
+
+.gift-eligibility-bar__action:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 2px;
+}
+
+.gift-eligibility-bar__action:disabled {
+  color: var(--sn-text-3, #85858b);
+  cursor: not-allowed;
+}
+
+@keyframes gift-eligibility-pulse {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 560px) {
+  .gift-eligibility-bar__text {
+    flex-basis: 100%;
+    order: 2;
+  }
+
+  .gift-eligibility-bar__action {
+    order: 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift-eligibility-bar.is-loading .gift-eligibility-bar__dot {
+    animation: none;
+  }
+
+  .gift-eligibility-bar__action {
+    transition: none;
+  }
+}

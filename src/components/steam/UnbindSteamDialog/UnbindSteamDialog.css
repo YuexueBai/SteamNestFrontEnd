@@ -1,0 +1,219 @@
+.unbind-steam-dialog__body {
+  box-sizing: border-box;
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  border-radius: var(--sn-r-card, 14px);
+  background: linear-gradient(
+    180deg,
+    var(--sn-surface-top, #1c1c1e) 0%,
+    var(--sn-surface, #19191b) 100%
+  );
+  color: var(--sn-text, #ededed);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(237, 237, 237, 0.04);
+  font-family: var(--sn-font, "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
+    "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif);
+}
+
+.unbind-steam-dialog__body,
+.unbind-steam-dialog__body * {
+  box-sizing: border-box;
+}
+
+.unbind-steam-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px 24px 0;
+}
+
+.unbind-steam-dialog__title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: var(--sn-w-medium, 460);
+  letter-spacing: -0.005em;
+  color: var(--sn-text, #ededed);
+}
+
+.unbind-steam-dialog__close-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sn-step-1, #0f0f10);
+  color: var(--sn-text-2, #a1a1a6);
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.unbind-steam-dialog__close-button:hover {
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text, #ededed);
+}
+
+.unbind-steam-dialog__close-button:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 2px;
+}
+
+.unbind-steam-dialog__content {
+  padding: 12px 24px 0;
+}
+
+.unbind-steam-dialog__lead {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  font-weight: var(--sn-w-body, 380);
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+.unbind-steam-dialog__consequences {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--sn-line-soft, rgba(237, 237, 237, 0.07));
+}
+
+.unbind-steam-dialog__consequences li {
+  position: relative;
+  padding: 9px 0 9px 18px;
+  border-bottom: 1px solid var(--sn-line-soft, rgba(237, 237, 237, 0.07));
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+.unbind-steam-dialog__consequences li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 16px;
+  width: 5px;
+  height: 5px;
+  background: var(--sn-text-3, #85858b);
+}
+
+.unbind-steam-dialog__alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--sn-danger-soft, rgba(229, 72, 77, 0.14));
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--sn-danger-text, #f0a3a6);
+}
+
+.unbind-steam-dialog__alert-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-family: var(--sn-mono, ui-monospace, Consolas, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.unbind-steam-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 20px 24px 24px;
+}
+
+.unbind-steam-dialog__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: var(--sn-w-medium, 460);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.unbind-steam-dialog__button--secondary {
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text, #ededed);
+}
+
+.unbind-steam-dialog__button--secondary:hover:not(:disabled) {
+  background: var(--sn-step-4, #333336);
+}
+
+.unbind-steam-dialog__button--danger {
+  background: rgba(229, 72, 77, 0.20);
+  color: var(--sn-danger-text, #f0a3a6);
+}
+
+.unbind-steam-dialog__button--danger:hover:not(:disabled) {
+  background: rgba(229, 72, 77, 0.28);
+}
+
+.unbind-steam-dialog__button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.unbind-steam-dialog__button:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 3px;
+}
+
+.unbind-steam-dialog__button:disabled {
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text-3, #85858b);
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .unbind-steam-dialog__body {
+    width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+  }
+
+  .unbind-steam-dialog__header {
+    padding: 20px 20px 0;
+  }
+
+  .unbind-steam-dialog__content {
+    padding: 12px 20px 0;
+  }
+
+  .unbind-steam-dialog__actions {
+    padding: 18px 20px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unbind-steam-dialog__button,
+  .unbind-steam-dialog__close-button {
+    transition: none;
+  }
+}

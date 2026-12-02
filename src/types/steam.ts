@@ -20,19 +20,6 @@ export interface SteamBindPreview {
 
 export type SteamBindingStatus = 'idle' | 'loading' | 'bound' | 'unbound' | 'error'
 
-/** 收礼人选择用的 Steam 好友。 */
-export interface SteamFriend {
-  steam_id: string
-  relationship: string
-  friend_since: string | null
-  personaname: string | null
-  profile_url: string | null
-  avatar_url: string | null
-  persona_state: number | null
-  game_id: string | null
-  game_name: string | null
-}
-
 export type ServiceFriendRequestStatus = 'pending' | 'accepted' | 'cancelled' | 'failed'
 
 /** 服务账号向当前绑定账号发起的好友请求状态。 */

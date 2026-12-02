@@ -1,0 +1,40 @@
+.gift-status-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text-2, #a1a1a6);
+  font-size: 12px;
+  font-weight: var(--sn-w-body, 380);
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gift-status-pill.is-pending {
+  background: var(--sn-warn-soft, rgba(201, 162, 39, 0.14));
+  color: var(--sn-warn, #c9a227);
+}
+
+.gift-status-pill.is-active {
+  background: var(--sn-step-3, #2a2a2d);
+  color: var(--sn-text, #ededed);
+}
+
+.gift-status-pill.is-done {
+  background: var(--sn-success-soft, rgba(76, 195, 138, 0.12));
+  color: var(--sn-success, #4cc38a);
+}
+
+.gift-status-pill.is-muted {
+  background: var(--sn-step-1, #0f0f10);
+  color: var(--sn-text-3, #85858b);
+}
+
+.gift-status-pill.is-failed {
+  background: var(--sn-danger-soft, rgba(229, 72, 77, 0.14));
+  color: var(--sn-danger-text, #f0a3a6);
+}

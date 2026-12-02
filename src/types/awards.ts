@@ -1,6 +1,7 @@
 export type AwardOrderStatus =
   | 'pending_payment'
   | 'paid'
+  | 'delivering'
   | 'delivered'
   | 'partially_delivered'
   | 'failed'
@@ -45,18 +46,21 @@ export interface PublicAwardProvider {
   reason: ProviderReason
 }
 
-/** 个人化 offer 的服务账号：比公开目录多一个已占用点数。 */
+/** 个人化 offer 的服务账号：比公开目录多出已占用点数与两份权威集合。 */
 export interface AwardProvider extends PublicAwardProvider {
   reserved_points: number
+  giftable_reactionids: string[]
+  gifted_reactionids: string[]
 }
 
 /**
- * 组件层统一的服务账号视图。
- * 公开目录没有 reserved_points；个人化 offer 才展示“已占用点数”。
+ * 组件层统一视图。公开目录没有收礼人，两份集合为 null（未知）。
  */
 export interface AwardProviderView extends PublicAwardProvider {
   reserved_points: number | null
   personalized: boolean
+  giftable_reactionids: string[] | null
+  gifted_reactionids: string[] | null
 }
 
 export interface AwardPricing {
@@ -81,9 +85,16 @@ export interface AwardShowcase {
   award_catalog: Award[]
   providers: PublicAwardProvider[]
   updated_at: string
+  stale?: boolean
 }
 
 export type AwardAccessState = 'anonymous' | 'unbound' | 'ready'
+
+/** 当前服务账号下，单张荣誉卡的可点状态。 */
+export type AwardAvailability = 'enabled' | 'obtained' | 'gifted' | 'insufficient' | 'blocked'
+
+/** 服务账号行圆点：常态展示可赠送状态，未登录/未绑定等未知态为 `unknown`。 */
+export type ProviderDotState = 'pending' | 'available' | 'unavailable' | 'unknown'
 
 export interface AwardOffer {
   product_key: string

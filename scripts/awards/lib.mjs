@@ -255,10 +255,25 @@ export function computeIconVersion(items) {
 }
 
 export function computeAvatarVersion(providers) {
-  const rows = Object.keys(providers)
+  const rows = Object.keys(providers || {})
     .sort()
-    .map((steamId) => [steamId, providers[steamId]?.sha256 ?? ''])
+    .map((steamId) => [
+      steamId,
+      providers[steamId]?.sha256 ?? '',
+      providers[steamId]?.name ?? '',
+    ])
   return sha256(JSON.stringify(rows)).slice(0, 12)
+}
+
+/** `/avatars/manifest.json`：保留后端写入的用户头像，只更新服务账号部分。 */
+export function avatarManifestPayload(previous, providers) {
+  return {
+    schema: 1,
+    version: computeAvatarVersion(providers),
+    generated_at: nowIso(),
+    users: previous?.users ?? {},
+    providers,
+  }
 }
 
 export function providerMap(providers) {
@@ -273,10 +288,8 @@ export function providerMap(providers) {
 export function currentJsonPayload(manifest) {
   return {
     icon_version: manifest.icon_version,
-    avatar_version: manifest.avatar_version,
     generated_at: manifest.generated_at,
     count: manifest.count,
-    providers: providerMap(manifest.providers),
   }
 }
 
@@ -423,6 +436,9 @@ export function normalizeCatalog(data) {
     seenProviders.add(steamId)
     providers.push({
       steam_id: steamId,
+      nickname: typeof item.nickname === 'string' && item.nickname.trim()
+        ? item.nickname.trim()
+        : null,
       avatar_url: typeof item.avatar_url === 'string' ? item.avatar_url : null,
     })
   }
