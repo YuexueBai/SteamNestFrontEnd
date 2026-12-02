@@ -29,9 +29,18 @@
   cursor: not-allowed;
 }
 
-/* 已获得保留原来的透明灰；其余禁用态稍微再淡一点。 */
-.award-card--disabled:not(.award-card--obtained) {
+/* 已获得保留原来的透明灰；已赠送保留卡片底色避免栅格错位；其余禁用态稍微再淡一点。 */
+.award-card--disabled:not(.award-card--obtained):not(.award-card--gifted) {
   opacity: 0.55;
+}
+
+.award-card--gifted {
+  background: var(--sn-step-1, #0f0f10);
+}
+
+.award-card--gifted :deep(.award-art__canvas) {
+  opacity: 0.5;
+  filter: grayscale(1);
 }
 
 .award-card:focus-visible {
@@ -74,6 +83,17 @@
 
 .award-card__coin {
   flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+/* 禁用/已获得时把官方彩色点数图标压成中性灰，保持原有的弱化层级。 */
+.award-card--disabled .award-card__coin {
+  filter: grayscale(1);
+}
+
+.award-card--gifted .award-card__coin {
+  opacity: 0.55;
 }
 
 .award-card__reason {
@@ -91,6 +111,10 @@
 }
 
 .award-card--selected .award-card__check {
+  background: var(--sn-success, #4cc38a);
+}
+
+.award-card--gifted .award-card__check {
   background: var(--sn-accent, #e2603c);
 }
 

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { SmartImage } from '@/framework'
 
+import pointsCoinUrl from '../points-coin.svg'
+
 import type { AwardProviderRowEmit, AwardProviderRowProps } from './AwardProviderRow'
 import { useAwardProviderRowLogic } from './AwardProviderRow'
 
@@ -20,7 +22,8 @@ const {
   isAvatarReady,
   isHardBlocked,
   dotStatusAnnouncement,
-  pointsSummaryText,
+  showPointsCoin,
+  pointsText,
   tooltipText,
   rowAriaLabel,
   isFriendActionButton,
@@ -60,7 +63,18 @@ const {
 
     <span class="award-provider-row__details">
       <span class="award-provider-row__name">{{ displayName }}</span>
-      <span class="award-provider-row__points">{{ pointsSummaryText }}</span>
+      <span class="award-provider-row__points">
+        <img
+          v-if="showPointsCoin"
+          class="award-provider-row__coin"
+          :src="pointsCoinUrl"
+          width="13"
+          height="13"
+          alt=""
+          aria-hidden="true"
+        />
+        {{ pointsText }}
+      </span>
     </span>
 
     <button

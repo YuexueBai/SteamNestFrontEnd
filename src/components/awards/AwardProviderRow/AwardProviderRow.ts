@@ -99,26 +99,41 @@ export function useAwardProviderRowLogic(
     return ''
   })
 
-  const pointsSummaryText = computed(() => {
+  // 可用点数用官方点数图标代替文字标签；状态类文案保持纯文本。
+  const pointsDisplay = computed<{ showCoin: boolean; text: string }>(() => {
     if (props.subtitleOverride !== null && props.subtitleOverride !== undefined) {
-      return props.subtitleOverride
+      return { showCoin: false, text: props.subtitleOverride }
     }
     const provider = props.provider
     if (provider.points === null || provider.available_points === null) {
-      return AWARD_PROVIDER_REASON_LABELS[provider.reason] || '点数不可用'
+      return {
+        showCoin: false,
+        text: AWARD_PROVIDER_REASON_LABELS[provider.reason] || '点数不可用',
+      }
     }
     if (
       provider.reason === 'target_is_provider' ||
       provider.reason === 'cookie_expired' ||
       provider.reason === 'points_unavailable'
     ) {
-      return AWARD_PROVIDER_REASON_LABELS[provider.reason] || provider.reason
+      return {
+        showCoin: false,
+        text: AWARD_PROVIDER_REASON_LABELS[provider.reason] || provider.reason,
+      }
     }
-    const availableText = `可用点数 ${formatPoints(provider.available_points)}`
-    return provider.reason === 'insufficient_points'
-      ? `${availableText} · 点数不足`
-      : availableText
+    const amountText = formatPoints(provider.available_points)
+    return {
+      showCoin: true,
+      text: provider.reason === 'insufficient_points' ? `${amountText} · 点数不足` : amountText,
+    }
   })
+
+  const showPointsCoin = computed(() => pointsDisplay.value.showCoin)
+  const pointsText = computed(() => pointsDisplay.value.text)
+  // 供 tooltip / aria-label 播报，保留「可用点数」语义，读屏不丢上下文。
+  const pointsSummaryText = computed(() =>
+    pointsDisplay.value.showCoin ? `可用点数 ${pointsText.value}` : pointsText.value,
+  )
 
   const tooltipText = computed(() => {
     if (props.tooltipOverride) return props.tooltipOverride
@@ -176,6 +191,8 @@ export function useAwardProviderRowLogic(
     isAvatarReady,
     isHardBlocked,
     dotStatusAnnouncement,
+    showPointsCoin,
+    pointsText,
     pointsSummaryText,
     tooltipText,
     rowAriaLabel,

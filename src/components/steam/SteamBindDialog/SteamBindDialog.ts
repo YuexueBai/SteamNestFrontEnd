@@ -11,7 +11,7 @@ export interface SteamBindFlowHandle {
 export interface SteamBindDialogProps {
   open: boolean
   token: string
-  context?: 'checkout'
+  context?: 'account' | 'checkout'
 }
 
 export interface SteamBindDialogCallbacks {

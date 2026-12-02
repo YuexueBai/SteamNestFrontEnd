@@ -14,7 +14,7 @@
 
 .steam-bind-flow__header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
 }
 
@@ -31,74 +31,8 @@
   color: var(--sn-text, #ededed);
 }
 
-.steam-bind-flow__description {
-  max-width: 54ch;
-  margin: 6px 0 0;
-  font-size: 12.5px;
-  line-height: 1.6;
-  font-weight: var(--sn-w-body, 380);
-  color: var(--sn-text-2, #a1a1a6);
-}
-
-.steam-bind-flow__context-notice {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 10px 0 0;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--sn-accent-soft, rgba(226, 96, 60, 0.14));
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--sn-accent, #e2603c);
-}
-
-.steam-bind-flow__context-notice::before {
-  content: "";
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.steam-bind-flow__close-button {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: var(--sn-step-1, #0f0f10);
-  color: var(--sn-text-2, #a1a1a6);
-  cursor: pointer;
-  transition:
-    background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
-    color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
-}
-
-.steam-bind-flow__close-button:hover {
-  background: var(--sn-step-2, #232325);
-  color: var(--sn-text, #ededed);
-}
-
-.steam-bind-flow__close-button:focus-visible {
-  outline: 2px solid var(--sn-accent, #e2603c);
-  outline-offset: 2px;
-}
-
 .steam-bind-flow__body {
   margin-top: 16px;
-}
-
-.steam-bind-flow__label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 12px;
-  font-weight: var(--sn-w-medium, 460);
-  color: var(--sn-text-2, #a1a1a6);
 }
 
 .steam-bind-flow__input {
@@ -135,21 +69,6 @@
 
 .steam-bind-flow__input:disabled {
   background: var(--sn-band, #171718);
-  color: var(--sn-text-3, #85858b);
-}
-
-.steam-bind-flow__hint {
-  margin: 8px 0 0;
-  font-size: 12px;
-  line-height: 1.55;
-  font-weight: var(--sn-w-body, 380);
-  color: var(--sn-text-3, #85858b);
-}
-
-.steam-bind-flow__preview-kicker {
-  margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: var(--sn-w-medium, 460);
   color: var(--sn-text-3, #85858b);
 }
 
@@ -230,15 +149,6 @@
   background: var(--sn-paper-hover, #f7f7f7);
 }
 
-.steam-bind-flow__button--secondary {
-  background: var(--sn-step-2, #232325);
-  color: var(--sn-text, #ededed);
-}
-
-.steam-bind-flow__button--secondary:hover:not(:disabled) {
-  background: var(--sn-step-4, #333336);
-}
-
 .steam-bind-flow__button--ghost {
   padding: 0 10px;
   background: transparent;
@@ -267,7 +177,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .steam-bind-flow__button,
-  .steam-bind-flow__close-button,
   .steam-bind-flow__input {
     transition: none;
   }

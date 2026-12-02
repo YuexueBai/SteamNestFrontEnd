@@ -77,10 +77,19 @@
 }
 
 .award-provider-row__points {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
   font-weight: var(--sn-w-body, 380);
   color: var(--sn-text-3, #85858b);
   font-variant-numeric: tabular-nums;
+}
+
+.award-provider-row__coin {
+  flex: none;
+  width: 13px;
+  height: 13px;
 }
 
 .award-provider-row__friend-btn {

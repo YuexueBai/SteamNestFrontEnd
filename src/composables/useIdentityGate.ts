@@ -3,7 +3,7 @@ import { inject, provide, type InjectionKey } from 'vue'
 import type { SteamAccount } from '@/types/steam'
 
 export interface PromptBindOptions {
-  context?: 'checkout'
+  context?: 'account' | 'checkout'
 }
 
 /** 支付/赠送类动作统一使用的身份守卫。 */

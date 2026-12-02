@@ -23,10 +23,10 @@ export function useAwardCardLogic(
   const isDisabled = computed(() => props.state !== 'enabled')
   const isSelected = computed(() => props.selected && props.state === 'enabled')
   const isObtained = computed(() => props.state === 'obtained')
+  const isGifted = computed(() => props.state === 'gifted')
 
   const unavailableReason = computed(() => {
     if (props.state === 'obtained') return '已获得'
-    if (props.state === 'gifted') return '已赠送'
     if (props.state === 'insufficient') return '点数不足'
     if (props.state === 'blocked') return '账号不可用'
     return ''
@@ -35,7 +35,8 @@ export function useAwardCardLogic(
   const formattedPoints = computed(() => formatPoints(props.award.points_cost))
 
   const cardAriaLabel = computed(() => {
-    const reasonSuffix = unavailableReason.value ? `，${unavailableReason.value}` : ''
+    const reason = isGifted.value ? '已赠送' : unavailableReason.value
+    const reasonSuffix = reason ? `，${reason}` : ''
     return `${awardLabel.value}，${props.award.points_cost} 点${reasonSuffix}`
   })
 
@@ -58,6 +59,7 @@ export function useAwardCardLogic(
     isDisabled,
     isSelected,
     isObtained,
+    isGifted,
     unavailableReason,
     formattedPoints,
     cardAriaLabel,

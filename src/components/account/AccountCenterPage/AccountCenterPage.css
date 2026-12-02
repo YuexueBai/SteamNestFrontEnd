@@ -112,41 +112,6 @@
   color: var(--sn-text-3, #85858b);
 }
 
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-family: var(--sn-mono, ui-monospace, Consolas, monospace);
-  font-size: 11px;
-  line-height: 1.45;
-}
-
-.status-badge__dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.status-badge--unbound {
-  background: var(--sn-accent-soft, rgba(226, 96, 60, 0.14));
-  color: var(--sn-accent, #e2603c);
-}
-
-.status-badge--loading {
-  background: var(--sn-step-2, #232325);
-  color: var(--sn-text-3, #85858b);
-}
-
-.status-badge--error {
-  background: var(--sn-danger-soft, rgba(229, 72, 77, 0.14));
-  color: var(--sn-danger-text, #f0a3a6);
-}
-
 .account-card__body {
   display: flex;
   flex: 1;
@@ -166,13 +131,6 @@
 .account-card__target {
   width: 100%;
   min-width: 0;
-}
-
-.account-card__note {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: var(--sn-text-3, #85858b);
 }
 
 .account-card__actions {

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import AwardArt from '../AwardArt/AwardArt.vue'
 
+import pointsCoinUrl from '../points-coin.svg'
+
 import type { AwardCardEmit, AwardCardProps } from './AwardCard'
 import { useAwardCardLogic } from './AwardCard'
 
@@ -16,6 +18,7 @@ const {
   isDisabled,
   isSelected,
   isObtained,
+  isGifted,
   unavailableReason,
   formattedPoints,
   cardAriaLabel,
@@ -32,6 +35,7 @@ const {
       'award-card--selected': isSelected,
       'award-card--disabled': isDisabled,
       'award-card--obtained': isObtained,
+      'award-card--gifted': isGifted,
     }"
     type="button"
     role="option"
@@ -55,26 +59,23 @@ const {
     <span class="award-card__info">
       <span class="award-card__title">{{ awardLabel }}</span>
       <span class="award-card__cost">
-        <svg
+        <img
           class="award-card__coin"
+          :src="pointsCoinUrl"
           width="13"
           height="13"
-          viewBox="0 0 16 16"
-          fill="none"
+          alt=""
           aria-hidden="true"
-        >
-          <circle cx="8" cy="8" r="7" fill="#5c5c60" />
-          <circle cx="8" cy="8" r="5.4" fill="#85858b" />
-        </svg>
+        />
         {{ formattedPoints }}
       </span>
       <span v-if="unavailableReason" class="award-card__reason">{{ unavailableReason }}</span>
     </span>
 
     <span
-      v-if="!isDisabled"
+      v-if="!isDisabled || isGifted"
       class="award-card__check"
-      :class="{ 'sn-tick': isSelected }"
+      :class="{ 'sn-tick': isSelected || isGifted }"
       aria-hidden="true"
     />
   </button>

@@ -52,6 +52,20 @@ export function useAwardsSelectionPanelLogic(
     return props.awardStates[reactionid] ?? 'enabled'
   }
 
+  // 已赠送的荣誉沉底展示，保持未赠送项和已赠送项各自的原有相对顺序。
+  const orderedAwards = computed(() => {
+    const regular: AwardCatalogItem[] = []
+    const gifted: AwardCatalogItem[] = []
+    for (const award of props.awards) {
+      if (getAwardState(award.reactionid) === 'gifted') {
+        gifted.push(award)
+      } else {
+        regular.push(award)
+      }
+    }
+    return gifted.length > 0 ? [...regular, ...gifted] : props.awards
+  })
+
   watch(
     () => props.awards.length,
     async () => {
@@ -68,6 +82,7 @@ export function useAwardsSelectionPanelLogic(
     toggleActionLabel,
     isToggleActionDisabled,
     isInitialLoading,
+    orderedAwards,
     handleToggleAll,
     handleToggleAward,
     getAwardState,

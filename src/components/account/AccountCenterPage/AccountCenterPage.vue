@@ -3,7 +3,6 @@ import { defineAsyncComponent } from 'vue'
 
 import AwardOrdersSection from '@/components/awards/AwardOrdersSection/AwardOrdersSection.vue'
 import AwardsTargetBar from '@/components/awards/AwardsTargetBar/AwardsTargetBar.vue'
-import SteamBindFlow from '@/components/steam/SteamBindFlow/SteamBindFlow.vue'
 import UnbindSteamDialog from '@/components/steam/UnbindSteamDialog/UnbindSteamDialog.vue'
 
 import { useAccountCenterPageLogic } from './AccountCenterPage'
@@ -14,9 +13,7 @@ const GameOrdersSection = defineAsyncComponent(
 
 const {
   isAuthenticated,
-  accessToken,
   activeOrderTab,
-  isBindFlowVisible,
   isUnbindDialogOpen,
   isUnbindPending,
   unbindErrorMessage,
@@ -25,8 +22,6 @@ const {
   boundSteamAccount,
   steamBindingError,
   steamProfileUrl,
-  bindingBadgeState,
-  bindingBadgeLabel,
   targetBarMode,
   isTargetBarLoading,
   gameOrders,
@@ -53,11 +48,7 @@ const {
   handleCancelAwardOrder,
   handleRetryAwardOrder,
   handleOpenLogin,
-  openBindFlow,
-  handleSteamBound,
-  handleBindCancel,
-  handleBindUnauthorized,
-  handleBindConflict,
+  handleBindSteam,
   handleRetrySteamBinding,
   openUnbindDialog,
   closeUnbindDialog,
@@ -104,14 +95,6 @@ const {
                 <span>返回</span>
               </button>
               <h2 id="steam-account-heading" class="account-card__label">Steam 账号</h2>
-              <span
-                v-if="bindingBadgeState !== 'bound'"
-                class="status-badge"
-                :class="`status-badge--${bindingBadgeState}`"
-              >
-                <span class="status-badge__dot" aria-hidden="true" />
-                <span>{{ bindingBadgeLabel }}</span>
-              </span>
             </header>
 
             <div class="account-card__body">
@@ -125,25 +108,8 @@ const {
                   :target="null"
                   :account="boundSteamAccount"
                   :profile-url="steamProfileUrl"
-                  @bind="openBindFlow"
+                  @bind="handleBindSteam"
                   @retry="handleRetrySteamBinding"
-                />
-
-                <p
-                  v-if="steamBindingStatus === 'unbound' && !isBindFlowVisible"
-                  class="account-card__note"
-                >
-                  绑定后可接收好友请求、社区荣誉与游戏礼物。浏览和挑选不需要绑定。
-                </p>
-
-                <SteamBindFlow
-                  v-if="isBindFlowVisible"
-                  :token="accessToken"
-                  context="account"
-                  @bound="handleSteamBound"
-                  @cancel="handleBindCancel"
-                  @unauthorized="handleBindUnauthorized"
-                  @conflict="handleBindConflict"
                 />
               </div>
 

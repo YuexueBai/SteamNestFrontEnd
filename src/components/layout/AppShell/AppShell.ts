@@ -1,7 +1,11 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 
 import { configureHttp } from '@/api/http'
-import { provideIdentityGate, type IdentityGate } from '@/composables/useIdentityGate'
+import {
+  provideIdentityGate,
+  type IdentityGate,
+  type PromptBindOptions,
+} from '@/composables/useIdentityGate'
 import { useAuthStore } from '@/stores/auth'
 import { useAwardAssetsStore } from '@/stores/awardAssets'
 import { useFeaturesStore } from '@/stores/features'
@@ -26,7 +30,7 @@ export function useAppShellLogic() {
 
   const isLoginDialogOpen = ref(false)
   const isSteamBindDialogOpen = ref(false)
-  const steamBindContext = ref<'checkout'>('checkout')
+  const steamBindContext = ref<'account' | 'checkout'>('checkout')
 
   let pendingLoginPromise: Promise<boolean> | null = null
   let resolvePendingLogin: ((isAuthenticated: boolean) => void) | null = null
@@ -147,7 +151,7 @@ export function useAppShellLogic() {
     return openSteamBindDialog()
   }
 
-  function promptBind(options?: { context?: 'checkout' }): Promise<SteamAccount | null> {
+  function promptBind(options?: PromptBindOptions): Promise<SteamAccount | null> {
     if (activePromptBindTask) return activePromptBindTask
 
     steamBindContext.value = options?.context ?? 'checkout'

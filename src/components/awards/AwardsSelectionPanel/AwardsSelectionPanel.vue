@@ -15,6 +15,7 @@ const {
   toggleActionLabel,
   isToggleActionDisabled,
   isInitialLoading,
+  orderedAwards,
   handleToggleAll,
   handleToggleAward,
   getAwardState,
@@ -66,7 +67,7 @@ const {
           aria-multiselectable="true"
         >
           <AwardCard
-            v-for="award in props.awards"
+            v-for="award in orderedAwards"
             :key="award.reactionid"
             :award="award"
             :selected="props.selectedIds.has(award.reactionid)"

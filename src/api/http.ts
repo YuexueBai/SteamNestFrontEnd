@@ -173,10 +173,10 @@ const BACKEND_MESSAGES: Record<string, string> = {
   'Only Steam games can be purchased with this flow': '该条目不是可购买的游戏，无法下单。',
   'Steam game details are not available for this app':
     '未获取到该游戏的信息，可能已下架或当前地区不可用。',
-  'Steam service store session is not configured (STEAM_SERVICE_STORE_SESSION_ID / STEAM_SERVICE_STORE_LOGIN_SECURE or STEAM_SERVICE_COOKIE)':
+  'Steam service store session is not configured; update STEAM_AWARD_ACCOUNT_CONFIG':
     '服务器未配置服务账号的 Steam 商店会话，无法赠送游戏。',
-  'Steam service store session is invalid or expired; update STEAM_SERVICE_STORE_SESSION_ID / STEAM_SERVICE_STORE_LOGIN_SECURE or STEAM_SERVICE_COOKIE':
-    '服务账号的 Steam 商店会话已失效，请更新服务器配置。',
+  'Steam store session is invalid or expired; update the configured service account cookies':
+    '服务账号的 Steam 商店会话已失效，请更新服务器上的 ServiceAccount.json。',
   'Steam service store session does not belong to the service account':
     '服务器上的 Steam 商店会话不属于服务账号。',
   'Order is not ready for gifting': '订单尚未支付，无法赠送。',
@@ -191,15 +191,22 @@ const BACKEND_MESSAGES: Record<string, string> = {
     '无法获取 Steam 好友列表：请检查 API Key，并将个人资料与好友列表设为公开。',
 
   // 服务账号好友请求
-  'Steam service account SteamID64 is not configured; set STEAM_SERVICE_STEAM_ID or include steamLoginSecure in the cookie':
-    '服务器未配置服务账号 SteamID64，无法发送好友请求。',
+  'Steam service account is not configured; configure STEAM_AWARD_ACCOUNT_CONFIG':
+    '服务器未配置服务账号，无法发送好友请求。',
   'Steam service cookie is missing sessionid; cannot send friend requests':
     '服务账号 Cookie 缺少 sessionid，无法发送好友请求。',
-  'Steam service cookie is invalid or expired; update STEAM_SERVICE_COOKIE':
-    '服务账号 Cookie 已失效，请更新 STEAM_SERVICE_COOKIE。',
+  'Steam service cookie is invalid or expired; update STEAM_AWARD_ACCOUNT_CONFIG':
+    '服务账号 Cookie 已失效，请更新服务器上的 ServiceAccount.json。',
   'Steam rate limited the friend request; try again later':
     '好友请求过于频繁，请稍后重试。',
   'Steam service account friend list is full': '服务账号好友位已满，暂时无法添加。',
+  'Target Steam account friend list is full': '你的 Steam 好友列表已满，暂时无法添加。',
+  'Communication between the service account and this Steam account is blocked':
+    '服务账号与你的 Steam 账号之间存在屏蔽关系，暂时无法添加好友。',
+  'Steam service account is blocking communication with this account':
+    '服务账号当前屏蔽了你的 Steam 账号，请联系管理员处理。',
+  'Steam service account is limited and cannot send friend requests':
+    '当前服务账号为受限 Steam 账号，无法主动发送好友请求，请切换其他服务账号。',
   'Steam says this account is already a friend': '该账号已经是服务账号好友。',
   'No pending friend request': '没有待处理的好友请求。',
   'Unable to verify the service friend list; try again later':

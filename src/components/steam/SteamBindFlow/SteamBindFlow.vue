@@ -38,7 +38,6 @@ const {
   runPreview,
   confirmBind,
   returnToInput,
-  requestCancel,
 } = useSteamBindFlowLogic(props, {
   onBound: (account) => emit('bound', account),
   onCancel: () => emit('cancel'),
@@ -56,39 +55,11 @@ defineExpose({ focusInput })
     <header v-if="!props.embedded" class="steam-bind-flow__header">
       <div class="steam-bind-flow__heading">
         <h3 :id="headingId" class="steam-bind-flow__title">绑定 Steam 账号</h3>
-        <p class="steam-bind-flow__description">
-          站点账号负责登录，Steam 账号负责好友与赠礼。一个站点账号只能绑定一个 Steam 账号。
-        </p>
-        <p v-if="props.context === 'checkout'" class="steam-bind-flow__context-notice">
-          绑定后才能继续送出/下单。
-        </p>
       </div>
-
-      <button
-        v-if="!isBinding"
-        class="steam-bind-flow__close-button"
-        type="button"
-        aria-label="关闭绑定"
-        @click="requestCancel"
-      >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 14 14"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <path d="M2 2l10 10M12 2 2 12" />
-        </svg>
-      </button>
     </header>
 
     <div class="steam-bind-flow__body">
       <div v-if="!isPreviewVisible" class="steam-bind-flow__step-input">
-        <label class="steam-bind-flow__label" :for="steamInputId">SteamID64 或资料链接</label>
         <input
           :id="steamInputId"
           ref="steamInputRef"
@@ -96,24 +67,18 @@ defineExpose({ focusInput })
           class="steam-bind-flow__input"
           type="text"
           maxlength="256"
-          placeholder="76561190000000000 或 steamcommunity.com/profiles/…"
+          aria-label="SteamID64 或资料链接"
+          placeholder="SteamID64 或资料链接"
           autocomplete="off"
           spellcheck="false"
           :disabled="isRequestBusy"
           @input="handleIdentifierInput"
           @keydown.enter.prevent="runPreview"
         />
-        <p class="steam-bind-flow__hint">
-          支持 17 位 SteamID64、资料链接、STEAM_0 与 [U:1:] 格式。
-        </p>
       </div>
 
       <div v-else class="steam-bind-flow__step-preview">
-        <p class="steam-bind-flow__preview-kicker">确认要绑定的 Steam 账号</p>
         <SteamBindPreviewCard v-if="previewAccount" :preview="previewAccount" />
-        <p class="steam-bind-flow__hint">
-          请确认昵称与头像属于你的 Steam 账号；确认后才会写入绑定。
-        </p>
         <p v-if="isBinding" class="steam-bind-flow__busy-note">正在写入绑定，请稍候。</p>
       </div>
 
@@ -130,14 +95,6 @@ defineExpose({ focusInput })
           @click="returnToInput"
         >
           返回
-        </button>
-        <button
-          v-if="!isBinding && !props.embedded"
-          class="steam-bind-flow__button steam-bind-flow__button--secondary"
-          type="button"
-          @click="requestCancel"
-        >
-          取消
         </button>
         <button
           v-if="!isPreviewVisible"

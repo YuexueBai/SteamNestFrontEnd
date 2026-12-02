@@ -12,10 +12,8 @@ import { useAuthStore } from '@/stores/auth'
 import { useSteamBindingStore } from '@/stores/steamBinding'
 import type { AwardAccessState, AwardOrder } from '@/types/awards'
 import type { GameOrder } from '@/types/orders'
-import type { SteamAccount } from '@/types/steam'
 
 export type OrderTab = 'game' | 'award'
-export type BindingBadgeState = 'loading' | 'unbound' | 'bound' | 'error'
 
 type AwardOrderFailure = Extract<AwardOrderActionResult, { ok: false }>
 
@@ -62,14 +60,12 @@ export function useAccountCenterPageLogic() {
 
   const targetBarRef = useTemplateRef<InstanceType<typeof AwardsTargetBar>>('targetBarRef')
 
-  const isBindFlowVisible = ref(false)
   const isUnbindDialogOpen = ref(false)
   const isUnbindPending = ref(false)
   const unbindErrorMessage = ref('')
   const isLogoutPending = ref(false)
 
   const isAuthenticated = computed(() => authStore.isAuthenticated)
-  const accessToken = computed(() => authStore.session?.accessToken ?? '')
 
   const steamBindingStatus = computed(() => steamBindingStore.status)
   const boundSteamAccount = computed(() => steamBindingStore.account)
@@ -78,25 +74,6 @@ export function useAccountCenterPageLogic() {
   const steamProfileUrl = computed(() => {
     const steamId = boundSteamAccount.value?.steam_id
     return steamId ? `https://steamcommunity.com/profiles/${encodeURIComponent(steamId)}` : ''
-  })
-
-  /** 已绑定时卡片内容本身即说明状态，不再挂徽标。 */
-  const bindingBadgeState = computed<BindingBadgeState>(() => {
-    if (steamBindingStatus.value === 'bound') return 'bound'
-    if (steamBindingStatus.value === 'unbound') return 'unbound'
-    if (steamBindingStatus.value === 'error') return 'error'
-    return 'loading'
-  })
-
-  const bindingBadgeLabel = computed(() => {
-    switch (bindingBadgeState.value) {
-      case 'unbound':
-        return '未绑定'
-      case 'error':
-        return '读取失败'
-      default:
-        return '读取中'
-    }
   })
 
   const targetBarMode = computed<AwardAccessState>(() =>
@@ -114,19 +91,11 @@ export function useAccountCenterPageLogic() {
         if (steamBindingStore.status === 'idle') void steamBindingStore.load()
         return
       }
-      isBindFlowVisible.value = false
       isUnbindDialogOpen.value = false
       isUnbindPending.value = false
       unbindErrorMessage.value = ''
     },
     { immediate: true },
-  )
-
-  watch(
-    () => steamBindingStore.status,
-    (status) => {
-      if (status !== 'unbound') isBindFlowVisible.value = false
-    },
   )
 
   // 订单切换：奖励与游戏历史订单均按站点账号归属，登录即可查看（解绑后历史订单保持可见）。
@@ -304,33 +273,15 @@ export function useAccountCenterPageLogic() {
     void identityGate.openLogin()
   }
 
-  function openBindFlow(): void {
-    isBindFlowVisible.value = true
-  }
-
-  function closeBindFlow(restoreFocus = true): void {
-    isBindFlowVisible.value = false
-    if (restoreFocus) void nextTick(() => targetBarRef.value?.focusBind())
-  }
-
-  function handleSteamBound(account: SteamAccount): void {
-    steamBindingStore.setBound(account)
-    closeBindFlow()
-    showNotification('Steam 账号绑定成功。')
-  }
-
-  function handleBindCancel(): void {
-    closeBindFlow()
-  }
-
-  function handleBindUnauthorized(): void {
-    closeBindFlow(false)
-    identityGate.handleUnauthorized()
-  }
-
-  function handleBindConflict(): void {
-    closeBindFlow(false)
-    void steamBindingStore.load(true)
+  async function handleBindSteam(): Promise<void> {
+    const wasBound = steamBindingStore.status === 'bound'
+    const account = await identityGate.promptBind({ context: 'account' })
+    if (account) {
+      if (!wasBound) showNotification('Steam 账号绑定成功。')
+      void nextTick(() => targetBarRef.value?.focusBind())
+    } else if (authStore.isAuthenticated) {
+      void nextTick(() => targetBarRef.value?.focusBind())
+    }
   }
 
   function handleRetrySteamBinding(): void {
@@ -377,7 +328,6 @@ export function useAccountCenterPageLogic() {
     try {
       await authStore.logout()
       steamBindingStore.clear()
-      isBindFlowVisible.value = false
       isUnbindDialogOpen.value = false
     } finally {
       isLogoutPending.value = false
@@ -386,9 +336,7 @@ export function useAccountCenterPageLogic() {
 
   return {
     isAuthenticated,
-    accessToken,
     activeOrderTab,
-    isBindFlowVisible,
     isUnbindDialogOpen,
     isUnbindPending,
     unbindErrorMessage,
@@ -397,8 +345,6 @@ export function useAccountCenterPageLogic() {
     boundSteamAccount,
     steamBindingError,
     steamProfileUrl,
-    bindingBadgeState,
-    bindingBadgeLabel,
     targetBarMode,
     isTargetBarLoading,
     gameOrders,
@@ -425,11 +371,7 @@ export function useAccountCenterPageLogic() {
     handleCancelAwardOrder,
     handleRetryAwardOrder,
     handleOpenLogin,
-    openBindFlow,
-    handleSteamBound,
-    handleBindCancel,
-    handleBindUnauthorized,
-    handleBindConflict,
+    handleBindSteam,
     handleRetrySteamBinding,
     openUnbindDialog,
     closeUnbindDialog,
