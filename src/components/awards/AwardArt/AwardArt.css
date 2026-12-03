@@ -17,6 +17,20 @@
   background: #141416;
 }
 
+/* 已购/已赠送：保留图标固有色彩，轻度收饱和并覆一层中性石墨灰蒙版（参考 M3 State Layer / Steam 已拥有态），避免在暗底上发黑发闷。 */
+.award-art--veiled .award-art__canvas {
+  filter: saturate(0.8);
+}
+
+.award-art--veiled::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(42, 42, 46, 0.46);
+  pointer-events: none;
+}
+
 .award-art__canvas {
   width: calc(var(--sn-art-box, 52px) - 8px);
   height: calc(var(--sn-art-box, 52px) - 8px);

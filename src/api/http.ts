@@ -24,6 +24,25 @@ const BACKEND_MESSAGES: Record<string, string> = {
   'Incorrect username or password': '用户名或密码错误。',
   'Invalid or expired authentication token': '登录状态已失效，请重新登录。',
 
+  // 注册邮箱验证
+  'Invalid email address': '请输入有效的邮箱地址。',
+  'Email is already registered': '该邮箱已注册，请更换其他邮箱。',
+  'Email and verification code are required to register': '请填写邮箱并输入验证码后再注册。',
+  'Email and verification code must be provided together': '邮箱与验证码需同时填写。',
+  'Verification code is invalid or has expired': '验证码无效或已过期，请重新获取。',
+  'Invalid verification code': '验证码不正确，请检查后重试。',
+  'Too many invalid verification attempts; please request a new code':
+    '验证码输错次数过多，已失效，请重新获取。',
+  'Too many verification emails requested for this email address today':
+    '该邮箱今日获取验证码次数已达上限，请明天再试。',
+  'Too many verification code requests from this IP; try again later':
+    '当前网络请求验证码过于频繁，请稍后再试。',
+  'Email delivery is not configured': '服务器未配置邮件发送服务，请联系管理员。',
+  'Daily email sending limit has been reached; try again later':
+    '今日邮件发送额度已用完，请稍后再试。',
+  'Failed to authenticate with the email server': '邮件服务器认证失败，请联系管理员。',
+  'Failed to connect to the email server; try again later': '无法连接邮件服务器，请稍后重试。',
+
   // 社区荣誉（需求 10）
   'Bind a Steam account first': '请先绑定 Steam 账号。',
   'Steam profile must be public to receive community awards':
@@ -218,6 +237,8 @@ const BACKEND_MESSAGES: Record<string, string> = {
 const FIELD_MESSAGES: Record<string, string> = {
   username: '用户名需为 3-32 位字母、数字、下划线、点或短横线。',
   password: '密码长度需为 8-128 位。',
+  email: '请输入有效的邮箱地址。',
+  verification_code: '请输入 6 位数字验证码。',
 }
 
 function readDetail(payload: unknown): unknown {
@@ -225,6 +246,21 @@ function readDetail(payload: unknown): unknown {
     return (payload as { detail?: unknown }).detail
   }
   return undefined
+}
+
+/** 读取后端 AppError 返回的结构化错误码。 */
+export function apiErrorCode(payload: unknown): string | null {
+  if (!payload || typeof payload !== 'object' || !('code' in payload)) return null
+  const code = (payload as { code?: unknown }).code
+  return typeof code === 'string' && code.length > 0 ? code : null
+}
+
+/** 读取后端 AppError 返回的结构化错误参数。 */
+export function apiErrorParams(payload: unknown): Record<string, unknown> | null {
+  if (!payload || typeof payload !== 'object' || !('params' in payload)) return null
+  const params = (payload as { params?: unknown }).params
+  if (!params || typeof params !== 'object' || Array.isArray(params)) return null
+  return params as Record<string, unknown>
 }
 
 function detailLocation(item: unknown): string {
@@ -250,14 +286,50 @@ export function validationFields(payload: unknown): string[] {
 }
 
 const NETWORK_MESSAGE = '无法连接到服务器，请确认后端服务已启动。'
+const EMAIL_COOLDOWN_RE =
+  /^Please wait (\d+) seconds before requesting another verification code$/i
+const EMAIL_SMTP_REJECTED_RE = /^Failed to send verification email \(SMTP \d+\)$/i
+
+function describeStructuredError(payload: unknown): string | null {
+  const code = apiErrorCode(payload)
+  const params = apiErrorParams(payload)
+
+  if (code === 'email_code_cooldown') {
+    const retryAfter = Number(params?.retry_after_seconds)
+    if (Number.isFinite(retryAfter) && retryAfter > 0) {
+      return `发送过于频繁，请 ${Math.ceil(retryAfter)} 秒后重试。`
+    }
+    return '发送过于频繁，请稍后重试。'
+  }
+
+  if (code === 'email_code_invalid') {
+    const remaining = Number(params?.remaining_attempts)
+    if (Number.isFinite(remaining) && remaining > 0) {
+      return `验证码不正确，还可尝试 ${Math.floor(remaining)} 次。`
+    }
+    return '验证码不正确，请检查后重试。'
+  }
+
+  return null
+}
 
 function describeError(payload: unknown, status: number): string {
+  const structured = describeStructuredError(payload)
+  if (structured) return structured
+
   const detail = readDetail(payload)
 
   // 已收录的后端 detail 优先，包括 503 这类有明确原因的失败。
   if (typeof detail === 'string') {
     const mapped = BACKEND_MESSAGES[detail]
     if (mapped) return mapped
+    const cooldownMatch = EMAIL_COOLDOWN_RE.exec(detail)
+    if (cooldownMatch) {
+      return `发送过于频繁，请 ${cooldownMatch[1]} 秒后重试。`
+    }
+    if (EMAIL_SMTP_REJECTED_RE.test(detail)) {
+      return '验证邮件发送失败，请检查邮箱地址或稍后重试。'
+    }
   }
 
   // Vite dev proxy / Nginx 在上游不可达时返回 502/503/504（非 JSON），按网络不可达处理。

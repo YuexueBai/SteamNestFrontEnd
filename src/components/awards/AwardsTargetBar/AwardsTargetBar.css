@@ -115,6 +115,16 @@
   white-space: nowrap;
 }
 
+.awards-target-bar__error {
+  font-size: 11px;
+  font-weight: var(--sn-w-body, 380);
+  color: var(--sn-danger-text, #f0a3a6);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .awards-target-bar__actions {
   display: flex;
   flex: none;

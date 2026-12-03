@@ -8,6 +8,8 @@ export interface AwardArtProps {
   label: string
   animated?: boolean
   muted?: boolean
+  /** 在保留图标固有色的前提下覆盖中性石墨灰蒙版，用于已赠送/已购态。 */
+  veiled?: boolean
   size?: number
   /**
    * 外部控制的播放状态（如整张卡片悬停）。未传时退回图标自身悬停，

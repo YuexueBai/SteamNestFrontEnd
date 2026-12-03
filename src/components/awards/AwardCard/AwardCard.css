@@ -15,7 +15,7 @@
   transition: background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 
-.award-card:hover:not(:disabled) {
+.award-card:hover:not(.award-card--disabled) {
   background: #151517;
 }
 
@@ -26,21 +26,17 @@
 .award-card--disabled {
   background: transparent;
   color: #5c5c60;
-  cursor: not-allowed;
+  cursor: default;
 }
 
-/* 已获得保留原来的透明灰；已赠送保留卡片底色避免栅格错位；其余禁用态稍微再淡一点。 */
+/* 已获得保留原来的透明灰；已赠送保留柔和石墨卡片底色，避免发黑也避免栅格错位；其余禁用态稍微再淡一点。 */
 .award-card--disabled:not(.award-card--obtained):not(.award-card--gifted) {
   opacity: 0.55;
 }
 
 .award-card--gifted {
-  background: var(--sn-step-1, #0f0f10);
-}
-
-.award-card--gifted :deep(.award-art__canvas) {
-  opacity: 0.5;
-  filter: grayscale(1);
+  background: var(--sn-bg, #141415);
+  color: var(--sn-text-2, #a1a1a6);
 }
 
 .award-card:focus-visible {
@@ -81,6 +77,10 @@
   color: #5c5c60;
 }
 
+.award-card--gifted .award-card__cost {
+  color: var(--sn-text-3, #85858b);
+}
+
 .award-card__coin {
   flex: none;
   width: 13px;
@@ -92,8 +92,10 @@
   filter: grayscale(1);
 }
 
+/* 已赠送保留轻度点数图标色彩，与覆灰蒙版的荣誉图标层级保持一致。 */
 .award-card--gifted .award-card__coin {
-  opacity: 0.55;
+  filter: saturate(0.55);
+  opacity: 0.78;
 }
 
 .award-card__reason {

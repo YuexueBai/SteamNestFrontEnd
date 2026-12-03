@@ -42,7 +42,7 @@ const {
     :aria-selected="isSelected"
     :aria-label="cardAriaLabel"
     :aria-disabled="isDisabled || undefined"
-    :disabled="isDisabled"
+    :tabindex="isDisabled ? -1 : undefined"
     @mouseenter="handleMouseEnter"
     @mouseleave="handleMouseLeave"
     @click="handleCardClick"
@@ -51,8 +51,8 @@ const {
       :reactionid="props.award.reactionid"
       :label="awardLabel"
       :size="48"
-      :animated="!isDisabled"
-      :muted="isDisabled"
+      :muted="isDisabled && !isGifted"
+      :veiled="isGifted"
       :hovered="isHovered"
     />
 

@@ -7,6 +7,7 @@ import { useAwardArtLogic } from './AwardArt'
 const props = withDefaults(defineProps<AwardArtProps>(), {
   animated: true,
   muted: false,
+  veiled: false,
   size: 52,
   hovered: null,
 })
@@ -24,7 +25,10 @@ const {
 <template>
   <span
     class="award-art"
-    :class="{ 'award-art--muted': props.muted }"
+    :class="{
+      'award-art--muted': props.muted,
+      'award-art--veiled': props.veiled,
+    }"
     :style="containerStyle"
     @mouseenter="handleMouseEnter"
     @mouseleave="handleMouseLeave"

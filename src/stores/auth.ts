@@ -101,8 +101,17 @@ export const useAuthStore = defineStore('auth', () => {
     return next
   }
 
-  async function register(username: string, password: string): Promise<void> {
-    await registerRequest(username, password)
+  async function register(
+    username: string,
+    password: string,
+    options?: { email?: string; verificationCode?: string },
+  ): Promise<void> {
+    await registerRequest({
+      username,
+      password,
+      email: options?.email,
+      verification_code: options?.verificationCode,
+    })
   }
 
   async function runRestore(): Promise<void> {

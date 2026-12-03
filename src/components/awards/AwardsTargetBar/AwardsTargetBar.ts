@@ -1,6 +1,7 @@
 import { computed, onMounted, useTemplateRef } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
+import { useAuthStore } from '@/stores/auth'
 import { useAwardAssetsStore } from '@/stores/awardAssets'
 import type { AwardAccessState, AwardTarget, SteamAccount } from '@/types/awards'
 
@@ -34,6 +35,7 @@ export function useAwardsTargetBarLogic(
   props: Readonly<Required<AwardsTargetBarProps>>,
   emit: AwardsTargetBarEmitFn,
 ) {
+  const authStore = useAuthStore()
   const awardAssetsStore = useAwardAssetsStore()
 
   const containerRef = useTemplateRef<HTMLElement>('containerRef')
@@ -43,14 +45,24 @@ export function useAwardsTargetBarLogic(
     void awardAssetsStore.ensureLoaded()
   })
 
-  const steamId = computed(() => props.target?.steam_id || props.account?.steam_id || '')
-  const displayName = computed(
-    () =>
+  const isUnbound = computed(() => props.mode === 'unbound')
+  const accountUsername = computed(() => authStore.session?.username?.trim() || '')
+
+  const steamId = computed(() =>
+    isUnbound.value ? '' : props.target?.steam_id || props.account?.steam_id || '',
+  )
+  const avatarSrc = computed(() => (isUnbound.value ? null : props.target?.avatar_url ?? null))
+  const displayName = computed(() => {
+    if (isUnbound.value) {
+      return accountUsername.value || '当前账号'
+    }
+    return (
       props.target?.personaname ||
       awardAssetsStore.userName(steamId.value) ||
       steamId.value ||
-      '已绑定的 Steam 账号',
-  )
+      '已绑定的 Steam 账号'
+    )
+  })
 
   /** 只有已绑定且拿到资料地址时，整条栏才是跳转入口。 */
   const profileLink = computed(() =>
@@ -97,7 +109,9 @@ export function useAwardsTargetBarLogic(
   }
 
   return {
+    isUnbound,
     steamId,
+    avatarSrc,
     displayName,
     isProfileLink,
     handleBarClick,

@@ -18,7 +18,7 @@ export function useAwardCardLogic(
   emit: (event: 'toggle', reactionid: string) => void,
 ) {
   const awardLabel = computed(() => awardTitle(props.award))
-  // 悬停整张卡片即播放图标动态图；禁用态由 `animated` 自行关掉。
+  // 悬停整张卡片即播放图标动态图；禁用态改为软禁用（aria-disabled），保留悬停预览动效。
   const isHovered = ref(false)
   const isDisabled = computed(() => props.state !== 'enabled')
   const isSelected = computed(() => props.selected && props.state === 'enabled')

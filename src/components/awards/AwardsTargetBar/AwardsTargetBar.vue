@@ -16,7 +16,9 @@ const props = withDefaults(defineProps<AwardsTargetBarProps>(), {
 const emit = defineEmits<AwardsTargetBarEmit>()
 
 const {
+  isUnbound,
   steamId,
+  avatarSrc,
   displayName,
   isProfileLink,
   handleBarClick,
@@ -57,31 +59,6 @@ defineExpose({ focusBind })
       </span>
     </div>
 
-    <div v-else-if="props.mode === 'unbound'" class="awards-target-bar__row">
-      <span class="awards-target-bar__dot awards-target-bar__dot--accent" aria-hidden="true" />
-      <span class="awards-target-bar__message" :role="props.error ? 'alert' : undefined">
-        {{ props.error || '尚未绑定 Steam' }}
-      </span>
-      <span class="awards-target-bar__actions">
-        <button
-          v-if="props.error"
-          class="awards-target-bar__button awards-target-bar__button--quiet"
-          type="button"
-          @click="handleRetryClick"
-        >
-          重试
-        </button>
-        <button
-          ref="bindButtonRef"
-          class="awards-target-bar__button"
-          type="button"
-          @click="handleBindClick"
-        >
-          去绑定
-        </button>
-      </span>
-    </div>
-
     <div v-else class="awards-target-bar__row">
       <RouterLink
         v-if="props.avatarTo"
@@ -92,7 +69,7 @@ defineExpose({ focusBind })
       >
         <SteamUserAvatar
           :steam-id="steamId"
-          :src="props.target?.avatar_url"
+          :src="avatarSrc"
           :name="displayName"
           :size="34"
         />
@@ -100,18 +77,44 @@ defineExpose({ focusBind })
       <SteamUserAvatar
         v-else
         :steam-id="steamId"
-        :src="props.target?.avatar_url"
+        :src="avatarSrc"
         :name="displayName"
         :size="34"
       />
 
       <span class="awards-target-bar__identity">
         <span class="awards-target-bar__name">{{ displayName }}</span>
-        <span v-if="steamId" class="awards-target-bar__steam-id">{{ steamId }}</span>
+        <span
+          v-if="isUnbound && props.error"
+          class="awards-target-bar__error"
+          role="alert"
+          :title="props.error"
+        >
+          {{ props.error }}
+        </span>
+        <span v-else-if="steamId" class="awards-target-bar__steam-id">{{ steamId }}</span>
       </span>
 
       <span class="awards-target-bar__actions">
-        <slot name="target-actions" />
+        <template v-if="isUnbound">
+          <button
+            v-if="props.error"
+            class="awards-target-bar__button awards-target-bar__button--quiet"
+            type="button"
+            @click="handleRetryClick"
+          >
+            重试
+          </button>
+          <button
+            ref="bindButtonRef"
+            class="awards-target-bar__button"
+            type="button"
+            @click="handleBindClick"
+          >
+            去绑定
+          </button>
+        </template>
+        <slot v-else name="target-actions" />
       </span>
     </div>
   </section>

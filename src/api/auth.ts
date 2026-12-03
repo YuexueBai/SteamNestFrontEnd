@@ -8,11 +8,44 @@ export interface LoginResponse {
   expires_at: string
 }
 
+export interface AuthConfigResponse {
+  email_verification_required: boolean
+  code_length: number
+  code_ttl_seconds: number
+  cooldown_seconds: number
+}
+
+export interface EmailCodeResponse {
+  email: string
+  expires_in_seconds: number
+  cooldown_seconds: number
+}
+
+export interface RegisterPayload {
+  username: string
+  password: string
+  email?: string
+  verification_code?: string
+}
+
 export interface UserResponse {
   id: number
   username: string
+  email?: string | null
+  email_verified_at?: string | null
   /** 后端 /auth/me 顺带返回已绑定的 Steam 账号，避免冷启动再串行查一次 /steam/binding。 */
   steam_account?: SteamAccount | null
+}
+
+export function getAuthConfig(signal?: AbortSignal): Promise<AuthConfigResponse> {
+  return apiRequest<AuthConfigResponse>('/auth/config', { signal })
+}
+
+export function sendRegisterEmailCode(email: string): Promise<EmailCodeResponse> {
+  return apiRequest<EmailCodeResponse>('/auth/register/email-code', {
+    method: 'POST',
+    body: { email },
+  })
 }
 
 export function login(username: string, password: string): Promise<LoginResponse> {
@@ -22,10 +55,20 @@ export function login(username: string, password: string): Promise<LoginResponse
   })
 }
 
-export function register(username: string, password: string): Promise<UserResponse> {
+export function register(payload: RegisterPayload): Promise<UserResponse> {
+  const body: RegisterPayload = {
+    username: payload.username,
+    password: payload.password,
+  }
+  if (payload.email !== undefined) {
+    body.email = payload.email
+  }
+  if (payload.verification_code !== undefined) {
+    body.verification_code = payload.verification_code
+  }
   return apiRequest<UserResponse>('/auth/register', {
     method: 'POST',
-    body: { username, password },
+    body,
   })
 }
 

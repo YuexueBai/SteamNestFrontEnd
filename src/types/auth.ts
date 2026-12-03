@@ -1,4 +1,5 @@
 export type AuthTab = 'login' | 'register'
+export type RegisterStep = 'credentials' | 'email'
 
 export interface AuthSession {
   accessToken: string
