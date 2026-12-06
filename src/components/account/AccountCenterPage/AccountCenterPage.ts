@@ -2,12 +2,19 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { ApiError } from '@/api/http'
+import {
+  fetchPaymentConfig,
+  syncAlipayOrder,
+  type PaymentConfig,
+  type PaymentOrderType,
+} from '@/api/payments'
 import type AwardsTargetBar from '@/components/awards/AwardsTargetBar/AwardsTargetBar.vue'
 import { useAwardOrders } from '@/composables/useAwardOrders'
 import type { AwardOrderActionResult } from '@/composables/useAwardOrders'
 import { useGameOrders } from '@/composables/useGameOrders'
 import { useIdentityGate } from '@/composables/useIdentityGate'
 import { useToast } from '@/framework'
+import { useAlipayPaymentStore } from '@/stores/alipayPayment'
 import { useAuthStore } from '@/stores/auth'
 import { useSteamBindingStore } from '@/stores/steamBinding'
 import type { AwardAccessState, AwardOrder } from '@/types/awards'
@@ -19,6 +26,7 @@ type AwardOrderFailure = Extract<AwardOrderActionResult, { ok: false }>
 
 export function useAccountCenterPageLogic() {
   const authStore = useAuthStore()
+  const alipayPaymentStore = useAlipayPaymentStore()
   const steamBindingStore = useSteamBindingStore()
   const identityGate = useIdentityGate()
   const toast = useToast()
@@ -35,7 +43,6 @@ export function useAccountCenterPageLogic() {
     busy: gameOrdersBusy,
     loaded: gameOrdersLoaded,
     load: loadGameOrders,
-    pay: payGameOrder,
     cancel: cancelGameOrder,
     retry: retryGameOrder,
     clear: clearGameOrders,
@@ -51,7 +58,6 @@ export function useAccountCenterPageLogic() {
     busy: awardOrdersBusy,
     load: loadAwardOrders,
     reset: resetAwardOrders,
-    pay: payAwardOrder,
     cancel: cancelAwardOrder,
     retry: retryAwardOrder,
   } = useAwardOrders({
@@ -64,6 +70,133 @@ export function useAccountCenterPageLogic() {
   const isUnbindPending = ref(false)
   const unbindErrorMessage = ref('')
   const isLogoutPending = ref(false)
+  const paymentConfig = ref<PaymentConfig | null>(null)
+
+  const PAYMENT_RETURN_ERRORS: Record<string, string> = {
+    invalid_signature: '支付宝回跳验签失败，请联系管理员或在订单中刷新核对。',
+    app_id_mismatch: '支付宝应用标识不匹配，无法确认付款。',
+    order_not_found: '未找到对应的支付订单。',
+    amount_mismatch: '支付宝实付金额与订单金额不一致，已拦截入账。',
+    order_expired: '订单已超过支付时限，请核对支付宝扣款记录。',
+    not_configured: '服务端尚未配置支付宝参数。',
+  }
+
+  async function ensurePaymentConfig(): Promise<PaymentConfig | null> {
+    if (paymentConfig.value) return paymentConfig.value
+    try {
+      const cfg = await fetchPaymentConfig()
+      paymentConfig.value = cfg
+      return cfg
+    } catch {
+      return null
+    }
+  }
+
+  async function handleAlipayReturnQuery(): Promise<void> {
+    const paymentState = typeof route.query.payment === 'string' ? route.query.payment : ''
+    if (!paymentState) return
+
+    const orderTab: OrderTab = route.query.orders === 'game' ? 'game' : 'award'
+    const rawOrderId = typeof route.query.order_id === 'string' ? Number(route.query.order_id) : NaN
+    const orderId = Number.isInteger(rawOrderId) && rawOrderId > 0 ? rawOrderId : null
+    const reason = typeof route.query.reason === 'string' ? route.query.reason : ''
+
+    activeOrderTab.value = orderTab
+
+    // 清理回跳 query，避免用户手动刷新页面时重复触发提示。
+    const cleanedQuery = { ...route.query }
+    delete cleanedQuery.payment
+    delete cleanedQuery.order_id
+    delete cleanedQuery.reason
+    if (orderTab === 'game') cleanedQuery.orders = 'game'
+    else delete cleanedQuery.orders
+    void router.replace({ query: cleanedQuery })
+
+    const reloadCurrent = () =>
+      orderTab === 'game' ? loadGameOrders() : loadAwardOrders()
+
+    if (paymentState === 'success') {
+      showNotification(
+        orderId
+          ? `支付宝支付成功，订单 #${orderId} 已进入交付流程。`
+          : '支付宝支付成功，订单已进入交付流程。',
+      )
+      if (authStore.isAuthenticated) void reloadCurrent()
+      return
+    }
+
+    if (paymentState === 'pending') {
+      const token = authStore.session?.accessToken
+      if (token && orderId) {
+        try {
+          const synced = await syncAlipayOrder(token, orderTab, orderId)
+          if (synced.paid) {
+            showNotification(`支付宝支付已确认，订单 #${orderId} 正在处理交付。`)
+            void reloadCurrent()
+            return
+          }
+          showNotification(synced.message || '支付宝尚未确认该笔付款，请稍后刷新核对。', 'error')
+        } catch {
+          showNotification('支付宝付款确认中，请稍后点击刷新查看订单状态。', 'error')
+        }
+      } else {
+        showNotification('支付宝付款尚未确认，请稍后点击刷新查看订单状态。', 'error')
+      }
+      if (authStore.isAuthenticated) void reloadCurrent()
+      return
+    }
+
+    const message = PAYMENT_RETURN_ERRORS[reason] || '支付宝回跳校验失败，请刷新订单核对状态。'
+    showNotification(message, 'error')
+    if (authStore.isAuthenticated) void reloadCurrent()
+  }
+
+  async function syncPendingAlipayOrders(orderType: PaymentOrderType): Promise<boolean> {
+    const token = authStore.session?.accessToken
+    if (!token) return false
+    const cfg = await ensurePaymentConfig()
+    if (!cfg?.alipay_enabled) return false
+
+    const pendingIds = (orderType === 'game' ? gameOrders.value : awardOrders.value)
+      .filter((item) => item.status === 'pending_payment')
+      .slice(0, 3)
+      .map((item) => item.id)
+
+    if (pendingIds.length === 0) return false
+
+    let anyConfirmed = false
+    for (const id of pendingIds) {
+      try {
+        const res = await syncAlipayOrder(token, orderType, id)
+        if (res.paid) anyConfirmed = true
+      } catch (caught) {
+        if (caught instanceof ApiError && caught.status === 401) {
+          identityGate.handleUnauthorized()
+          return false
+        }
+      }
+    }
+    return anyConfirmed
+  }
+
+  async function startAlipayPayment(
+    orderType: PaymentOrderType,
+    orderId: number,
+  ): Promise<boolean> {
+    const result = await alipayPaymentStore.openQrCheckout({
+      orderType,
+      orderId,
+      onPaid: (syncResult) => {
+        showNotification(
+          syncResult.message || `订单 #${orderId} 支付宝支付成功，正在处理交付。`,
+        )
+        if (orderType === 'game') void loadGameOrders()
+        else void loadAwardOrders()
+      },
+      onUnauthorized: () => identityGate.handleUnauthorized(),
+    })
+    return result.opened
+  }
 
   const isAuthenticated = computed(() => authStore.isAuthenticated)
 
@@ -136,10 +269,21 @@ export function useAccountCenterPageLogic() {
   })
 
   onMounted(() => {
+    void ensurePaymentConfig()
+    void handleAlipayReturnQuery()
     if (authStore.isAuthenticated && steamBindingStore.status === 'idle') {
       void steamBindingStore.load()
     }
   })
+
+  watch(
+    () => route.query.payment,
+    (paymentState) => {
+      if (typeof paymentState === 'string' && paymentState) {
+        void handleAlipayReturnQuery()
+      }
+    },
+  )
 
   function handleBack(): void {
     const historyState = window.history.state as { back?: string | null } | null
@@ -160,8 +304,12 @@ export function useAccountCenterPageLogic() {
     }
   }
 
-  function handleRefreshAwardOrders(): void {
+  async function handleRefreshAwardOrders(): Promise<void> {
     if (!authStore.isAuthenticated) return
+    const confirmed = await syncPendingAlipayOrders('award')
+    if (confirmed) {
+      showNotification('已同步支付宝付款结果，订单正在交付。')
+    }
     void loadAwardOrders()
   }
 
@@ -174,8 +322,12 @@ export function useAccountCenterPageLogic() {
     void router.replace({ query: nextQuery })
   }
 
-  function handleRefreshGameOrders(): void {
+  async function handleRefreshGameOrders(): Promise<void> {
     if (activeOrderTab.value !== 'game') return
+    const confirmed = await syncPendingAlipayOrders('game')
+    if (confirmed) {
+      showNotification('已同步支付宝付款结果，订单正在交付。')
+    }
     void loadGameOrders()
   }
 
@@ -188,16 +340,8 @@ export function useAccountCenterPageLogic() {
   }
 
   async function handlePayGameOrder(order: GameOrder): Promise<void> {
-    const result = await payGameOrder(order)
-    if (!result.ok) {
-      handleGameOrderFailure(result)
-      return
-    }
-    if (result.order.status === 'gifted') {
-      showNotification(`支付成功，服务账号已赠送「${result.order.game_name}」。`)
-    } else {
-      showNotification('支付成功，赠送尚未完成，可稍后重试。')
-    }
+    if (await startAlipayPayment('game', order.id)) return
+    showNotification('支付宝支付暂不可用，请检查服务端支付宝沙箱配置。', 'error')
   }
 
   async function handleCancelGameOrder(order: GameOrder): Promise<void> {
@@ -229,19 +373,8 @@ export function useAccountCenterPageLogic() {
   }
 
   async function handlePayAwardOrder(order: AwardOrder): Promise<void> {
-    const result = await payAwardOrder(order)
-    if (!result.ok) {
-      handleAwardOrderFailure(result)
-      return
-    }
-    const orderStatus = result.order.status
-    if (orderStatus === 'delivered') {
-      showNotification('支付成功，社区奖励已全部赠送。')
-    } else if (orderStatus === 'paid' || orderStatus === 'delivering') {
-      showNotification('支付成功，已开始后台交付，状态将自动更新。')
-    } else {
-      showNotification('支付成功，交付尚未完成，可在订单中重试。')
-    }
+    if (await startAlipayPayment('award', order.id)) return
+    showNotification('支付宝支付暂不可用，请检查服务端支付宝沙箱配置。', 'error')
   }
 
   async function handleCancelAwardOrder(order: AwardOrder): Promise<void> {

@@ -1,0 +1,571 @@
+.game-options-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--sn-text, #ededed);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-options-view,
+.game-options-view * {
+  box-sizing: border-box;
+}
+
+.game-options-view__hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  min-height: 176px;
+  padding: 14px 16px 16px;
+  border-radius: 12px;
+  background: linear-gradient(
+    135deg,
+    var(--sn-step-2, #232325) 0%,
+    var(--sn-step-1, #0f0f10) 100%
+  );
+  color: inherit;
+  overflow: hidden;
+}
+
+.game-options-view__hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.game-options-view__hero-backdrop :deep(.smart-image__media) {
+  object-position: center 28%;
+}
+
+.game-options-view__hero-backdrop :deep(.smart-image__fallback) {
+  color: rgba(237, 237, 237, 0.08);
+  font-size: 48px;
+  font-weight: var(--sn-w-strong, 520);
+}
+
+.game-options-view__hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 15, 16, 0.44) 0%,
+    rgba(15, 15, 16, 0.14) 36%,
+    rgba(15, 15, 16, 0.72) 74%,
+    rgba(15, 15, 16, 0.94) 100%
+  );
+  pointer-events: none;
+}
+
+.game-options-view__hero-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.game-options-view__hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--sn-r-ctl, 8px);
+  background: rgba(15, 15, 16, 0.58);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+  color: var(--sn-text, #ededed);
+  font: inherit;
+  font-size: 12px;
+  font-weight: var(--sn-w-medium, 460);
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.game-options-view__hero-pill:hover {
+  background: rgba(15, 15, 16, 0.8);
+  color: var(--sn-text, #ededed);
+}
+
+.game-options-view__hero-pill:active {
+  transform: translateY(1px);
+}
+
+.game-options-view__hero-pill:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 2px;
+}
+
+.game-options-view__back-icon {
+  display: inline-block;
+  transition: transform 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.game-options-view__back:hover .game-options-view__back-icon {
+  transform: translateX(-2px);
+}
+
+.game-options-view__store-link {
+  color: rgba(237, 237, 237, 0.86);
+}
+
+.game-options-view__hero-meta {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.game-options-view__game-name {
+  margin: 0;
+  color: var(--sn-text, #ededed);
+  font-size: 18px;
+  font-weight: var(--sn-w-strong, 520);
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.48);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-options-view__desc {
+  display: -webkit-box;
+  margin: 0;
+  color: rgba(237, 237, 237, 0.76);
+  font-size: 12px;
+  line-height: 1.48;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.game-options-view__empty {
+  padding: 28px 16px;
+  border-radius: 12px;
+  background: var(--sn-step-1, #0f0f10);
+  color: var(--sn-text-3, #85858b);
+  font-size: 13px;
+  text-align: center;
+}
+
+.game-options-view__empty p {
+  margin: 0;
+}
+
+.game-options-view__groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.game-options-view__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.game-options-view__group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.game-options-view__group-title {
+  margin: 0;
+  color: var(--sn-text-2, #a1a1a6);
+  font-size: 12.5px;
+  font-weight: var(--sn-w-medium, 460);
+}
+
+.game-options-view__group-count {
+  color: var(--sn-text-3, #85858b);
+  font-size: 11.5px;
+}
+
+.game-options-view__group-tip {
+  margin: -2px 0 2px;
+  color: var(--sn-text-3, #85858b);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.game-options-view__dlc-filter {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sn-step-1, #0f0f10);
+  color: var(--sn-text, #ededed);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.game-options-view__dlc-filter::placeholder {
+  color: var(--sn-text-3, #85858b);
+}
+
+.game-options-view__dlc-filter:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sn-focus-ring, rgba(226, 96, 60, 0.55));
+}
+
+.game-options-view__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.game-options-view__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--sn-step-1, #0f0f10);
+  color: var(--sn-text, #ededed);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    border-color 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.game-options-view__row:hover:not(.is-selected) {
+  background: #151517;
+}
+
+.game-options-view__row.is-selected {
+  background: var(--sn-step-2, #232325);
+  border-color: rgba(76, 195, 138, 0.45);
+}
+
+.game-options-view__row.is-muted .game-options-view__row-name,
+.game-options-view__row.is-muted .game-options-view__price-current {
+  color: var(--sn-text-3, #85858b);
+}
+
+.game-options-view__row:focus-visible {
+  outline: 2px solid var(--sn-accent, #e2603c);
+  outline-offset: 2px;
+}
+
+.game-options-view__bundle-card {
+  border-radius: 10px;
+  background: var(--sn-step-1, #0f0f10);
+  border: 1px solid transparent;
+  overflow: hidden;
+  transition:
+    background-color 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    border-color 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.game-options-view__bundle-card.is-selected {
+  background: var(--sn-step-2, #232325);
+  border-color: rgba(76, 195, 138, 0.45);
+}
+
+.game-options-view__row--bundle {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.game-options-view__row--bundle.is-selected,
+.game-options-view__row--bundle:hover:not(.is-selected) {
+  background: transparent;
+  border-color: transparent;
+}
+
+.game-options-view__radio {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid var(--sn-text-3, #85858b);
+  border-radius: 999px;
+  position: relative;
+}
+
+.game-options-view__row.is-selected .game-options-view__radio {
+  border-color: var(--sn-success, #4cc38a);
+}
+
+.game-options-view__row.is-selected .game-options-view__radio::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 999px;
+  background: var(--sn-success, #4cc38a);
+}
+
+.game-options-view__row-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.game-options-view__row-name {
+  color: var(--sn-text, #ededed);
+  font-size: 13px;
+  font-weight: var(--sn-w-medium, 460);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.game-options-view__tag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.game-options-view__tag.is-danger {
+  background: var(--sn-danger-soft, rgba(229, 72, 77, 0.14));
+  color: var(--sn-danger-text, #f0a3a6);
+}
+
+.game-options-view__row-price {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.game-options-view__price-original {
+  color: var(--sn-text-3, #85858b);
+  font-size: 11.5px;
+}
+
+.game-options-view__price-current {
+  color: var(--sn-text, #ededed);
+  font-size: 13px;
+  font-weight: var(--sn-w-medium, 460);
+}
+
+.game-options-view__discount {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--sn-success-soft, rgba(76, 195, 138, 0.12));
+  color: var(--sn-success, #4cc38a);
+  font-size: 11px;
+}
+
+.game-options-view__quote-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px 10px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.game-options-view__quote-banner.is-deducted {
+  background: var(--sn-success-soft, rgba(76, 195, 138, 0.12));
+  color: var(--sn-success, #4cc38a);
+}
+
+.game-options-view__quote-banner.is-blocked,
+.game-options-view__quote-banner.is-error {
+  background: var(--sn-danger-soft, rgba(229, 72, 77, 0.14));
+  color: var(--sn-danger-text, #f0a3a6);
+}
+
+.game-options-view__inline-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sn-text, #ededed);
+  font: inherit;
+  font-weight: var(--sn-w-medium, 460);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.game-options-view__bundle-footer {
+  padding: 0 12px 10px;
+}
+
+.game-options-view__expand-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sn-text-3, #85858b);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.game-options-view__expand-toggle:hover {
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+/* 选中捆绑包实时核算期间，加载态由该按钮承担：橙色呼吸提示。 */
+.game-options-view__expand-toggle.is-loading {
+  color: var(--sn-accent, #e2603c);
+  cursor: progress;
+  animation: game-options-view-breathe 1.15s ease-in-out infinite alternate;
+}
+
+.game-options-view__included-list {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--sn-text-2, #a1a1a6);
+  font-size: 12px;
+  line-height: 1.55;
+  list-style: none;
+}
+
+.game-options-view__included-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 2px 0;
+}
+
+.game-options-view__included-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 圆点展示该捆绑包内单项的拥有状态；加载中由橙色呼吸提示正在核算。 */
+.game-options-view__ownership-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sn-step-3, #2a2a2d);
+  transition: background-color 180ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.game-options-view__included-item.is-owned .game-options-view__ownership-dot {
+  background: var(--sn-success, #4cc38a);
+}
+
+.game-options-view__included-item.is-missing .game-options-view__ownership-dot {
+  background: var(--sn-accent, #e2603c);
+}
+
+.game-options-view__included-item.is-pending .game-options-view__ownership-dot {
+  background: var(--sn-accent, #e2603c);
+  animation: game-options-view-breathe 1.15s ease-in-out infinite alternate;
+}
+
+@keyframes game-options-view-breathe {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 视觉隐藏的状态文本，供读屏播报拥有状态。 */
+.game-options-view__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.game-options-view__filter-empty {
+  margin: 4px 0;
+  color: var(--sn-text-3, #85858b);
+  font-size: 12px;
+}
+
+.game-options-view__show-all {
+  align-self: center;
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--sn-step-1, #0f0f10);
+  color: var(--sn-text-2, #a1a1a6);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.game-options-view__show-all:hover {
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text, #ededed);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-options-view__hero-pill,
+  .game-options-view__back-icon,
+  .game-options-view__ownership-dot {
+    transition: none;
+  }
+
+  .game-options-view__expand-toggle.is-loading {
+    animation: none;
+    opacity: 0.7;
+  }
+
+  .game-options-view__included-item.is-pending .game-options-view__ownership-dot {
+    animation: none;
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 540px) {
+  .game-options-view__hero {
+    min-height: 156px;
+    padding: 12px 14px 14px;
+  }
+
+  .game-options-view__game-name {
+    font-size: 16px;
+  }
+
+  .game-options-view__row {
+    flex-wrap: wrap;
+  }
+
+  .game-options-view__row-price {
+    width: 100%;
+    padding-left: 25px;
+  }
+}

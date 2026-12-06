@@ -260,7 +260,7 @@ async function main() {
 
   if (children.size === 0) {
     console.log('\n没有可启动的进程（端口已占用、被跳过或依赖缺失，原因见上方提示）。')
-    console.log(`前端  ${frontendUrl}/#/`)
+    console.log(`前端  ${frontendUrl}/`)
     console.log(`后端  ${backendUrl}`)
     return
   }
@@ -276,7 +276,7 @@ async function main() {
 
   console.log('')
   console.log('──────────────── 联调地址 ────────────────')
-  console.log(`前端  ${frontendUrl}/#/        ${frontendReady ? '就绪' : '未就绪'}`)
+  console.log(`前端  ${frontendUrl}/          ${frontendReady ? '就绪' : '未就绪'}`)
   console.log(
     `后端  ${backendUrl}  /docs    ${backendReady ? '就绪' : '未就绪'}`,
   )

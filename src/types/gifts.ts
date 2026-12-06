@@ -6,6 +6,7 @@ export type GiftEligibilityReason =
   | 'friendship_too_recent'
   | 'friend_since_unknown'
   | 'check_disabled'
+  | 'unchecked'
   | 'unavailable'
 
 export interface GiftEligibility {

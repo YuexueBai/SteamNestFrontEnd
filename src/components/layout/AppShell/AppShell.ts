@@ -6,6 +6,7 @@ import {
   type IdentityGate,
   type PromptBindOptions,
 } from '@/composables/useIdentityGate'
+import { useAlipayPaymentStore } from '@/stores/alipayPayment'
 import { useAuthStore } from '@/stores/auth'
 import { useAwardAssetsStore } from '@/stores/awardAssets'
 import { useFeaturesStore } from '@/stores/features'
@@ -20,6 +21,7 @@ type SteamBindingProbeResult = 'bound' | 'unbound' | 'error' | 'unknown'
  */
 export function useAppShellLogic() {
   const authStore = useAuthStore()
+  const alipayPaymentStore = useAlipayPaymentStore()
   const steamBindingStore = useSteamBindingStore()
   const awardAssetsStore = useAwardAssetsStore()
   const featuresStore = useFeaturesStore()
@@ -68,6 +70,7 @@ export function useAppShellLogic() {
     () => authStore.isAuthenticated,
     (authenticated) => {
       if (authenticated) return
+      alipayPaymentStore.close()
       steamBindingStore.clear()
       settleSteamBindDialog(null)
     },

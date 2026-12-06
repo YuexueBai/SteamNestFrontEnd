@@ -8,7 +8,6 @@ const props = defineProps<AwardsSettlePanelProps>()
 const emit = defineEmits<AwardsSettlePanelEmit>()
 
 const {
-  shortageHintText,
   isInitialLoading,
   visibleProviders,
   remainingProviderCount,
@@ -38,10 +37,7 @@ const {
             {{ props.providers.length }}
           </span>
         </div>
-        <span v-if="shortageHintText" class="awards-settle-panel__shortage-hint" role="status">
-          {{ shortageHintText }}
-        </span>
-        <slot v-else name="providers-actions" />
+        <slot name="providers-actions" />
       </header>
 
       <div

@@ -1,6 +1,6 @@
 # 登录卡切换的位置连续性
 
-> 状态：栅格部分已实施（2026-11-29），过渡与单表单结构未实施。
+> **Status: Archived（历史设计稿，2026-11-29；组件现位于 `src/components/auth/LoginCard/`）**
 >
 > 范围：`src/components/auth/LoginCard.vue`。`LoginDialog.vue` 的弹窗尺寸、遮罩、关闭按钮不动。
 >

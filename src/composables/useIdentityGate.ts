@@ -30,7 +30,7 @@ const fallbackGate: IdentityGate = {
 }
 
 /**
- * 后续游戏/好友页接入约定：
+ * 支付与绑定守卫接入约定（荣誉 / 游戏工作台共用）：
  *   const account = await gate.promptBind({ context: 'checkout' })
  *   if (!account) return // 保留当前页面与已填内容
  * 不要在页面挂载、登录成功或路由进入时自动调用 promptBind。

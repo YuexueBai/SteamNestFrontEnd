@@ -32,7 +32,7 @@ export function useAwardConfirmDialogLogic(
   props: Readonly<AwardConfirmDialogProps>,
   emit: AwardConfirmDialogEmitFn,
 ) {
-  const closeButtonRef = useTemplateRef<HTMLButtonElement>('closeButtonRef')
+  const dialogCardRef = useTemplateRef<HTMLElement>('dialogCardRef')
   const titleId = `${useId()}-dialog-title`
 
   const targetDisplayName = computed(
@@ -51,14 +51,19 @@ export function useAwardConfirmDialogLogic(
   const priceSummaryLine = computed(() => {
     if (!props.offer) return ''
     const totalCents = listPriceCents(props.selectedPoints, props.offer)
-    const amountText = props.offer.free_mode
-      ? '测试期免费'
-      : `实付 ${formatCents(totalCents, props.offer.currency)}`
+    const amountText = `实付 ${formatCents(totalCents, props.offer.currency)}`
     return `共 ${formatPoints(props.selectedPoints)} 点 · ${amountText} · 服务账号 ${providerDisplayName.value}`
   })
 
   const isMultipleConfirmAwards = computed(() => props.confirmAwards.length > 1)
   const confirmArtSize = computed(() => (isMultipleConfirmAwards.value ? 44 : 64))
+  const confirmAwardRows = computed<Award[][]>(() => {
+    const awards = props.confirmAwards
+    if (awards.length === 0) return []
+    if (awards.length <= 6) return [awards]
+    const firstRowCount = Math.ceil(awards.length / 2)
+    return [awards.slice(0, firstRowCount), awards.slice(firstRowCount)]
+  })
 
   const resultTitle = computed(() => {
     const orderStatus = props.order?.status
@@ -73,7 +78,7 @@ export function useAwardConfirmDialogLogic(
     async () => {
       if (!props.open) return
       await nextTick()
-      closeButtonRef.value?.focus()
+      dialogCardRef.value?.focus()
     },
   )
 
@@ -83,7 +88,7 @@ export function useAwardConfirmDialogLogic(
   }
 
   function handleDialogOpened(): void {
-    closeButtonRef.value?.focus()
+    dialogCardRef.value?.focus()
   }
 
   function handleConfirmClick(): void {
@@ -98,8 +103,8 @@ export function useAwardConfirmDialogLogic(
     titleId,
     confirmSummaryText,
     priceSummaryLine,
-    isMultipleConfirmAwards,
     confirmArtSize,
+    confirmAwardRows,
     resultTitle,
     handleCloseRequest,
     handleDialogOpened,

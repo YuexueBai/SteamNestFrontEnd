@@ -128,7 +128,8 @@
   width: 16px;
   height: 2px;
   border-radius: 1px;
-  background: var(--sn-accent, #e2603c);
+  /* 单状态选中统一用 success 绿，对齐荣誉卡勾选。 */
+  background: var(--sn-success, #4cc38a);
   transform: translateX(-50%);
 }
 
@@ -245,8 +246,8 @@
   outline: none;
   background: #1f1f22;
   box-shadow:
-    0 0 0 2px rgba(226, 96, 60, 0.62),
-    0 0 0 6px rgba(226, 96, 60, 0.14);
+    0 0 0 2px rgba(76, 195, 138, 0.62),
+    0 0 0 6px rgba(76, 195, 138, 0.14);
 }
 
 .login-card__input:disabled {
@@ -359,7 +360,7 @@
 }
 
 .login-card__remember input:checked {
-  background: var(--sn-accent, #e2603c);
+  background: var(--sn-success, #4cc38a);
 }
 
 .login-card__remember input:checked::after {

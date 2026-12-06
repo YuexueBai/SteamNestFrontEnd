@@ -1,8 +1,13 @@
 import { computed, ref, useId } from 'vue'
 
 import type { GameOrder, GameOrderActionKind } from '@/types/orders'
-import { formatDateTime } from '@/utils/awards'
-import { formatGameDateTime, gameOrderPriceText, orderErrorText } from '@/utils/games'
+import { formatCents, formatDateTime } from '@/utils/awards'
+import {
+  formatGameDateTime,
+  formatGameDiscountRate,
+  gameOrderPriceText,
+  orderErrorText,
+} from '@/utils/games'
 
 export interface GameOrderItemProps {
   order: GameOrder
@@ -24,12 +29,32 @@ export function useGameOrderItemLogic(
   const detailId = `${useId()}-game-order-detail`
 
   const orderNumberText = computed(() => `#${props.order.id}`)
+  const displayName = computed(
+    () => props.order.option_name?.trim() || props.order.game_name?.trim() || `App ${props.order.app_id}`,
+  )
+  const targetIdentifierText = computed(() => {
+    if (props.order.item_type === 'bundle' && props.order.bundle_id) {
+      return `Bundle #${props.order.bundle_id}`
+    }
+    if (props.order.package_id) {
+      return `Package #${props.order.package_id}`
+    }
+    return props.order.app_id > 0 ? `App ${props.order.app_id}` : ''
+  })
   const createdAtText = computed(() => formatGameDateTime(props.order.created_at))
   const fullCreatedAtText = computed(() => formatDateTime(props.order.created_at))
   const fullExpiresAtText = computed(() => formatDateTime(props.order.expires_at))
   const fullPaidAtText = computed(() => formatDateTime(props.order.paid_at))
   const fullGiftedAtText = computed(() => formatDateTime(props.order.gifted_at))
   const priceText = computed(() => gameOrderPriceText(props.order))
+  const steamPriceText = computed(() => {
+    const cents = props.order.steam_price_cents
+    if (cents == null || cents <= props.order.price_cents) return ''
+    return formatCents(cents, props.order.currency)
+  })
+  const discountRateLabel = computed(() =>
+    steamPriceText.value ? formatGameDiscountRate(props.order.discount_rate_bps) : '',
+  )
   const errorMessage = computed(() => orderErrorText(props.order.error))
   const isBusy = computed(() => props.busyKind !== null || props.anyBusy)
   const shouldShowActions = computed(
@@ -56,12 +81,16 @@ export function useGameOrderItemLogic(
     isExpanded,
     detailId,
     orderNumberText,
+    displayName,
+    targetIdentifierText,
     createdAtText,
     fullCreatedAtText,
     fullExpiresAtText,
     fullPaidAtText,
     fullGiftedAtText,
     priceText,
+    steamPriceText,
+    discountRateLabel,
     errorMessage,
     isBusy,
     shouldShowActions,

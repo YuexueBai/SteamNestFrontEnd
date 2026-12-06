@@ -91,15 +91,7 @@ export function formatDateTime(iso: string | null | undefined): string {
   return date.toLocaleString('zh-CN', { hour12: false })
 }
 
-export function formatCompactDateTime(iso: string | null | undefined): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(
-    date.getMinutes(),
-  )}`
-}
+export { formatShortDateTime as formatCompactDateTime } from '@/utils/datetime'
 
 export function awardTitle(award: Pick<Award, 'reactionid' | 'title'>): string {
   return award.title || `社区奖励 ${award.reactionid}`
@@ -227,9 +219,7 @@ export function checkoutCta(input: CheckoutCtaInput): CheckoutCta {
 }
 
 export function orderPriceText(order: AwardOrder): string {
-  return order.free_mode
-    ? `免费（原价 ${formatCents(order.list_price_cents, order.currency)}）`
-    : formatCents(order.price_cents, order.currency)
+  return formatCents(order.price_cents, order.currency)
 }
 
 /** 未知的英文 item.error 不直接铺给用户。 */

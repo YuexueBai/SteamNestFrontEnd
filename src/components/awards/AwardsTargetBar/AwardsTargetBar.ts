@@ -3,7 +3,8 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import { useAuthStore } from '@/stores/auth'
 import { useAwardAssetsStore } from '@/stores/awardAssets'
-import type { AwardAccessState, AwardTarget, SteamAccount } from '@/types/awards'
+import type { AwardAccessState, AwardTarget } from '@/types/awards'
+import type { SteamAccount } from '@/types/steam'
 
 export interface AwardsTargetBarProps {
   mode: AwardAccessState

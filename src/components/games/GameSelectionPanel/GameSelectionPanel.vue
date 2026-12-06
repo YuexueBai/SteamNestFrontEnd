@@ -1,13 +1,24 @@
 <script setup lang="ts">
-import type { GameSummary } from '@/types/games'
+import type { GamePurchaseOption, GameSummary } from '@/types/games'
 
 import GameCard from '../GameCard/GameCard.vue'
+import GameOptionsView from '../GameOptionsView/GameOptionsView.vue'
 import {
   type GameSelectionPanelProps,
   useGameSelectionPanelLogic,
 } from './GameSelectionPanel'
 
 const props = withDefaults(defineProps<GameSelectionPanelProps>(), {
+  activeStorePage: null,
+  activeCoverUrl: null,
+  isInOptionsView: false,
+  storePageStatus: 'idle',
+  storePageError: '',
+  inspectingAppId: null,
+  selectedOptionKey: null,
+  quote: null,
+  quoteStatus: 'idle',
+  quoteError: '',
   embedded: false,
   requiresAuth: false,
   shopPending: false,
@@ -18,6 +29,9 @@ const emit = defineEmits<{
   search: [query: string]
   'show-featured': []
   select: [game: GameSummary]
+  'exit-options': []
+  'select-option': [option: GamePurchaseOption]
+  'retry-quote': []
   retry: []
   login: []
   'recheck-features': []
@@ -26,11 +40,13 @@ const emit = defineEmits<{
 const {
   headingId,
   searchInput,
+  hasSearchInput,
   isInitialLoading,
+  isResolvingUrl,
+  optionsCoverUrl,
   isEmptyError,
   isEmpty,
   hasIncrementalError,
-  formattedStatusLine,
   emptyMessage,
   visibleGames,
   remainingGameCount,
@@ -40,8 +56,13 @@ const {
   canScrollDown,
   scrollThumbStyle,
   handleSearchSubmit,
+  handleClearSearchInput,
+  handleSearchKeydown,
   handleShowFeatured,
   handleSelectGame,
+  handleExitOptions,
+  handleSelectOption,
+  handleRetryQuote,
   handleRetry,
   handleLogin,
   handleRecheckFeatures,
@@ -56,7 +77,10 @@ const {
     :aria-labelledby="props.embedded ? undefined : headingId"
     :aria-label="props.embedded ? '选择游戏' : undefined"
   >
-    <header v-if="!props.requiresAuth && !props.shopClosed" class="game-selection-panel__header">
+    <header
+      v-if="!props.requiresAuth && !props.shopClosed && (!props.isInOptionsView || !props.embedded)"
+      class="game-selection-panel__header"
+    >
       <div v-if="!props.embedded" class="game-selection-panel__title-row">
         <h2 :id="headingId" class="game-selection-panel__title">选择游戏</h2>
         <span v-if="props.items.length > 0" class="game-selection-panel__count">
@@ -64,37 +88,79 @@ const {
         </span>
       </div>
 
-      <div class="game-selection-panel__toolbar">
+      <div v-if="!props.isInOptionsView" class="game-selection-panel__toolbar">
         <form class="game-selection-panel__search-form" @submit.prevent="handleSearchSubmit">
+          <span class="game-selection-panel__search-icon" aria-hidden="true">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="11" cy="11" r="7.5" />
+              <path d="m20 20-3.8-3.8" />
+            </svg>
+          </span>
           <input
+            ref="searchInputElement"
             v-model="searchInput"
             class="game-selection-panel__search-input"
             type="search"
-            maxlength="120"
-            placeholder="搜索 Steam 游戏"
+            maxlength="256"
+            placeholder="游戏名或游戏链接"
             autocomplete="off"
             spellcheck="false"
-            aria-label="搜索游戏"
+            aria-label="搜索游戏或粘贴 Steam 商店链接"
+            @keydown="handleSearchKeydown"
           />
+          <button
+            v-if="hasSearchInput"
+            class="game-selection-panel__clear-button"
+            type="button"
+            aria-label="清空输入"
+            title="清空输入"
+            @click="handleClearSearchInput"
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
           <button class="game-selection-panel__search-submit" type="submit">搜索</button>
         </form>
 
-        <button
-          v-if="props.mode === 'search'"
-          class="game-selection-panel__reset-button"
-          type="button"
-          @click="handleShowFeatured"
-        >
-          返回推荐
-        </button>
+        <Transition name="game-selection-cancel">
+          <button
+            v-if="props.mode === 'search'"
+            class="game-selection-panel__reset-button"
+            type="button"
+            aria-label="退出搜索并返回推荐"
+            @click="handleShowFeatured"
+          >
+            取消
+          </button>
+        </Transition>
       </div>
-
-      <p v-if="!props.shopPending" class="game-selection-panel__status" role="status">
-        {{ formattedStatusLine }}
-      </p>
     </header>
 
-    <p v-if="hasIncrementalError && !props.requiresAuth && !props.shopClosed" class="game-selection-panel__alert" role="alert">
+    <p v-if="props.storePageError && !props.requiresAuth && !props.shopClosed" class="game-selection-panel__alert" role="alert">
+      <span>{{ props.storePageError }}</span>
+    </p>
+
+    <p v-if="hasIncrementalError && !props.requiresAuth && !props.shopClosed && !props.isInOptionsView" class="game-selection-panel__alert" role="alert">
       <span>{{ props.error }}</span>
       <button class="game-selection-panel__inline-retry" type="button" @click="handleRetry">
         重试
@@ -128,13 +194,26 @@ const {
           </button>
         </div>
 
-        <div v-else-if="props.shopPending || isInitialLoading" class="game-selection-panel__grid" aria-hidden="true">
+        <div v-else-if="props.shopPending || isInitialLoading || isResolvingUrl" class="game-selection-panel__grid" aria-hidden="true">
           <div v-for="index in 4" :key="index" class="game-selection-panel__skeleton-card">
             <span class="game-selection-panel__skeleton-cover" />
             <span class="game-selection-panel__skeleton-line is-wide" />
             <span class="game-selection-panel__skeleton-line is-narrow" />
           </div>
         </div>
+
+        <GameOptionsView
+          v-else-if="props.isInOptionsView && props.activeStorePage"
+          :page="props.activeStorePage"
+          :preferred-cover-url="optionsCoverUrl"
+          :selected-option-key="props.selectedOptionKey"
+          :quote="props.quote"
+          :quote-status="props.quoteStatus"
+          :quote-error="props.quoteError"
+          @back="handleExitOptions"
+          @select-option="handleSelectOption"
+          @retry-quote="handleRetryQuote"
+        />
 
         <div v-else-if="isEmptyError" class="game-selection-panel__empty">
           <p class="game-selection-panel__empty-text" role="alert">{{ props.error }}</p>
@@ -144,16 +223,12 @@ const {
         </div>
 
         <template v-else-if="props.items.length > 0">
-          <div
-            class="game-selection-panel__grid"
-            role="listbox"
-            aria-label="可赠送的游戏"
-          >
+          <div class="game-selection-panel__grid">
             <GameCard
               v-for="game in visibleGames"
               :key="game.app_id"
               :game="game"
-              :selected="game.app_id === props.selectedId"
+              :loading="props.inspectingAppId === game.app_id"
               @select="handleSelectGame"
             />
           </div>

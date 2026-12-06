@@ -1,55 +1,60 @@
 <script setup lang="ts">
+import { BaseDialog, SmartImage } from '@/framework'
+import type { GameGiftQuote } from '@/types/games'
+
 import {
   type GamePurchaseDialogProps,
   useGamePurchaseDialogLogic,
 } from './GamePurchaseDialog'
 
 const props = withDefaults(defineProps<GamePurchaseDialogProps>(), {
+  option: null,
+  quote: null,
+  appId: null,
   serviceName: '',
   providerId: null,
 })
 
 const emit = defineEmits<{
   close: []
-  submit: [message: string]
+  submit: [quote: GameGiftQuote | null]
+  'quote-updated': [quote: GameGiftQuote]
   unauthorized: []
   forbidden: []
 }>()
 
 const {
   titleElementId,
-  messageInputId,
   detailErrorMessage,
-  giftMessage,
   gameTitle,
-  fallbackInitial,
-  coverImageUrl,
-  shouldShowCover,
+  optionKindBadge,
+  coverCandidates,
   currentPriceText,
-  gameDescriptionText,
-  giftMessageLength,
+  steamPriceText,
+  discountRateLabel,
+  hasSiteDiscount,
+  bundleDeductionText,
+  quoteBlockedMessage,
   isLoadingDetail,
   hasDetailError,
   canConfirmPurchase,
   loadGameDetail,
+  handleDialogOpened,
+  handleRetryLoad,
   handleRequestClose,
-  handleDialogCancel,
-  handleBackdropClick,
-  handleCoverError,
   handleConfirmPurchase,
 } = useGamePurchaseDialogLogic(props, emit)
 
-defineExpose({ reloadDetail: loadGameDetail })
+defineExpose({ reloadDetail: () => loadGameDetail(true) })
 </script>
 
 <template>
-  <dialog
-    ref="dialogElement"
-    class="game-purchase-dialog"
-    aria-modal="true"
+  <BaseDialog
+    :open="props.open"
+    :busy="props.submitting"
     :aria-labelledby="titleElementId"
-    @cancel.prevent="handleDialogCancel"
-    @click="handleBackdropClick"
+    @close="handleRequestClose"
+    @opened="handleDialogOpened"
   >
     <div class="game-purchase-dialog__panel">
       <header class="game-purchase-dialog__header">
@@ -78,7 +83,9 @@ defineExpose({ reloadDetail: loadGameDetail })
       </header>
 
       <div v-if="isLoadingDetail" class="game-purchase-dialog__body">
-        <p class="game-purchase-dialog__loading-text" role="status">正在确认价格…</p>
+        <p class="game-purchase-dialog__loading-text" role="status">
+          正在核验实时价格与收礼资格…
+        </p>
         <div class="game-purchase-dialog__skeleton" aria-hidden="true">
           <span class="game-purchase-dialog__skeleton-line is-wide" />
           <span class="game-purchase-dialog__skeleton-line is-narrow" />
@@ -95,7 +102,7 @@ defineExpose({ reloadDetail: loadGameDetail })
           <button
             class="game-purchase-dialog__button is-secondary"
             type="button"
-            @click="loadGameDetail"
+            @click="handleRetryLoad"
           >
             重试
           </button>
@@ -105,28 +112,46 @@ defineExpose({ reloadDetail: loadGameDetail })
       <div v-else class="game-purchase-dialog__body">
         <div class="game-purchase-dialog__game">
           <span class="game-purchase-dialog__cover" aria-hidden="true">
-            <img
-              v-if="shouldShowCover"
-              :src="coverImageUrl"
-              alt=""
-              loading="lazy"
-              decoding="async"
-              referrerpolicy="no-referrer"
-              @error="handleCoverError"
-            />
-            <span v-else>{{ fallbackInitial }}</span>
+            <SmartImage :sources="coverCandidates" :fallback-text="gameTitle" />
           </span>
           <span class="game-purchase-dialog__game-meta">
-            <span class="game-purchase-dialog__game-name">{{ gameTitle }}</span>
-            <span class="game-purchase-dialog__game-price">{{ currentPriceText }}</span>
+            <span class="game-purchase-dialog__game-title-row">
+              <span class="game-purchase-dialog__game-name" :title="gameTitle">{{ gameTitle }}</span>
+              <span v-if="optionKindBadge" class="game-purchase-dialog__kind-tag">
+                {{ optionKindBadge }}
+              </span>
+            </span>
+            <span v-if="!quoteBlockedMessage" class="game-purchase-dialog__game-price">
+              <s v-if="hasSiteDiscount" class="game-purchase-dialog__game-price-original">
+                {{ steamPriceText }}
+              </s>
+              <span class="game-purchase-dialog__game-price-current">{{ currentPriceText }}</span>
+              <span
+                v-if="hasSiteDiscount && discountRateLabel"
+                class="game-purchase-dialog__game-discount"
+              >
+                {{ discountRateLabel }}
+              </span>
+            </span>
           </span>
         </div>
 
-        <p v-if="gameDescriptionText" class="game-purchase-dialog__description">
-          {{ gameDescriptionText }}
+        <p v-if="quoteBlockedMessage" class="game-purchase-dialog__alert" role="alert">
+          <span class="game-purchase-dialog__alert-mark" aria-hidden="true">!</span>
+          <span>{{ quoteBlockedMessage }}</span>
         </p>
 
         <dl class="game-purchase-dialog__details">
+          <div v-if="bundleDeductionText" class="game-purchase-dialog__detail-row">
+            <dt class="game-purchase-dialog__detail-label">捆绑包核算</dt>
+            <dd class="game-purchase-dialog__detail-value">{{ bundleDeductionText }}</dd>
+          </div>
+          <div v-if="hasSiteDiscount && !quoteBlockedMessage" class="game-purchase-dialog__detail-row">
+            <dt class="game-purchase-dialog__detail-label">实付金额</dt>
+            <dd class="game-purchase-dialog__detail-value">
+              {{ currentPriceText }}（Steam 价 {{ steamPriceText }} · {{ discountRateLabel }}）
+            </dd>
+          </div>
           <div class="game-purchase-dialog__detail-row">
             <dt class="game-purchase-dialog__detail-label">收礼账号</dt>
             <dd class="game-purchase-dialog__detail-value">{{ props.recipientSteamId }}</dd>
@@ -136,24 +161,6 @@ defineExpose({ reloadDetail: loadGameDetail })
             <dd class="game-purchase-dialog__detail-value">{{ props.serviceName }}</dd>
           </div>
         </dl>
-
-        <div class="game-purchase-dialog__field">
-          <label class="game-purchase-dialog__field-label" :for="messageInputId">
-            留言 <span class="game-purchase-dialog__field-optional">可选</span>
-          </label>
-          <textarea
-            :id="messageInputId"
-            ref="messageTextareaElement"
-            v-model="giftMessage"
-            class="game-purchase-dialog__textarea"
-            maxlength="512"
-            placeholder="最多 512 字"
-            spellcheck="false"
-          />
-          <div class="game-purchase-dialog__char-count">{{ giftMessageLength }} / 512</div>
-        </div>
-
-        <p class="game-purchase-dialog__hint">下单后 15 分钟内完成支付，超时释放预扣余额。</p>
 
         <p v-if="props.error" class="game-purchase-dialog__alert" role="alert">
           <span class="game-purchase-dialog__alert-mark" aria-hidden="true">!</span>
@@ -181,7 +188,7 @@ defineExpose({ reloadDetail: loadGameDetail })
         </button>
       </footer>
     </div>
-  </dialog>
+  </BaseDialog>
 </template>
 
 <style scoped src="./GamePurchaseDialog.css"></style>

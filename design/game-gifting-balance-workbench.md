@@ -1,7 +1,6 @@
 # 游戏赠送：服务账号余额化与社区荣誉工作台改造（工作文档）
 
-> 状态：前端已实施（2026-11-29）；后端余额预扣与去库存化已于同日接入，见
-> `SteamNest/design/game-gifting-balance-fulfillment.md`。
+> **Status: Archived（已实施留档，2026-11-29；原独立 `GameGiftingPage` 与旧 `/pay` 契约后续已合并/移除，现行结构见 `README.md`）**
 >
 > 范围：`/games` 购买赠送页的数据模型与版式；订单移到 `/account`。无关的「库存礼物」Tab 及对应前后端接口已于 2026-12-01 清理移除。
 >

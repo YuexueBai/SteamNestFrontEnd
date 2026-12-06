@@ -42,7 +42,6 @@ export const useFeaturesStore = defineStore('features', () => {
 
   return {
     status: resource.status,
-    features: resource.data,
     error: resource.error,
     load,
     enabled,

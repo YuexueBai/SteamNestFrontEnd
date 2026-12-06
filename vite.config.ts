@@ -175,6 +175,11 @@ export default defineConfig(({ mode }) => {
           target: apiTarget,
           changeOrigin: true,
         },
+        // 支付宝支付配置、下单、查单与同步回跳，与生产 Nginx 同源反代一致。
+        '/payments': {
+          target: apiTarget,
+          changeOrigin: true,
+        },
         // 公开功能开关，与生产同源反代一致。
         '/features': {
           target: apiTarget,

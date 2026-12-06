@@ -1,28 +1,44 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 
 import AwardsRoute from '@/components/awards/AwardsRoute/AwardsRoute.vue'
 
 /**
- * hash 路由：静态托管刷新任意子路由都不会 404。
- * 游戏页与账号中心按路由动态分包加载，避免非游戏首屏打包游戏模块。
+ * HTML5 History 路由（无 `#`）：生产由 Nginx `try_files $uri $uri/ /index.html` 回落，
+ * 开发由 Vite SPA fallback 处理，刷新任意子路由都不会 404。
+ * 首页 `/` 默认重定向至 `/rewards`（兼容历史 `/?tab=games` 书签跳转至 `/games`）；
+ * 账号中心按路由动态分包加载，游戏工作台面板在组件内按需异步加载。
  */
 const router = createRouter({
-  history: createWebHashHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    { path: '/', name: 'awards', component: AwardsRoute },
     {
-      path: '/games',
-      name: 'games',
-      redirect: { path: '/', query: { tab: 'games' } },
+      path: '/',
+      redirect: (to) => (to.query.tab === 'games' ? '/games' : '/rewards'),
     },
+    { path: '/rewards', name: 'rewards', component: AwardsRoute },
+    { path: '/games', name: 'games', component: AwardsRoute },
     {
       path: '/account',
       name: 'account',
       component: () => import('@/components/account/AccountCenterPage/AccountCenterPage.vue'),
     },
-    { path: '/:pathMatch(.*)*', redirect: '/' },
+    { path: '/:pathMatch(.*)*', redirect: '/rewards' },
   ],
   scrollBehavior: () => ({ top: 0 }),
+})
+
+// 兼容历史 /#/... 书签或旧标签页，统一替换为无 # 的 History 路径。
+router.beforeEach((to) => {
+  if (to.hash.startsWith('#/')) {
+    const resolved = router.resolve(to.hash.slice(1))
+    const query = Object.keys(resolved.query).length > 0 ? resolved.query : to.query
+    return {
+      path: resolved.path,
+      query,
+      hash: '',
+      replace: true,
+    }
+  }
 })
 
 export default router

@@ -7,6 +7,8 @@ import {
   fetchAwardShowcase,
 } from '@/api/awards'
 import { ApiError } from '@/api/http'
+import { useBackoffPolling } from '@/framework/useBackoffPolling'
+import { useAlipayPaymentStore } from '@/stores/alipayPayment'
 import { useAwardAssetsStore } from '@/stores/awardAssets'
 import { useAuthStore } from '@/stores/auth'
 import { useSteamBindingStore } from '@/stores/steamBinding'
@@ -22,12 +24,13 @@ import type {
   AwardProviderView,
   AwardShowcase,
   ProviderDotState,
-  SteamAccount,
 } from '@/types/awards'
+import type { SteamAccount } from '@/types/steam'
 import {
   awardAvailability,
   checkoutCta,
   formatPoints,
+  orderErrorText,
   pickAffordableAwards,
   providerHardBlocked,
   type CheckoutCta,
@@ -107,15 +110,56 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   let selectionInitialized = false
   let selectionTouched = false
   let resumePromise: Promise<void> | null = null
-  let orderPollTimer: number | undefined
   let orderPollSeq = 0
+  let pollingOrderId: number | null = null
+  let orderPollErrorCount = 0
+
+  const ORDER_POLL_BACKOFF_MS = [1200, 2000, 3000, 4500] as const
+
+  const orderPoller = useBackoffPolling({
+    delays: ORDER_POLL_BACKOFF_MS,
+    shouldContinue: () => !disposed && pollingOrderId !== null && Boolean(token.value),
+    onTick: async () => {
+      const orderId = pollingOrderId
+      const mySeq = orderPollSeq
+      const currentToken = token.value
+      if (disposed || orderId === null || !currentToken) {
+        stopOrderPolling()
+        return
+      }
+      try {
+        const latest = await fetchAwardOrder(currentToken, orderId)
+        if (disposed || mySeq !== orderPollSeq) return
+        orderPollErrorCount = 0
+        lastOrder.value = latest
+        if ((latest.status === 'paid' && !latest.error) || latest.status === 'delivering') {
+          return
+        }
+        stopOrderPolling()
+        if (latest.status === 'paid' && latest.error) {
+          setNotice('info', orderErrorText(latest.error))
+          await refreshOffer({ silent: true })
+          return
+        }
+        applyOrderStatusNotice(latest)
+        await refreshOffer({ silent: true })
+      } catch (error) {
+        if (disposed || mySeq !== orderPollSeq) return
+        if (handleUnauthorized(error)) {
+          stopOrderPolling()
+          return
+        }
+        orderPollErrorCount += 1
+        if (orderPollErrorCount >= 8) stopOrderPolling()
+      }
+    },
+  })
 
   function stopOrderPolling(): void {
     orderPollSeq += 1
-    if (orderPollTimer !== undefined) {
-      window.clearTimeout(orderPollTimer)
-      orderPollTimer = undefined
-    }
+    pollingOrderId = null
+    orderPollErrorCount = 0
+    orderPoller.stop()
   }
 
   onBeforeUnmount(() => {
@@ -171,7 +215,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   const pricing = computed<AwardPricingView | null>(() => {
     if (offer.value) {
       return {
-        free_mode: offer.value.free_mode,
         currency: offer.value.currency,
         price_cents_per_1000_points: offer.value.price_cents_per_1000_points,
       }
@@ -179,7 +222,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     if (showcase.value) {
       const source = showcase.value.pricing
       return {
-        free_mode: source.free_mode,
         currency: source.currency,
         price_cents_per_1000_points: source.price_cents_per_1000_points,
       }
@@ -216,7 +258,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   })
   const selectedAwards = computed(() => selectedSummary.value.items)
   const selectedPoints = computed(() => selectedSummary.value.points)
-  const remainingCount = computed(() => available.value.length)
 
   const currentProvider = computed<AwardProviderView | null>(
     () => providers.value.find((provider) => provider.steam_id === providerId.value) ?? null,
@@ -232,9 +273,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     currentProvider.value?.available_points != null
       ? Number(currentProvider.value.available_points) || 0
       : 0,
-  )
-  const pointDiff = computed(() =>
-    providerBlocked.value ? 0 : Math.max(0, selectedPoints.value - providerPoints.value),
   )
 
   /** 当前服务账号 + 收礼人下，后端记录的已赠送集合。 */
@@ -327,7 +365,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     return { states, selectable, addable }
   })
   const awardStates = computed(() => awardDerivation.value.states)
-  const selectableCount = computed(() => awardDerivation.value.selectable)
   const addableCount = computed(() => awardDerivation.value.addable)
 
   const selectionValid = computed(() => {
@@ -341,15 +378,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     }
     return true
   })
-
-  const canContinue = computed(
-    () =>
-      selectionValid.value &&
-      identityReady.value &&
-      offer.value !== null &&
-      !offerLoading.value &&
-      !submitting.value,
-  )
 
   const identityPending = computed(
     () => Boolean(token.value) && boundState.value === null && !bindingError.value,
@@ -639,7 +667,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       if (disposed) return
       if (pendingCheckout.value && selectionValid.value && offer.value && currentProvider.value) {
         pendingCheckout.value = false
-        openConfirm()
+        void confirmOrder()
       }
     } else if (boundState.value === false && pendingCheckout.value) {
       persistPendingCheckout()
@@ -681,7 +709,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
         currentProvider.value
       ) {
         pendingCheckout.value = false
-        openConfirm()
+        void confirmOrder()
       }
     })().finally(() => {
       resumePromise = null
@@ -811,8 +839,8 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       await refreshOffer({ silent: true })
       if (disposed) return
     }
-    if (!offer.value) return
-    openConfirm()
+    if (!offer.value || !selectionValid.value || !currentProvider.value) return
+    await confirmOrder()
   }
 
   function closeDialog(): void {
@@ -821,8 +849,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     dialogError.value = ''
     restoreFocus()
   }
-
-  const ORDER_POLL_BACKOFF_MS = [1200, 2000, 3000, 4500] as const
 
   function applyOrderStatusNotice(order: AwardOrder): void {
     if (order.status === 'delivered') {
@@ -838,50 +864,19 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
 
   function pollOrderUntilSettled(orderId: number): void {
     stopOrderPolling()
-    const mySeq = orderPollSeq
-    let step = 0
-
-    const tick = async () => {
-      orderPollTimer = undefined
-      if (disposed || mySeq !== orderPollSeq) return
-      const currentToken = token.value
-      if (!currentToken) return
-      if (document.hidden) {
-        orderPollTimer = window.setTimeout(() => void tick(), 2500)
-        return
-      }
-      try {
-        const latest = await fetchAwardOrder(currentToken, orderId)
-        if (disposed || mySeq !== orderPollSeq) return
-        lastOrder.value = latest
-        if (latest.status === 'paid' || latest.status === 'delivering') {
-          const delay = ORDER_POLL_BACKOFF_MS[Math.min(step, ORDER_POLL_BACKOFF_MS.length - 1)]
-          step += 1
-          orderPollTimer = window.setTimeout(() => void tick(), delay)
-          return
-        }
-        applyOrderStatusNotice(latest)
-        await refreshOffer({ silent: true })
-      } catch (error) {
-        if (disposed || mySeq !== orderPollSeq) return
-        if (handleUnauthorized(error)) return
-        // 瞬时网络抖动：退避重试，直至用户离开或超时停止。
-        if (step < 8) {
-          step += 1
-          orderPollTimer = window.setTimeout(() => void tick(), 3500)
-        }
-      }
-    }
-
-    orderPollTimer = window.setTimeout(() => void tick(), ORDER_POLL_BACKOFF_MS[0])
+    pollingOrderId = orderId
+    orderPoller.start()
   }
 
   async function confirmOrder(): Promise<void> {
     if (submitting.value || !offer.value || !currentProvider.value) return
 
-    const reactionids = confirmAwards.value.map((award) => award.reactionid)
+    const awardsToOrder = selectedAwards.value.slice()
+    const reactionids = awardsToOrder.map((award) => award.reactionid)
     if (reactionids.length === 0) {
-      dialogError.value = '请至少选择一个社区奖励。'
+      const message = '请至少选择一个社区奖励。'
+      dialogError.value = message
+      setNotice('error', message)
       return
     }
 
@@ -893,6 +888,8 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       return
     }
 
+    lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    confirmAwards.value = awardsToOrder
     submitting.value = true
     dialogError.value = ''
     clearNotice()
@@ -908,12 +905,33 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       pruneSelection(false)
 
       lastOrder.value = order
-      successAwards.value = confirmAwards.value.slice()
-      dialogStep.value = 'success'
+      successAwards.value = awardsToOrder
       options.onOrderCreated?.(order)
-      applyOrderStatusNotice(order)
 
-      submitting.value = false
+      if (order.status === 'pending_payment') {
+        const alipayPaymentStore = useAlipayPaymentStore()
+        const opened = await alipayPaymentStore.openQrCheckout({
+          orderType: 'award',
+          orderId: order.id,
+          onPaid: (syncResult) => {
+            setNotice(
+              'info',
+              syncResult.message || '支付宝支付成功，正在后台赠送社区荣誉，状态将自动更新…',
+            )
+            pollOrderUntilSettled(order.id)
+          },
+          onUnauthorized: () => options.onRequireAuth(),
+        })
+        if (disposed) return
+        if (opened.opened) {
+          dialogStep.value = 'closed'
+          void refreshOffer({ silent: true })
+          return
+        }
+      }
+
+      dialogStep.value = 'success'
+      applyOrderStatusNotice(order)
       if (order.status === 'paid' || order.status === 'delivering') {
         pollOrderUntilSettled(order.id)
       } else {
@@ -922,7 +940,9 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     } catch (error) {
       if (disposed) return
       if (handleUnauthorized(error)) return
-      dialogError.value = errorMessage(error)
+      const message = errorMessage(error)
+      dialogError.value = message
+      setNotice('error', message)
     } finally {
       if (!disposed) submitting.value = false
     }
@@ -971,7 +991,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     // 派生状态：圆点 / 卡片 / 可选数量
     providerStates,
     awardStates,
-    selectableCount,
     addableCount,
     // 绑定
     boundState,
@@ -987,12 +1006,9 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     providerId,
     selectedAwards,
     selectedPoints,
-    remainingCount,
     currentProvider,
     providerPoints,
-    pointDiff,
     selectionValid,
-    canContinue,
     cta,
     // 弹层 / 动作
     submitting,

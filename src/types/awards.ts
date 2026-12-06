@@ -9,9 +9,6 @@ export type AwardOrderStatus =
 
 export type AwardItemStatus = 'pending' | 'sent' | 'failed'
 
-/** SteamAccount 已迁至 types/steam.ts；保留此重导出，旧导入不受影响。 */
-export type { SteamAccount } from './steam'
-
 export type ProviderReason =
   | 'ok'
   | 'insufficient_points'
@@ -65,15 +62,13 @@ export interface AwardProviderView extends PublicAwardProvider {
 
 export interface AwardPricing {
   product_key: string
-  free_mode: boolean
   currency: string
   price_cents_per_1000_points: number
   updated_at: string
 }
 
-/** 结算栏只需要计费三要素，公开目录与个人 offer 都能归一化成它。 */
+/** 结算栏只需要计费要素，公开目录与个人 offer 都能归一化成它。 */
 export interface AwardPricingView {
-  free_mode: boolean
   currency: string
   price_cents_per_1000_points: number
 }
@@ -104,7 +99,6 @@ export interface AwardOffer {
   award_catalog: AwardCatalogItem[]
   total_points: number
   pricing: AwardPricing
-  free_mode: boolean
   currency: string
   price_cents_per_1000_points: number
   list_price_cents: number
@@ -136,7 +130,6 @@ export interface AwardOrder {
   list_price_cents: number
   price_formatted: string | null
   required_points: number
-  free_mode: boolean
   status: AwardOrderStatus
   points_before: number | null
   points_after: number | null
@@ -152,4 +145,4 @@ export interface AwardOrder {
 
 export type AwardDialogStep = 'closed' | 'confirm' | 'success'
 
-export type AwardActionKind = 'pay' | 'cancel' | 'retry'
+export type AwardActionKind = 'cancel' | 'retry'

@@ -9,7 +9,7 @@ import {
   watch,
 } from 'vue'
 
-import { ApiError } from '@/api/http'
+import { ApiError, apiErrorCode, readErrorDetail } from '@/api/http'
 import { bindSteamAccount, fetchSteamBinding, previewSteamBinding } from '@/api/steam'
 import type { SteamAccount, SteamBindPreview } from '@/types/steam'
 
@@ -36,24 +36,15 @@ export interface SteamBindFlowCallbacks {
   onConflict: () => void
 }
 
-function extractErrorDetail(payload: unknown): string {
-  if (payload && typeof payload === 'object' && 'detail' in payload) {
-    const detail = (payload as { detail?: unknown }).detail
-    if (typeof detail === 'string') return detail
-  }
-  return ''
-}
-
 function isUnauthorizedError(caughtError: unknown): boolean {
   return caughtError instanceof ApiError && caughtError.status === 401
 }
 
 function isAccountConflictError(caughtError: unknown): boolean {
+  if (!(caughtError instanceof ApiError) || caughtError.status !== 409) return false
   return (
-    caughtError instanceof ApiError &&
-    caughtError.status === 409 &&
-    extractErrorDetail(caughtError.payload) ===
-      'This account already has a bound Steam account'
+    apiErrorCode(caughtError.payload) === 'steam_account_already_bound' ||
+    readErrorDetail(caughtError.payload) === 'This account already has a bound Steam account'
   )
 }
 

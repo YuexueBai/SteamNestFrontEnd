@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import AwardArt from '../AwardArt/AwardArt.vue'
+import pointsCoinUrl from '../points-coin.svg'
+
 import type { AwardOrderItemEmit, AwardOrderItemProps } from './AwardOrderItem'
 import { useAwardOrderItemLogic } from './AwardOrderItem'
 
@@ -25,8 +28,11 @@ const {
   orderErrorMessage,
   isActionBusy,
   canRetryDelivery,
+  entries,
+  hoveredEntryId,
   toggleExpanded,
-  formatEntrySummary,
+  handleEntryMouseEnter,
+  handleEntryMouseLeave,
   handlePay,
   handleCancel,
   handleRetry,
@@ -134,16 +140,52 @@ const {
         </div>
       </dl>
 
-      <div v-if="props.order.items.length > 0" class="award-order-item__entries-block">
-        <p class="award-order-item__section-label">荣誉明细（{{ props.order.items.length }} 项）</p>
+      <div v-if="entries.length > 0" class="award-order-item__entries-block">
+        <p class="award-order-item__section-label">荣誉明细（{{ entries.length }} 项）</p>
         <ul class="award-order-item__entries">
           <li
-            v-for="item in props.order.items"
-            :key="item.id"
+            v-for="entry in entries"
+            :key="entry.id"
             class="award-order-item__entry"
-            :class="{ 'award-order-item__entry--failed': item.status === 'failed' }"
+            :class="`award-order-item__entry--${entry.status}`"
+            :title="entry.summaryText"
+            @mouseenter="handleEntryMouseEnter(entry.id)"
+            @mouseleave="handleEntryMouseLeave(entry.id)"
           >
-            {{ formatEntrySummary(item) }}
+            <div class="award-order-item__entry-main">
+              <AwardArt
+                :reactionid="entry.reactionid"
+                :label="entry.title"
+                :size="36"
+                :muted="entry.status === 'failed'"
+                :hovered="hoveredEntryId === entry.id"
+              />
+              <div class="award-order-item__entry-body">
+                <span class="award-order-item__entry-title">{{ entry.title }}</span>
+                <div class="award-order-item__entry-meta">
+                  <span class="award-order-item__entry-points" :aria-label="`${entry.pointsText} 点`">
+                    <img
+                      class="award-order-item__entry-coin"
+                      :src="pointsCoinUrl"
+                      width="11"
+                      height="11"
+                      alt=""
+                      aria-hidden="true"
+                    />
+                    <span>{{ entry.pointsText }}</span>
+                  </span>
+                  <span
+                    class="award-order-item__entry-status"
+                    :class="`award-order-item__entry-status--${entry.status}`"
+                  >
+                    {{ entry.statusLabel }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <p v-if="entry.errorText" class="award-order-item__entry-error">
+              {{ entry.errorText }}
+            </p>
           </li>
         </ul>
       </div>
@@ -159,7 +201,7 @@ const {
           :disabled="isActionBusy"
           @click="handlePay"
         >
-          {{ props.busyKind === 'pay' ? '支付中…' : '支付' }}
+          支付
         </button>
         <button
           class="award-order-item__button award-order-item__button--secondary"

@@ -5,12 +5,11 @@ import {
   createGameOrder,
   fetchGameOrders,
   giftGameOrder,
-  payGameOrder,
 } from '@/api/orders'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import type { ListStatus } from '@/types/games'
-import type { GameOrder, GameOrderActionKind } from '@/types/orders'
+import type { CreateGameOrderPayload, GameOrder, GameOrderActionKind } from '@/types/orders'
 import { orderErrorText } from '@/utils/games'
 
 export interface UseGameOrdersOptions {
@@ -104,19 +103,19 @@ export function useGameOrders(options: UseGameOrdersOptions) {
   }
 
   async function create(
-    appId: number,
-    message: string,
+    payloadOrAppId: CreateGameOrderPayload | number,
     providerSteamId: string | null = null,
   ): Promise<CreateOrderResult> {
     const token = auth.session?.accessToken
     if (!token) return { ok: false, kind: 'unauthorized', message: '' }
 
+    const payload: CreateGameOrderPayload =
+      typeof payloadOrAppId === 'number'
+        ? { appId: payloadOrAppId, providerSteamId }
+        : payloadOrAppId
+
     try {
-      const order = await createGameOrder(token, {
-        appId,
-        message: message.trim() || undefined,
-        providerSteamId,
-      })
+      const order = await createGameOrder(token, payload)
       if (disposed) return { ok: false, kind: 'error', message: '' }
       replace(order)
       return { ok: true, order }
@@ -149,11 +148,9 @@ export function useGameOrders(options: UseGameOrdersOptions) {
 
     try {
       const updated =
-        action === 'pay'
-          ? await payGameOrder(token, order.id)
-          : action === 'cancel'
-            ? await cancelGameOrder(token, order.id)
-            : await giftGameOrder(token, order.id)
+        action === 'cancel'
+          ? await cancelGameOrder(token, order.id)
+          : await giftGameOrder(token, order.id)
 
       if (disposed) return { ok: false, kind: 'error', message: '' }
       replace(updated)
@@ -177,10 +174,6 @@ export function useGameOrders(options: UseGameOrdersOptions) {
     } finally {
       busy.value = null
     }
-  }
-
-  function pay(order: GameOrder): Promise<OrderActionResult> {
-    return runAction(order, 'pay')
   }
 
   function cancel(order: GameOrder): Promise<OrderActionResult> {
@@ -210,7 +203,6 @@ export function useGameOrders(options: UseGameOrdersOptions) {
     loaded,
     load,
     create,
-    pay,
     cancel,
     retry,
     clear,

@@ -1,5 +1,7 @@
 # 社区荣誉：服务账号「可赠送快照」后端交接
 
+> **Status: Archived（历史交接稿；后端权威集合已按 `giftable_reactionids` / `gifted_reactionids` 落地，文内 `gift_status` 建议未采用）**
+
 ## 一句话
 
 每个服务账号用自己的 Cookie 查一次「当前还能送哪些荣誉」，后端把结果随 offer 返回；前端不再靠收礼人账号的 `obtained` 推断，也不依赖本地历史。

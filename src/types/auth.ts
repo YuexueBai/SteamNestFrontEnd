@@ -7,8 +7,3 @@ export interface AuthSession {
   /** 后端返回的 ISO 8601 时间，原样保存 */
   expiresAt: string
 }
-
-export interface Credentials {
-  username: string
-  password: string
-}

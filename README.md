@@ -5,8 +5,8 @@ SteamNest 前端的 Vue 重构工程。当前已实现：
 - **可嵌入游戏大厅的登录/注册卡片**（`LoginCard`）与**登录遮罩**（`LoginDialog`）；
 - **账号中心 `/account` 与 Steam 绑定流程**：绑定四态、内嵌流程、解绑确认、支付前绑定守卫；
 - **社区荣誉页内容区**（`CommunityAwardsPage`，只做内容，不含导航/路由），由 `AwardsRoute` 薄路由包装；
-- **游戏赠送 `/games`**：基于服务账号余额的购买赠送工作台、功能开关、不依赖路由的服务账号好友悬浮窗；
-- **应用骨架**：`AppShell`（导航、用户徽章、登录/绑定遮罩）+ hash 路由（`/`、`/games`、`/account`）；
+- **游戏赠送 `/games`**：基于服务账号余额的多购买项/捆绑包购买赠送工作台、独立功能开关与服务账号行直接「添加好友」操作；
+- **应用骨架**：`AppShell`（导航、全局登录/绑定/支付宝扫码弹层与 Toast）+ History 路由（`/` → `/rewards` 社区荣誉、`/games` 游戏赠送、`/account` 账号中心）；
 - **公开目录浏览**：未登录也能看荣誉、点数价格与服务账号，提交时才引导登录/绑定；
 - **荣誉图标与服务账号头像本地化**：`/awards-media/` 图标 + `/avatars/` 用户/服务账号头像。
 
@@ -17,66 +17,74 @@ SteamNest 前端的 Vue 重构工程。当前已实现：
 - Vue 3（Composition API + `<script setup>`）
 - Vite 8
 - TypeScript（`strict` / `noUnusedLocals` / `noUnusedParameters`）
-- Vue Router 5（hash 路由：`/` 社区荣誉、`/games` 游戏赠送、`/account` 账号中心）
+- Vue Router 5（HTML5 History 路由：`/` 默认跳转 `/rewards` 社区荣誉、`/games` 游戏赠送、`/account` 账号中心）
 - Pinia 4
-- Element Plus 2（按需自动引入，中文 locale；业务组件不使用其视觉组件）
+- `qrcode`（支付宝扫码支付二维码生成）
 
 ## 目录结构
+
+组件按「同名目录 + `.vue / .ts / .css` 三文件分离」组织：
 
 ```
 src/
   api/
-    http.ts                  # fetch 封装、API base、错误归一化（中文文案映射）
-    auth.ts                  # login / register / me / logout
+    http.ts                  # fetch 封装、API base、结构化 code + detail 中文错误归一化
+    auth.ts                  # login / register / email-verification / me / logout
     awards.ts                # 公开目录 / 社区荣誉 offer / 订单
-    steam.ts                 # 绑定读取 / 预览 / 写入 / 解绑
+    features.ts              # GET /features 公开功能开关
+    games.ts                 # 折扣定价 / 推荐 / 搜索 / 多购买项 / 链接解析 / 报价 / 资格
+    orders.ts                # 游戏订单 CRUD 与重发
+    payments.ts              # 支付配置 / 支付宝扫码预下单 / 主动查单同步
+    steam.ts                 # 绑定读取 / 预览 / 写入 / 解绑 / 服务账号好友请求
+  framework/
+    BaseDialog/              # 原生 <dialog> + 引用计数滚动锁 + busy 门禁
+    FeatureGate/             # 功能开关守卫容器
+    RingDotLoader/           # 统一加载指示器
+    SmartImage/              # 多候选源预加载与首字母回退
+    ToastHost/               # 全局轻提示宿主
+    useAsyncResource.ts      # 异步资源状态机
+    useBackoffPolling.ts     # 页面隐藏跳过 + 退避/固定间隔轮询控制器
+    useOrderCollection.ts    # 泛型订单集合引擎
+    useScrollLock.ts         # 引用计数 body 滚动锁
+    useToast.ts              # 全局 Toast 状态
   components/
-    account/
-      AccountCenterPage.vue  # 账号卡、Steam 卡四态、奖励订单、内嵌流程、解绑、退出登录
-    layout/
-      AppShell.vue           # 顶部导航 + 唯一登录/绑定遮罩 + promptBind()
-    steam/
-      SteamBindFlow.vue      # 输入 → 查询 → 预览 → 确认绑定
-      SteamBindPreview.vue   # 预览卡（头像回退、外链白名单）
-      SteamBindDialog.vue    # 原生 <dialog> 薄封装，内嵌 SteamBindFlow
-      SteamAccountCard.vue   # loading / unbound / bound / error 四态
-      UnbindSteamDialog.vue  # 解绑二次确认（四项后果）
-    auth/
-      LoginCard.vue          # 登录/注册卡片
-      LoginDialog.vue        # 原生 <dialog> + ::backdrop 登录遮罩
-      PasswordField.vue      # 密码框 + 眼睛按钮
-    awards/
-      AwardsRoute.vue           # 荣誉页薄路由包装：绑定/登录/换绑事件
-      CommunityAwardsPage.vue   # 页面编排、三态目标条、结算守卫
-      AwardsTargetBar.vue       # 收礼账号卡：头像/名称/SteamID + 购买按钮
-      AwardsSelectionPanel.vue  # 左栏：工具条 + 荣誉网格
-      AwardCard.vue             # 单个荣誉格
-      AwardArt.vue              # 本地图标（静态/动态 + 回退链）
-      AwardsSettlePanel.vue     # 右栏：服务账号 + 收礼账号（价格/购买在账号卡内）
-      AwardProviderRow.vue      # 单个服务账号行（本地头像优先）
-      AwardConfirmDialog.vue    # 确认 / 成功两步弹层
-      AwardOrdersSection.vue    # 我的奖励订单（账号中心内，未登录/未绑定时锁定）
-      AwardOrderItem.vue        # 单笔订单
+    account/                 # AccountCenterPage / GameOrdersSection
+    auth/                    # LoginCard / LoginDialog / PasswordField
+    awards/                  # AwardsRoute / CommunityAwardsPage（含荣誉与游戏双 Tab）/ 结算与确认弹层 / 奖励订单
+    games/                   # GameSelectionPanel / GameOptionsView / GameCard / GamePurchaseDialog / GameOrderItem
+    layout/                  # AppShell（顶部导航 + 全局登录/绑定/扫码支付遮罩 + ToastHost）
+    payments/                # AlipayQrDialog（支付宝扫码支付弹层）
+    steam/                   # SteamBindFlow / SteamBindPreview / SteamBindDialog / SteamUserAvatar / UnbindSteamDialog
   composables/
-    useCommunityAwards.ts    # 公开目录 + 个人化 offer / 选择 / 守卫 / 下单
-    useAwardOrders.ts        # 账号中心的奖励订单列表与 pay / cancel / retry
+    useAwardOrders.ts        # 账号中心奖励订单列表与 cancel / retry
+    useCommunityAwards.ts    # 公开目录 + 个人化 offer / 选择 / 守卫 / 下单 / 交付轮询
+    useGameOptionPicker.ts   # 多购买项选择、链接解析直达与按库试算
+    useGameOrders.ts         # 账号中心游戏订单列表、创建与 cancel / retry
+    useGameShop.ts           # 推荐 / 关键词搜索目录
+    useGiftEligibility.ts    # 服务账号资格列表与单账号实时资格
     useIdentityGate.ts       # 支付前登录/绑定守卫（promptBind / openLogin / handleUnauthorized）
+    useProgressiveList.ts    # 长列表渐进渲染与节流
+    useScrollCue.ts          # 滚动渐隐提示
   stores/
+    alipayPayment.ts         # Pinia：支付宝扫码支付会话与查单轮询
     auth.ts                  # Pinia：session / restore / login / register / logout
+    awardAssets.ts           # Pinia：读取图标清单（/awards-media）与头像清单（/avatars）
+    features.ts              # Pinia：公开功能开关（game_shop / community_rewards）
     steamBinding.ts          # Pinia：绑定状态唯一事实来源（load / bind / unbind）
-    awardAssets.ts           # 读取图标清单（/awards-media）与头像清单（/avatars）
   router/
-    index.ts                 # hash 路由：/ 社区荣誉、/account 账号中心
+    index.ts                 # History 路由：/ → /rewards、/games、/account
   types/
-    auth.ts                  # AuthSession / AuthTab / Credentials
-    awards.ts                # AwardShowcase / AwardOffer / AwardOrder 等
-    steam.ts                 # SteamAccount / SteamBindingResponse / SteamBindPreview
+    auth.ts · awards.ts · games.ts · gifts.ts · orders.ts · steam.ts
   utils/
-    awards.ts                # 文案、价格、按钮文案、图片地址
+    avatars.ts               # 本地头像清单解析
+    awards.ts                # 荣誉文案、价格、按钮状态、图标地址
+    datetime.ts              # 统一短时间格式化（MM-DD HH:mm）
+    games.ts                 # 游戏定价、阻断文案、占位报价、商店链接识别
+    url.ts                   # 外链与图片 http(s) 协议白名单
   styles/
     graphite.css             # --sn-* 设计 token，仅在 main.ts 引入一次
     index.css                # 基础重置 + 全局勾选标记 .sn-tick
-  App.vue                    # ConfigProvider + AppShell
+  App.vue                    # 挂载 AppShell
   main.ts                    # 应用入口：Pinia、Router、全局样式
 
 scripts/awards/
@@ -84,10 +92,9 @@ scripts/awards/
   sync-images.mjs            # 增量同步（条件 GET + sha256）
   verify-media.mjs           # CI 校验图标 release 与 /avatars 清单
   rollback.mjs               # 回滚 current 到指定 release
-
-deploy/nginx/awards-media.conf   # /awards-media/ 的 alias / 缓存 / 安全头
-deploy/nginx/avatars.conf        # /avatars/ 的 alias / 缓存 / 安全头
 ```
+
+> Nginx 静态资源与反代规则统一以 `SteamNest/deploy/nginx-allinone.conf` 为唯一事实来源。
 
 ## 登录组件与遮罩
 
@@ -129,9 +136,8 @@ Token 沿用旧前端键名，保证兼容：
 
 ### 路由与骨架
 
-- hash 路由：`/` 社区荣誉、`/account` 账号中心；刷新任意 hash 不 404。
-- `App.vue` 只保留 `el-config-provider` + `AppShell`；`AppShell` 负责导航、用户徽章、
-  唯一 `LoginDialog` / `SteamBindDialog`，并 `provideIdentityGate()`。
+- HTML5 History 路由（无 `#`）：`/` 默认重定向至 `/rewards`（社区荣誉，兼容历史 `/?tab=games` 重定向至 `/games`，并自动清理旧 `/#/...` 书签）、`/games`（游戏赠送）、`/account`（账号中心）；生产由 Nginx `try_files $uri $uri/ /index.html` 保障刷新任意子路由不 404。
+- `App.vue` 直接挂载 `AppShell`；`AppShell` 负责顶部导航、唯一 `LoginDialog` / `SteamBindDialog` / `AlipayQrDialog` / `ToastHost`，并 `provideIdentityGate()`。
 - 启动顺序：同步水合会话 → 公开开关 / 头像清单 / 绑定状态并行读取；页面数据各自发起，
   不再等待 `auth.restore()` 或整块骨架屏。
 - `auth.isAuthenticated` 变 false：`steamBinding.clear()` 并关闭绑定遮罩。
@@ -237,7 +243,7 @@ if (!account) return // 取消：不建单、不弹错误 toast、保留选择
 - 公开目录只显示 `available_points`，不暴露 `reserved_points`。
 - 公开模式 `obtained` 恒为 `false`，不伪造“已获得”。
 
-### 选择状态与本地赠送历史
+### 选择状态与权威可赠送集合
 
 服务账号圆点常态展示该账号的可赠送状态：`pending`（已绑定、`offer` 读取中）为橙色呼吸；
 `available`（`offer` 已到，且用该账号满额 `available_points` 仍能赠送至少 1 项）为绿色；
@@ -245,36 +251,28 @@ if (!account) return // 取消：不建单、不弹错误 toast、保留选择
 `unknown`，保持默认灰色。选中状态由整行橙色光圈承担，圆点不再依赖选中行。
 `prefers-reduced-motion` 下停止呼吸，保留约 0.55 透明度的静态橙色。
 
-荣誉卡片按优先级禁用：`obtained`（已获得）→ `gifted`（本地记录已由该账号赠送）→
+荣誉卡片按优先级禁用：`obtained`（已获得）→ `gifted`（后端权威 `offer.providers[].gifted_reactionids` 已由该账号赠送）→
 `blocked`（账号硬阻断）→ `insufficient`（`points_cost > available_points - 已选合计`）→
 `enabled`。已选卡片不受剩余点数影响，永远可以取消；没有可用服务账号时所有卡片按
 `blocked`（账号不可用）禁用，有可用账号时按公开 / 个人点数动态禁用。全选从空预算开始
 按目录顺序贪心装填；切换服务账号时按新账号重新计算并保留仍可负担的已选项，移除时提示一次。
 
-本地赠送历史存于 `localStorage` 的 `steamnest.awards.giftHistory.v1`，结构为
-`收礼人 → 服务账号 → reactionid → { orderId, at }`，只记录订单项 `status === 'sent'`。
-写入时机为荣誉页建单成功后与账号中心订单变化时（加载 / 支付 / 重试），按收礼人隔离，
-解绑不清除，超过 5000 条丢弃最旧记录；存储不可用时静默降级为空历史。
-
-已知缺口：用户在别处完成支付且从不打开账号中心时，本地可能漏记。最终应由后端
-`offer.providers[].gifted_reactionids` 作为权威来源，本页仍不请求奖励订单。
-
 ## 游戏赠送
 
-`/games`：基于服务账号钱包余额的购买赠送页，以及不依赖路由的「服务账号好友」悬浮窗。采用与社区荣誉一致的 12×12 工作台：左侧选择游戏，右侧结算（服务账号 / 收礼账号 / 应付与购买）。
+`/games`：与社区荣誉（`/rewards`）共享 12×12 工作台与右侧结算栏（服务账号 / 收礼账号 / 应付与购买），并受 `game_shop` 开关独立控制（不受 `community_rewards` 影响）。
 
 ### 访问与行为
 
 - 页面挂载、登录成功、路由进入都不自动打开登录或绑定遮罩；未登录只显示登录引导，不请求游戏接口。
 - 已登录未绑定可以浏览、搜索、查看价格与余额；点击「购买并赠送」才走 `gate.promptBind({ context: 'checkout' })`，取消后列表、筛选与滚动位置不变。
 - 服务账号余额由后端读取 Steam 钱包并随 `gift-providers` / `gift-eligibility` 返回；游戏列表带 `provider_steam_id`，后端按余额返回 `purchasable` 与 `purchase_block_reason`，前端只展示与禁用，不做余额算术。
-- 无关的「库存礼物」分区与库存份数概念均已从前后端移除，服务统一以服务账号钱包余额为基础。
+- 无关的「库存礼物」分区与库存份数概念均已从前后端移除，服务统一以服务账号钱包余额为基础；好友添加直接在服务账号行点击「添加好友」完成。
 - 绑定成功后重新 `loadEligibility()`，不沿用绑定前的空状态。
-- 目录与订单解耦：`game_shop` 关闭时目录隐藏并提示，订单仍可在账号中心支付 / 取消 / 重试。
-- 确认弹层用 `GET /steam/games/{app_id}` 的实时价格；列表价格只用于浏览。
-- 目录请求带代次号，快速切换推荐 / 搜索 / 分页只接受最后一次响应。
+- 目录与订单解耦：`game_shop` 关闭时游戏面板提示未开放，存量订单仍可在账号中心支付 / 取消 / 重试。
+- 确认弹层通过 `POST /steam/games/quote` 核验所选购买项（版本 / 捆绑包 / DLC）的实时权威价格与收礼人拥有/本体状态；列表价格只用于浏览。
+- 目录请求带代次号，快速切换推荐 / 搜索只接受最后一次响应（前端渐进渲染，不依赖后端分页）。
 - 订单动作原位替换，并静默刷新当前列表的可购状态；同一订单同一时间只允许一个动作。
-- 订单统一放在 `/account`：账号中心用「游戏赠送 / 社区荣誉」切换复用两套订单组件，`/account?orders=game` 可直接打开游戏订单；游戏页只保留「我的订单」入口。
+- 订单统一放在 `/account`：账号中心用「游戏赠送 / 社区荣誉」切换复用两套订单组件，`/account?orders=game` 可直接打开游戏订单。
 - 401 统一交给 `gate.handleUnauthorized()`；页面不单独开登录弹层。
 
 ### 实现落点
@@ -282,55 +280,44 @@ if (!account) return // 取消：不建单、不弹错误 toast、保留选择
 ```text
 src/
   api/features.ts             # GET /features
-  api/games.ts                # 推荐 / 列表 / 实时详情 / 赠送资格（带 provider_steam_id）
-  api/orders.ts               # 游戏订单与 pay / cancel / gift
+  api/games.ts                # 定价 / 推荐 / 搜索 / 多购买项 / 链接解析 / 实时报价 / 赠送资格
+  api/orders.ts               # 游戏订单与 cancel / gift
+  api/payments.ts             # 支付配置 / 支付宝扫码预下单 / 查单同步
   api/steam.ts                # 绑定与服务账号好友请求（requestServiceAccountFriend）
   types/games.ts · orders.ts · gifts.ts
-  stores/features.ts          # 公开开关：默认关闭、并发合并、失败降级
-  composables/useGameShop.ts · useGameOrders.ts · useGiftEligibility.ts
-  components/games/           # 工作台、选择/结算面板、订单、好友悬浮窗
+  stores/features.ts · alipayPayment.ts
+  composables/useGameShop.ts · useGameOptionPicker.ts · useGameOrders.ts · useGiftEligibility.ts
+  components/games/           # GameSelectionPanel / GameOptionsView / GameCard / GamePurchaseDialog / GameOrderItem
 ```
 
 ### 后端契约（用户端）
 
 ```text
 GET  /features
+GET  /payments/config
+POST /payments/alipay/checkout
+POST /payments/alipay/orders/{order_type}/{order_id}/sync
+GET  /steam/games/pricing
 GET  /steam/games/featured?provider_steam_id=
-GET  /steam/games?query=&page=&page_size=&provider_steam_id=
-GET  /steam/games/{app_id}?provider_steam_id=
+GET  /steam/games?query=&provider_steam_id=
+GET  /steam/games/{app_id}/options?provider_steam_id=
+POST /steam/games/resolve
+POST /steam/games/quote
 GET  /steam/gift-providers
 GET  /steam/gift-eligibility?refresh=&provider_steam_id=
 GET  /steam/orders
 POST /steam/orders
-POST /steam/orders/{id}/pay
 POST /steam/orders/{id}/cancel
 POST /steam/orders/{id}/gift
 GET  /steam/friend-requests
-POST /steam/friend-requests
+POST /steam/friend-requests?provider_steam_id=
 DELETE /steam/friend-requests
 ```
 
 - 服务账号对象（`gift-providers` / `gift-eligibility`）带 `balance_status` / `balance_cents` / `balance_currency` / `balance_formatted`；余额由后端读取 Steam 账户页，失败时 `unknown`。
-- 游戏列表与详情带 `purchasable` / `purchase_block_reason`；`available_gifts` 已移除。后端下单接口按服务账号钱包余额预扣（`reserved_cents`），支付后由服务账号钱包自动购买并赠送，失败时订单保持 `paid` 并可重试赠送。
-- 订单的英文 `error` 与接口 `detail` 统一走 `api/http.ts` 映射；未收录的英文用「订单处理失败，请稍后重试。」兜底，不直接展示。
-- `Order has expired` 改为中性译文「订单已超时，请重新下单。」，荣誉页同样成立。
-
-### 服务账号好友悬浮窗
-
-`components/games/ServiceAccountFriendDialog.vue` 不依赖 `/games`，可被账号中心复用；不做 `/friends` 页面，也没有 `/friends` 路由。
-
-- 入口：页头「服务账号好友」按钮 + 资格条 `not_friend` / `friend_since_unknown`（不可赠送）状态的「添加好友」按钮；未登录不显示入口。
-- 未绑定时在弹窗内直接内嵌 `SteamBindFlow`（`embedded` 模式，隐藏自身标题），绑定成功后不关闭弹窗，继续显示服务账号。
-- 服务账号 SteamID 取 `GET /steam/gift-eligibility` 的 `service_steam_id`；状态区分尚未添加 / 已是好友 / 已是好友但不足 N 天 / 请求已发送 · 待通过。
-- 好友申请接口由后端提供：`GET /steam/friend-requests` 读取当前状态，`POST /steam/friend-requests` 发起（无请求体，幂等），`DELETE /steam/friend-requests` 取消 pending。pending 请求 5 分钟未处理会自动取消。
-- 弹窗打开时会读取当前请求：pending 显示「请求已发送 · 待通过」及有效期；accepted 直接显示「已是好友」并刷新资格；failed 显示失败原因并可重新申请。
-- 申请成功后提示去 Steam 内通过，提供「重新检查」（`refresh=true` 重新查资格）与 Steam 好友请求链接。
-
-### 偏差与待定
-
-- 好友申请接口已与后端 `/steam/friend-requests` 对齐；好友通过仍由用户在 Steam 内完成，前端不轮询，只提供「重新检查」。
-- `GameDetail` 的后端响应不含 `image_url` / `category`；确认弹层封面用列表项图片兜底，描述兼容 `short_description` 与 `description`。
-- 后端 `game_shop` 默认关闭，联调前需由后端开启；关闭状态下目录隐藏，订单仍可操作。
+- 游戏列表与购买项带 `purchasable` / `purchase_block_reason`；后端下单接口按服务账号钱包余额预扣（`reserved_cents`），支付宝扫码入账后由服务账号钱包通过 `IAccountCartService` 直发礼物，失败时订单保持 `paid` 并可重试赠送。
+- 订单的英文 `error` 与接口 `code` / `detail` 统一走 `api/http.ts` 归一化（结构化 `code` 优先，英文 `detail` 兜底）；未收录的英文用「订单处理失败，请稍后重试。」兜底，不直接展示。
+- `Order has expired` 译文为「订单已超过支付期限，已自动取消。」。
 
 
 
@@ -516,13 +503,12 @@ GET /steam/awards/catalog
 - 单个服务账号点数读取失败只把该账号的 `points` / `available_points` 置空，
   不影响其余目录内容。
 
-个人化接口保持不变，前端仍要求登录 + 绑定：
+个人化接口保持不变，前端仍要求登录 + 绑定（支付统一走 `/payments/alipay/checkout`）：
 
 ```text
 GET  /steam/awards/offer
 GET  /steam/awards/orders
 POST /steam/awards/orders
-POST /steam/awards/orders/{id}/pay
 POST /steam/awards/orders/{id}/cancel
 POST /steam/awards/orders/{id}/retry
 ```
@@ -545,7 +531,7 @@ npm run preview      # 预览构建产物
 npm run type-check   # 仅类型检查
 ```
 
-开发时 `/auth/*`、`/steam/*`、`/features` 由 Vite 代理到 `http://127.0.0.1:8000`。
+开发时 `/auth/*`、`/steam/*`、`/features`、`/payments/*` 由 Vite 代理到 `http://127.0.0.1:8000`。
 也可用 `VITE_API_BASE` 指向其他后端地址。
 
 本机覆盖：复制 `.env.example` 为 `.env.local`（`*.local` 已被忽略），设置
@@ -582,6 +568,5 @@ npm run dev:joint
   `width: auto` 会撑满视口，`margin: auto` 失效导致面板贴左；实际宽度交给内层容器。
 - `App.vue` 目前是临时宿主：页面常驻，`require-auth` 打开登录遮罩；真实大厅
   按同一事件与 `resumeAfterAuth()` 契约接入。
-- 原前端由后端/Nginx 同源托管静态文件；本工程构建产物为 `dist/`，后续部署时
-  仍可作为静态资源接入。
-- 路由、大厅页面等结构尚未创建，等待功能拆分结果。
+- 原前端由后端/Nginx 同源托管静态文件；本工程构建产物为 `dist/`，生产由 `SteamNest/deploy/nginx-allinone.conf` 统一托管。
+- `design/*.md` 与 `design/*.html` 仅作为历史设计与交互参考留档，不参与运行时构建。

@@ -8,35 +8,35 @@ const props = withDefaults(defineProps<SmartImageProps>(), {
   alt: '',
 })
 
-const {
-  isImageLoaded,
-  currentImageUrl,
-  fallbackInitial,
-  handleImageLoad,
-  handleImageError,
-} = useSmartImageLogic(props)
+const { displayedUrl, pendingUrl, fallbackInitial, handleImageLoad, handleImageError } =
+  useSmartImageLogic(props)
 </script>
 
 <template>
   <span class="smart-image">
-    <span
-      v-if="!isImageLoaded || !currentImageUrl"
-      class="smart-image__fallback"
-      aria-hidden="true"
-    >
+    <span v-if="!displayedUrl" class="smart-image__fallback" aria-hidden="true">
       {{ fallbackInitial }}
     </span>
     <img
-      v-if="currentImageUrl"
+      v-if="displayedUrl"
       class="smart-image__media"
-      :class="{
-        'smart-image__media--loaded': isImageLoaded,
-        'smart-image__media--contain': props.fit === 'contain',
-      }"
-      :src="currentImageUrl"
+      :class="{ 'smart-image__media--contain': props.fit === 'contain' }"
+      :src="displayedUrl"
       :alt="props.alt"
       loading="lazy"
       decoding="async"
+      referrerpolicy="no-referrer"
+    />
+    <img
+      v-if="pendingUrl"
+      class="smart-image__media smart-image__preload"
+      :class="{ 'smart-image__media--contain': props.fit === 'contain' }"
+      :src="pendingUrl"
+      alt=""
+      aria-hidden="true"
+      loading="eager"
+      decoding="async"
+      referrerpolicy="no-referrer"
       @load="handleImageLoad"
       @error="handleImageError"
     />

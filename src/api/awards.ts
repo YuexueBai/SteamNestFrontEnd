@@ -2,9 +2,6 @@ import { apiRequest } from './http'
 
 import type { AwardOffer, AwardOrder, AwardShowcase } from '@/types/awards'
 
-/** 绑定读取已迁至 api/steam.ts；保留重导出，旧调用方不受影响。 */
-export { fetchSteamBinding } from './steam'
-
 /** 公开目录：不需要登录，也不应返回 reserved_points / target / obtained。 */
 export function fetchAwardShowcase(): Promise<AwardShowcase> {
   return apiRequest<AwardShowcase>('/steam/awards/catalog')
@@ -31,13 +28,6 @@ export function createAwardOrder(
     method: 'POST',
     token,
     body: { provider_steam_id: providerSteamId, reactionids },
-  })
-}
-
-export function payAwardOrder(token: string, orderId: number): Promise<AwardOrder> {
-  return apiRequest<AwardOrder>(`/steam/awards/orders/${orderId}/pay`, {
-    method: 'POST',
-    token,
   })
 }
 

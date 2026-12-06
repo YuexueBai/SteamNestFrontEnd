@@ -44,14 +44,12 @@ defineExpose({ focusBind })
     @keydown.enter="handleBarKeydown"
     @keydown.space.prevent="handleBarKeydown"
   >
-    <div v-if="props.loading" class="awards-target-bar__row">
+    <div v-if="props.loading" class="awards-target-bar__row" aria-busy="true">
       <span class="awards-target-bar__avatar-placeholder" aria-hidden="true" />
-      <span class="awards-target-bar__message">正在读取…</span>
     </div>
 
     <div v-else-if="props.mode === 'anonymous'" class="awards-target-bar__row">
       <span class="awards-target-bar__dot awards-target-bar__dot--accent" aria-hidden="true" />
-      <span class="awards-target-bar__message">登录后查看收礼账号</span>
       <span class="awards-target-bar__actions">
         <button class="awards-target-bar__button" type="button" @click="handleLoginClick">
           登录

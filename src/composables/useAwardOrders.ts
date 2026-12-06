@@ -1,7 +1,6 @@
 import {
   cancelAwardOrder,
   fetchAwardOrders,
-  payAwardOrder,
   retryAwardOrder,
 } from '@/api/awards'
 import { useOrderCollection, type OrderActionResult } from '@/framework'
@@ -15,7 +14,7 @@ export interface UseAwardOrdersOptions {
 
 export type AwardOrderActionResult = OrderActionResult<AwardOrder>
 
-/** 奖励订单列表与 pay / cancel / retry（基于框架层 `useOrderCollection`）。 */
+/** 奖励订单列表与 cancel / retry（基于框架层 `useOrderCollection`）。 */
 export function useAwardOrders(options: UseAwardOrdersOptions) {
   const auth = useAuthStore()
 
@@ -26,7 +25,9 @@ export function useAwardOrders(options: UseAwardOrdersOptions) {
     genericLoadError: '读取奖励订单失败，请稍后重试。',
     genericActionError: '订单操作失败，请稍后重试。',
     shouldPoll: (list) =>
-      list.some((item) => item.status === 'paid' || item.status === 'delivering'),
+      list.some(
+        (item) => (item.status === 'paid' && !item.error) || item.status === 'delivering',
+      ),
   })
 
   return {
@@ -37,7 +38,6 @@ export function useAwardOrders(options: UseAwardOrdersOptions) {
     busy: collection.busy,
     load: collection.load,
     reset: collection.reset,
-    pay: (order: AwardOrder) => collection.runAction(order, 'pay', payAwardOrder),
     cancel: (order: AwardOrder) => collection.runAction(order, 'cancel', cancelAwardOrder),
     retry: (order: AwardOrder) => collection.runAction(order, 'retry', retryAwardOrder),
   }

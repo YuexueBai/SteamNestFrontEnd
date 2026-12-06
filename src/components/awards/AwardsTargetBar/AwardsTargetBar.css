@@ -78,14 +78,6 @@
   background: var(--sn-accent, #e2603c);
 }
 
-.awards-target-bar__message {
-  min-width: 0;
-  flex: 1;
-  font-size: 13px;
-  font-weight: var(--sn-w-body, 380);
-  color: var(--sn-text-2, #a1a1a6);
-}
-
 .awards-target-bar__identity {
   display: flex;
   flex-direction: column;

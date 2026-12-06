@@ -2,6 +2,8 @@ import { onBeforeUnmount, ref, type Ref } from 'vue'
 
 import { ApiError } from '@/api/http'
 
+import { useBackoffPolling } from './useBackoffPolling'
+
 export type OrderActionResult<TOrder> =
   | { ok: true; order: TOrder }
   | { ok: false; kind: 'unauthorized' | 'error'; message: string }
@@ -34,31 +36,21 @@ export function useOrderCollection<TOrder extends { id: number }, TAction extend
   let disposed = false
   let sequence = 0
   let loadPromise: Promise<void> | null = null
-  let pollTimer: number | undefined
-  let pollStep = 0
+
+  const poller = useBackoffPolling({
+    delays: POLL_BACKOFF_MS,
+    shouldContinue: () =>
+      !disposed && Boolean(options.shouldPoll && options.shouldPoll(orders.value)),
+    onTick: () => load(true),
+  })
 
   function stopPolling(): void {
-    if (pollTimer !== undefined) {
-      window.clearTimeout(pollTimer)
-      pollTimer = undefined
-    }
-    pollStep = 0
+    poller.stop()
   }
 
   function schedulePollIfNeeded(): void {
-    stopPolling()
-    if (disposed || !options.shouldPoll || !options.shouldPoll(orders.value)) return
-    const delay = POLL_BACKOFF_MS[Math.min(pollStep, POLL_BACKOFF_MS.length - 1)]
-    pollStep += 1
-    pollTimer = window.setTimeout(() => {
-      pollTimer = undefined
-      if (disposed) return
-      if (document.hidden) {
-        schedulePollIfNeeded()
-        return
-      }
-      void load(true)
-    }, delay)
+    poller.stop()
+    poller.start()
   }
 
   onBeforeUnmount(() => {

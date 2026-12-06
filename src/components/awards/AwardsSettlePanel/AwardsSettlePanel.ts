@@ -3,7 +3,6 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useProgressiveList } from '@/composables/useProgressiveList'
 import { useScrollCue } from '@/composables/useScrollCue'
 import type { AwardProviderView, ProviderDotState } from '@/types/awards'
-import { formatPoints } from '@/utils/awards'
 
 import type { ProviderFriendAction } from '../AwardProviderRow/AwardProviderRow'
 
@@ -16,7 +15,6 @@ export interface AwardsSettlePanelProps {
   providers: AwardProviderView[]
   providerId: string | null
   providerStates: Record<string, ProviderDotState>
-  pointDiff: number
   /** 首次加载：只在没有服务账号时显示骨架 */
   loading?: boolean
   /** 可选：覆盖每个服务账号的副标题（例如游戏模式下展示可用余额）。 */
@@ -27,8 +25,6 @@ export interface AwardsSettlePanelProps {
   providerDisabled?: Record<string, boolean>
   /** 可选：游戏模式下每个服务账号的好友操作按钮或成为好友天数标签。 */
   providerFriendActions?: Record<string, ProviderFriendAction>
-  /** 可选：右侧状态提示文案（未传时按 pointDiff 生成点数不足提示）。 */
-  statusHint?: string
   /** 可选：列表所属场景键（如切换荣誉/游戏 Tab 时重置已渲染批数与滚动位置）。 */
   listKey?: string
 }
@@ -47,10 +43,6 @@ export function useAwardsSettlePanelLogic(
   props: Readonly<AwardsSettlePanelProps>,
   emit: AwardsSettlePanelEmitFn,
 ) {
-  const shortageHintText = computed(() => {
-    if (props.statusHint !== undefined) return props.statusHint
-    return props.pointDiff > 0 ? `还差 ${formatPoints(props.pointDiff)} 点` : ''
-  })
   const isInitialLoading = computed(() => Boolean(props.loading) && props.providers.length === 0)
 
   const providerListRef = useTemplateRef<HTMLElement>('providerListRef')
@@ -126,7 +118,6 @@ export function useAwardsSettlePanelLogic(
   }
 
   return {
-    shortageHintText,
     isInitialLoading,
     visibleProviders,
     remainingProviderCount,

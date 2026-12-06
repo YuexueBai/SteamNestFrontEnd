@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 
 import { fetchGiftEligibility, fetchGiftProviders } from '@/api/games'
-import { ApiError } from '@/api/http'
+import { ApiError, apiErrorCode, readErrorDetail } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import type { ListStatus } from '@/types/games'
 import type { GiftEligibility, GiftEligibilityReason, GiftProvider } from '@/types/gifts'
@@ -9,6 +9,8 @@ import { formatGameDateTime } from '@/utils/games'
 
 export interface UseGiftEligibilityOptions {
   onUnauthorized: () => void
+  /** 是否允许主动查询好友赠送资格（仅已登录且已绑定 Steam 时为 true）。 */
+  canCheckEligibility?: () => boolean
 }
 
 export type EligibilityTone = 'ok' | 'warn' | 'error'
@@ -54,8 +56,6 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     disposed = true
     sequence += 1
   })
-
-  const serviceSteamId = computed(() => data.value?.service_steam_id ?? null)
 
   const selectedProvider = computed(
     () => providers.value.find((item) => item.steam_id === providerId.value) ?? null,
@@ -173,14 +173,6 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     }
   })
 
-  function detailOf(payload: unknown): string {
-    if (payload && typeof payload === 'object' && 'detail' in payload) {
-      const detail = (payload as { detail?: unknown }).detail
-      if (typeof detail === 'string') return detail
-    }
-    return ''
-  }
-
   function applyProviders(list: GiftProvider[]): void {
     providers.value = list
     // 保留当前选择；否则优先选一个当前可赠送的账号，再退回第一个。
@@ -215,11 +207,7 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
   }
 
   function loadProviders(refresh = false): Promise<void> {
-    const token = auth.session?.accessToken
-    if (!token) {
-      clearProviders()
-      return Promise.resolve()
-    }
+    const token = auth.session?.accessToken ?? null
     if (providersPromise && !refresh) return providersPromise
 
     const mySequence = ++providersSequence
@@ -261,13 +249,13 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     providerId.value = null
   }
 
-  /** 切换服务账号后立即重新检查该账号的赠送资格。 */
+  /** 切换服务账号；仅在已登录且允许查询资格时重新检查好友资格，否则保留公开账号余额视图。 */
   function selectProvider(steamId: string): void {
     if (providerId.value === steamId) return
     providerId.value = steamId
     const token = auth.session?.accessToken
-    if (!token) {
-      clear()
+    const canCheck = options.canCheckEligibility ? options.canCheckEligibility() : true
+    if (!token || !canCheck) {
       return
     }
     const mySequence = ++sequence
@@ -286,11 +274,13 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     }
 
     // 首次进入/刷新时先拿到可选服务账号，资格检查才能带上用户的选择。
-    // 全部账号都「暂时不可用」时也重读一次（例如刚绑定完成、旧结果还没有资格）。
+    // 全部账号都「未检查」或「暂时不可用」时也重读一次（例如刚登录/刚绑定完成）。
     if (
       providers.value.length === 0 ||
       refresh ||
-      providers.value.every((item) => item.reason === 'unavailable')
+      providers.value.every(
+        (item) => item.reason === 'unavailable' || item.reason === 'unchecked',
+      )
     ) {
       await loadProviders(refresh)
       if (disposed || mySequence !== sequence) return
@@ -322,7 +312,8 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
       if (
         caught instanceof ApiError &&
         caught.status === 409 &&
-        detailOf(caught.payload) === 'Bind a Steam account first'
+        (apiErrorCode(caught.payload) === 'steam_not_bound' ||
+          readErrorDetail(caught.payload) === 'Bind a Steam account first')
       ) {
         // 不当作错误弹窗；页面据此回到绑定引导。
         data.value = null
@@ -355,13 +346,17 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     return task
   }
 
-  function clear(): void {
+  function clearFriendState(): void {
     sequence += 1
     loadPromise = null
     data.value = null
     status.value = 'idle'
     error.value = ''
     requiresBinding.value = false
+  }
+
+  function clear(): void {
+    clearFriendState()
     clearProviders()
   }
 
@@ -391,7 +386,6 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     status,
     error,
     requiresBinding,
-    serviceSteamId,
     providers,
     providersStatus,
     providersError,
@@ -403,5 +397,6 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     view,
     load,
     clear,
+    clearFriendState,
   }
 }

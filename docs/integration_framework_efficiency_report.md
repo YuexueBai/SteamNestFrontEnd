@@ -1,5 +1,8 @@
 # SteamNest 前后端联调分析、可框架化设计与执行效率优化报告
 
+> **Status: Archived（历史阶段报告，2026-11-29）**  
+> 本报告为阶段性架构演进快照，文内部分旧文件路径（如 `backend/app/routers/steam.py`）与旧组件状态（如 `GameGiftingPage`）后续已重构或移除；现行结构以各自仓库 `README.md` 与 `docs/code-cleanup-rules.md` 为准。
+
 > **分析范围**：以现有前端（`SteamNestFrontEnd`）已实现功能与后端（`SteamNest`）的联调链路为基准，**排除游戏页面（`/games` 及 `GameGiftingPage` 专属链路）**，完整覆盖 **认证会话、功能开关、静态媒体与头像、Steam 绑定/解绑、社区荣誉目录与报价、社区荣誉下单/支付/取消/重试与账号中心订单管理**。
 
 ---

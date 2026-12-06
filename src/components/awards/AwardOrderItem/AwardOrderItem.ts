@@ -1,9 +1,10 @@
 import { computed, ref, useId } from 'vue'
 
-import type { AwardActionKind, AwardOrder, AwardOrderItem } from '@/types/awards'
+import type { AwardActionKind, AwardItemStatus, AwardOrder } from '@/types/awards'
 import {
   AWARD_ITEM_STATUS_LABELS,
   AWARD_ORDER_STATUS_LABELS,
+  awardTitle,
   formatCents,
   formatCompactDateTime,
   formatDateTime,
@@ -12,6 +13,17 @@ import {
   orderItemErrorText,
   orderPriceText,
 } from '@/utils/awards'
+
+export interface AwardOrderEntryView {
+  id: number
+  reactionid: string
+  title: string
+  pointsText: string
+  status: AwardItemStatus
+  statusLabel: string
+  errorText: string
+  summaryText: string
+}
 
 export interface AwardOrderItemProps {
   order: AwardOrder
@@ -42,6 +54,7 @@ export function useAwardOrderItemLogic(
   emit: AwardOrderItemEmitFn,
 ) {
   const isExpanded = ref(false)
+  const hoveredEntryId = ref<number | null>(null)
   const detailId = `${useId()}-award-order-detail`
 
   const orderNumberText = computed(() => `#${props.order.id}`)
@@ -65,7 +78,7 @@ export function useAwardOrderItemLogic(
   const formattedDeliveredAt = computed(() => formatDateTime(props.order.delivered_at))
   const formattedExpiresAt = computed(() => formatDateTime(props.order.expires_at))
   const summaryPrice = computed(() =>
-    props.order.free_mode ? '免费' : formatCents(props.order.price_cents, props.order.currency),
+    formatCents(props.order.price_cents, props.order.currency),
   )
   const formattedPrice = computed(() => orderPriceText(props.order))
   const formattedRequiredPoints = computed(() => formatPoints(props.order.required_points))
@@ -73,18 +86,43 @@ export function useAwardOrderItemLogic(
   const isActionBusy = computed(() => props.busyKind !== null || props.anyBusy)
   const canRetryDelivery = computed(() => RETRYABLE_ORDER_STATUSES.has(props.order.status))
 
+  const entries = computed<AwardOrderEntryView[]>(() =>
+    props.order.items.map((item) => {
+      const title = awardTitle(item)
+      const pointsText = formatPoints(item.points_cost)
+      const entryStatusLabel = AWARD_ITEM_STATUS_LABELS[item.status] || item.status
+      const errorText = orderItemErrorText(item.error)
+      const summaryText = errorText
+        ? `${title} · ${pointsText} 点 · ${entryStatusLabel} · ${errorText}`
+        : `${title} · ${pointsText} 点 · ${entryStatusLabel}`
+      return {
+        id: item.id,
+        reactionid: item.reactionid,
+        title,
+        pointsText,
+        status: item.status,
+        statusLabel: entryStatusLabel,
+        errorText,
+        summaryText,
+      }
+    }),
+  )
+
   function toggleExpanded(): void {
     isExpanded.value = !isExpanded.value
+    if (!isExpanded.value) {
+      hoveredEntryId.value = null
+    }
   }
 
-  function formatEntrySummary(item: AwardOrderItem): string {
-    const title = item.title || `社区奖励 ${item.reactionid}`
-    const points = formatPoints(item.points_cost)
-    const status = AWARD_ITEM_STATUS_LABELS[item.status] || item.status
-    const error = orderItemErrorText(item.error)
-    return error
-      ? `${title} · ${points} 点 · ${status} · ${error}`
-      : `${title} · ${points} 点 · ${status}`
+  function handleEntryMouseEnter(id: number): void {
+    hoveredEntryId.value = id
+  }
+
+  function handleEntryMouseLeave(id: number): void {
+    if (hoveredEntryId.value === id) {
+      hoveredEntryId.value = null
+    }
   }
 
   function handlePay(): void {
@@ -119,8 +157,11 @@ export function useAwardOrderItemLogic(
     orderErrorMessage,
     isActionBusy,
     canRetryDelivery,
+    entries,
+    hoveredEntryId,
     toggleExpanded,
-    formatEntrySummary,
+    handleEntryMouseEnter,
+    handleEntryMouseLeave,
     handlePay,
     handleCancel,
     handleRetry,

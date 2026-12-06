@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import GamePurchaseDialog from '@/components/games/GamePurchaseDialog/GamePurchaseDialog.vue'
-import GameSelectionPanel from '@/components/games/GameSelectionPanel/GameSelectionPanel.vue'
-import ServiceAccountFriendDialog from '@/components/games/ServiceAccountFriendDialog/ServiceAccountFriendDialog.vue'
+import { defineAsyncComponent } from 'vue'
 
 import AwardConfirmDialog from '../AwardConfirmDialog/AwardConfirmDialog.vue'
 import AwardsSelectionPanel from '../AwardsSelectionPanel/AwardsSelectionPanel.vue'
@@ -13,6 +11,14 @@ import type {
   CommunityAwardsPageProps,
 } from './CommunityAwardsPage'
 import { useCommunityAwardsPageLogic } from './CommunityAwardsPage'
+
+// 游戏面板与购买弹层按需动态分包，避免仅访问 /rewards 首屏时加载游戏模块。
+const GameSelectionPanel = defineAsyncComponent(
+  () => import('@/components/games/GameSelectionPanel/GameSelectionPanel.vue'),
+)
+const GamePurchaseDialog = defineAsyncComponent(
+  () => import('@/components/games/GamePurchaseDialog/GamePurchaseDialog.vue'),
+)
 
 const props = withDefaults(defineProps<CommunityAwardsPageProps>(), {
   enabled: true,
@@ -39,7 +45,6 @@ const {
   bindingAccount,
   bindingError,
   selectedPoints,
-  pointDiff,
   submitting,
   dialogError,
   confirmAwards,
@@ -64,14 +69,15 @@ const {
   isSettleLoading,
   isCatalogEmpty,
   isTargetLoading,
-  isFreeDiscounted,
-  originalPriceText,
   payablePriceText,
-  gameDiscountBadgeText,
+  selectedGamePayableText,
+  gameDiscountRateLabel,
+  gameDiscountRateTooltip,
   priceAriaLabel,
   buyButtonLabel,
   buyButtonTooltip,
   isBuyButtonDisabled,
+  isBuyButtonBusy,
   isDialogOpen,
   activeDialogStep,
   settleProviders,
@@ -81,7 +87,6 @@ const {
   settleProviderTooltips,
   settleProviderDisabled,
   settleProviderFriendActions,
-  settleStatusHint,
   showGameRefreshEligibilityAction,
   isGameEligibilityRefreshing,
   handleSelectSettleProvider,
@@ -92,37 +97,41 @@ const {
   handleBindSteam,
   handleRetryBinding,
   handleRetryOffer,
-  isAuthenticated,
   accessToken,
-  bindingStatus,
   boundSteamId,
   selectedGame,
+  activeStorePage,
+  activeCoverUrl,
+  storePageStatus,
+  storePageError,
+  inspectingAppId,
+  isInOptionsView,
+  selectedOptionKey,
+  selectedGameOption,
+  gameQuote,
+  gameQuoteStatus,
+  gameQuoteError,
   selectedGameProviderName,
-  eligibilityData,
-  eligibilityStatus,
-  eligibilityError,
   eligibilityProviderId,
   isPurchaseDialogOpen,
   isPurchaseSubmitting,
   purchaseErrorMessage,
-  isFriendDialogOpen,
   shopMode,
   shopQuery,
   shopItems,
   shopStatus,
   shopError,
-  shopStatusLine,
   shouldShowShopPending,
   shouldShowShopClosed,
   retryShop,
   handleSelectGame,
+  handleExitOptions,
+  handleSelectOption,
+  handleRetryQuote,
+  handleQuoteUpdated,
   handleShowFeaturedGames,
   handleShopSearch,
   handleRecheckFeatures,
-  handleCloseFriendDialog,
-  handleFriendDialogBound,
-  handleFriendDialogConflict,
-  handleFriendDialogRecheck,
   handleClosePurchaseDialog,
   handlePurchaseSubmit,
   handlePurchaseForbidden,
@@ -210,14 +219,24 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
               :error="shopError"
               :mode="shopMode"
               :query="shopQuery"
-              :status-line="shopStatusLine"
-              :selected-id="selectedGame?.app_id ?? null"
-              :requires-auth="!isAuthenticated"
+              :active-store-page="activeStorePage"
+              :active-cover-url="activeCoverUrl"
+              :is-in-options-view="isInOptionsView"
+              :store-page-status="storePageStatus"
+              :store-page-error="storePageError"
+              :inspecting-app-id="inspectingAppId"
+              :selected-option-key="selectedOptionKey"
+              :quote="gameQuote"
+              :quote-status="gameQuoteStatus"
+              :quote-error="gameQuoteError"
               :shop-pending="shouldShowShopPending"
               :shop-closed="shouldShowShopClosed"
               @search="handleShopSearch"
               @show-featured="handleShowFeaturedGames"
               @select="handleSelectGame"
+              @exit-options="handleExitOptions"
+              @select-option="handleSelectOption"
+              @retry-quote="handleRetryQuote"
               @retry="retryShop"
               @login="handleRequireAuth"
               @recheck-features="handleRecheckFeatures"
@@ -232,8 +251,6 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
               :provider-tooltips="settleProviderTooltips"
               :provider-disabled="settleProviderDisabled"
               :provider-friend-actions="settleProviderFriendActions"
-              :status-hint="settleStatusHint"
-              :point-diff="isGamesTab ? 0 : pointDiff"
               :loading="isSettleLoading"
               @select-provider="handleSelectSettleProvider"
               @add-friend="handleAddProviderFriend"
@@ -264,28 +281,20 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
                 >
                   <template #target-actions>
                     <output
+                      v-if="!isGamesTab || selectedGamePayableText || gameDiscountRateLabel"
                       class="community-awards-page__target-price"
                       :aria-label="priceAriaLabel"
+                      :title="isGamesTab ? gameDiscountRateTooltip || undefined : undefined"
                     >
-                      <template v-if="isFreeDiscounted">
-                        <s class="community-awards-page__target-price-original">
-                          {{ originalPriceText }}
-                        </s>
-                        <span class="community-awards-page__target-discount">免费</span>
-                      </template>
-                      <template v-else-if="isGamesTab">
-                        <s
-                          v-if="originalPriceText"
-                          class="community-awards-page__target-price-original"
-                        >
-                          {{ originalPriceText }}
-                        </s>
-                        <span>{{ payablePriceText }}</span>
+                      <template v-if="isGamesTab">
+                        <template v-if="selectedGamePayableText">
+                          {{ selectedGamePayableText }}
+                        </template>
                         <span
-                          v-if="gameDiscountBadgeText"
+                          v-if="gameDiscountRateLabel"
                           class="community-awards-page__target-discount"
                         >
-                          {{ gameDiscountBadgeText }}
+                          {{ gameDiscountRateLabel }}
                         </span>
                       </template>
                       <template v-else>{{ payablePriceText }}</template>
@@ -295,6 +304,7 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
                         class="community-awards-page__buy-button"
                         type="button"
                         :disabled="isBuyButtonDisabled"
+                        :aria-busy="isBuyButtonBusy || undefined"
                         @click="handleBuyClick"
                       >
                         {{ buyButtonLabel }}
@@ -363,10 +373,14 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
     />
 
     <GamePurchaseDialog
+      v-if="isPurchaseDialogOpen"
       ref="purchaseDialogRef"
       :open="isPurchaseDialogOpen"
       :token="accessToken"
       :game="selectedGame"
+      :option="selectedGameOption"
+      :quote="gameQuote"
+      :app-id="activeStorePage?.app_id ?? selectedGame?.app_id ?? null"
       :recipient-steam-id="boundSteamId"
       :service-name="selectedGameProviderName"
       :provider-id="eligibilityProviderId"
@@ -374,22 +388,9 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
       :error="purchaseErrorMessage"
       @close="handleClosePurchaseDialog"
       @submit="handlePurchaseSubmit"
+      @quote-updated="handleQuoteUpdated"
       @unauthorized="handleGameUnauthorized"
       @forbidden="handlePurchaseForbidden"
-    />
-
-    <ServiceAccountFriendDialog
-      :open="isFriendDialogOpen"
-      :token="accessToken"
-      :binding-status="bindingStatus"
-      :eligibility="eligibilityData"
-      :eligibility-status="eligibilityStatus"
-      :eligibility-error="eligibilityError"
-      @close="handleCloseFriendDialog"
-      @bound="handleFriendDialogBound"
-      @conflict="handleFriendDialogConflict"
-      @recheck="handleFriendDialogRecheck"
-      @unauthorized="handleGameUnauthorized"
     />
   </section>
 </template>

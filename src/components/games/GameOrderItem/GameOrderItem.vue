@@ -16,12 +16,16 @@ const {
   isExpanded,
   detailId,
   orderNumberText,
+  displayName,
+  targetIdentifierText,
   createdAtText,
   fullCreatedAtText,
   fullExpiresAtText,
   fullPaidAtText,
   fullGiftedAtText,
   priceText,
+  steamPriceText,
+  discountRateLabel,
   errorMessage,
   isBusy,
   shouldShowActions,
@@ -44,9 +48,9 @@ const {
       <span class="game-order-item__id">{{ orderNumberText }}</span>
       <span
         class="game-order-item__account-cell"
-        :title="`${props.order.game_name} · ${props.order.recipient_steam_id}`"
+        :title="`${displayName} · ${props.order.recipient_steam_id}`"
       >
-        <span class="game-order-item__name">{{ props.order.game_name }}</span>
+        <span class="game-order-item__name">{{ displayName }}</span>
         <span class="game-order-item__recipient">{{ props.order.recipient_steam_id }}</span>
       </span>
       <span class="game-order-item__price">{{ priceText }}</span>
@@ -86,11 +90,19 @@ const {
           <dt>付款金额</dt>
           <dd>{{ priceText }}</dd>
         </div>
-        <div class="game-order-item__detail-row">
-          <dt>游戏名称</dt>
+        <div v-if="steamPriceText" class="game-order-item__detail-row">
+          <dt>Steam 价格</dt>
           <dd>
-            <span>{{ props.order.game_name }}</span>
-            <span class="game-order-item__sub-mono">App {{ props.order.app_id }}</span>
+            {{ steamPriceText }}<template v-if="discountRateLabel"> · {{ discountRateLabel }}</template>
+          </dd>
+        </div>
+        <div class="game-order-item__detail-row">
+          <dt>购买内容</dt>
+          <dd>
+            <span>{{ displayName }}</span>
+            <span v-if="targetIdentifierText" class="game-order-item__sub-mono">
+              {{ targetIdentifierText }}
+            </span>
           </dd>
         </div>
         <div class="game-order-item__detail-row">
@@ -132,17 +144,6 @@ const {
           <dt>礼物单号</dt>
           <dd class="game-order-item__mono">{{ props.order.gift_id }}</dd>
         </div>
-        <div
-          v-if="props.order.message"
-          class="game-order-item__detail-row game-order-item__detail-row--full"
-        >
-          <dt>赠礼留言</dt>
-          <dd>{{ props.order.message }}</dd>
-        </div>
-        <div v-if="props.order.signature" class="game-order-item__detail-row">
-          <dt>赠礼署名</dt>
-          <dd>{{ props.order.signature }}</dd>
-        </div>
       </dl>
 
       <p v-if="errorMessage" class="game-order-item__error" role="alert">
@@ -156,10 +157,9 @@ const {
             class="game-order-item__action is-paper"
             type="button"
             :disabled="isBusy"
-            :aria-busy="props.busyKind === 'pay'"
             @click="handlePay"
           >
-            {{ props.busyKind === 'pay' ? '支付中…' : '支付' }}
+            支付
           </button>
           <button
             class="game-order-item__action is-secondary"

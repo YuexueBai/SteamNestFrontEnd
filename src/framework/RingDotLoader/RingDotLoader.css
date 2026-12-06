@@ -1,0 +1,49 @@
+.ring-dot-loader {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--ring-loader-size, 28px);
+  height: var(--ring-loader-size, 28px);
+  color: var(--sn-paper, #ededed);
+}
+
+.ring-dot-loader__dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--ring-loader-dot, 5px);
+  height: var(--ring-loader-dot, 5px);
+  margin-top: calc(var(--ring-loader-dot, 5px) / -2);
+  margin-left: calc(var(--ring-loader-dot, 5px) / -2);
+  border-radius: 50%;
+  background: currentColor;
+  transform: rotate(calc(var(--dot-index) * 45deg))
+    translateY(calc(var(--ring-loader-radius, 10.5px) * -1));
+  animation: ring-dot-loader-pulse 1.04s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: calc(var(--dot-index) * -0.13s);
+  will-change: transform, opacity;
+}
+
+@keyframes ring-dot-loader-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.22;
+    transform: rotate(calc(var(--dot-index) * 45deg))
+      translateY(calc(var(--ring-loader-radius, 10.5px) * -1))
+      scale(0.72);
+  }
+  30% {
+    opacity: 1;
+    transform: rotate(calc(var(--dot-index) * 45deg))
+      translateY(calc(var(--ring-loader-radius, 10.5px) * -1))
+      scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-dot-loader__dot {
+    animation: none;
+    opacity: calc(0.25 + var(--dot-index) * 0.09);
+  }
+}

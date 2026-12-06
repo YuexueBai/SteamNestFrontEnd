@@ -1,9 +1,8 @@
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 
 import type { GameSummary } from '@/types/games'
 import {
   gameDiscountText,
-  gameInitial,
   gameNameOf,
   gameOriginalPriceText,
   gamePriceText,
@@ -12,7 +11,7 @@ import {
 
 export interface GameCardProps {
   game: GameSummary
-  selected?: boolean
+  loading?: boolean
 }
 
 export interface GameCardEmits {
@@ -23,57 +22,48 @@ export function useGameCardLogic(
   props: Readonly<GameCardProps>,
   emit: GameCardEmits,
 ) {
-  const coverLoadFailed = ref(false)
-
-  watch(
-    () => props.game.image_url,
-    () => {
-      coverLoadFailed.value = false
-    },
-  )
-
   const gameName = computed(() => gameNameOf(props.game))
-  const coverImageUrl = computed(() => safeImageUrl(props.game.image_url))
-  const shouldShowCover = computed(() => Boolean(coverImageUrl.value) && !coverLoadFailed.value)
-  const fallbackInitial = computed(() => gameInitial(gameName.value))
+  const coverSources = computed(() => {
+    const url = safeImageUrl(props.game.image_url)
+    return url ? [url] : []
+  })
   const currentPriceText = computed(() => gamePriceText(props.game.price))
   const originalPriceText = computed(() => gameOriginalPriceText(props.game.price))
   const discountBadgeText = computed(() => gameDiscountText(props.game.price))
 
-  // 可购状态由后端按服务账号余额判定；null 表示未知，保持可点。
-  const isBlocked = computed(() => props.game.purchasable === false)
+  // 解除整卡余额禁用：即使默认版余额不足，依然允许点击查看更便宜的 DLC 或其它版本。
+  const isDefaultBalanceInsufficient = computed(() => props.game.purchasable === false)
   const blockReasonText = computed(() => {
-    if (!isBlocked.value) return ''
-    if (props.game.purchase_block_reason === 'insufficient_balance') return '余额不足'
-    return '暂不可购买'
+    if (!isDefaultBalanceInsufficient.value) return ''
+    if (props.game.purchase_block_reason === 'insufficient_balance') {
+      return '默认版余额不足 · 点此查看 DLC'
+    }
+    return '点击查看可购项'
   })
 
   const cardAriaLabel = computed(() => {
-    const baseLabel = `${gameName.value}，${currentPriceText.value}`
-    return blockReasonText.value ? `${baseLabel}，${blockReasonText.value}` : baseLabel
+    const parts = [gameName.value, currentPriceText.value]
+    if (props.loading) {
+      parts.push('正在加载版本与 DLC')
+    } else if (blockReasonText.value) {
+      parts.push(blockReasonText.value)
+    }
+    return parts.join('，')
   })
 
-  function handleCoverError(): void {
-    coverLoadFailed.value = true
-  }
-
   function handleSelect(): void {
-    if (isBlocked.value) return
     emit('select', props.game)
   }
 
   return {
     gameName,
-    coverImageUrl,
-    shouldShowCover,
-    fallbackInitial,
+    coverSources,
     currentPriceText,
     originalPriceText,
     discountBadgeText,
-    isBlocked,
+    isDefaultBalanceInsufficient,
     blockReasonText,
     cardAriaLabel,
-    handleCoverError,
     handleSelect,
   }
 }

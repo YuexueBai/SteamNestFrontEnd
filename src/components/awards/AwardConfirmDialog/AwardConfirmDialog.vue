@@ -18,8 +18,8 @@ const {
   titleId,
   confirmSummaryText,
   priceSummaryLine,
-  isMultipleConfirmAwards,
   confirmArtSize,
+  confirmAwardRows,
   resultTitle,
   handleCloseRequest,
   handleDialogOpened,
@@ -36,54 +36,30 @@ const {
     @close="handleCloseRequest"
     @opened="handleDialogOpened"
   >
-    <article class="award-confirm-dialog">
-      <button
-        ref="closeButtonRef"
-        class="award-confirm-dialog__close"
-        type="button"
-        aria-label="关闭"
-        :disabled="props.submitting"
-        @click="handleCloseRequest"
-      >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 14 14"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <path d="M2 2l10 10M12 2 2 12" />
-        </svg>
-      </button>
-
+    <article ref="dialogCardRef" tabindex="-1" class="award-confirm-dialog">
       <template v-if="props.step === 'confirm'">
         <header>
           <h2 :id="titleId" class="award-confirm-dialog__title">确认送出</h2>
           <p class="award-confirm-dialog__description">{{ confirmSummaryText }}</p>
         </header>
 
-        <div
-          class="award-confirm-dialog__preview"
-          :class="{ 'award-confirm-dialog__preview--many': isMultipleConfirmAwards }"
-        >
-          <figure
-            v-for="award in props.confirmAwards"
-            :key="award.reactionid"
-            class="award-confirm-dialog__figure"
+        <div class="award-confirm-dialog__preview">
+          <div
+            v-for="(row, rowIndex) in confirmAwardRows"
+            :key="rowIndex"
+            class="award-confirm-dialog__preview-row"
           >
             <AwardArt
+              v-for="award in row"
+              :key="award.reactionid"
               :reactionid="award.reactionid"
               :label="getAwardTitle(award)"
+              :title="getAwardTitle(award)"
+              :aria-label="getAwardTitle(award)"
               :animated="false"
               :size="confirmArtSize"
             />
-            <figcaption class="award-confirm-dialog__caption">
-              {{ getAwardTitle(award) }}
-            </figcaption>
-          </figure>
+          </div>
         </div>
 
         <p class="award-confirm-dialog__price">{{ priceSummaryLine }}</p>
@@ -96,14 +72,6 @@ const {
         </p>
 
         <footer class="award-confirm-dialog__actions">
-          <button
-            class="award-confirm-dialog__button award-confirm-dialog__button--secondary"
-            type="button"
-            :disabled="props.submitting"
-            @click="handleCloseRequest"
-          >
-            返回
-          </button>
           <button
             class="award-confirm-dialog__button award-confirm-dialog__button--primary"
             type="button"

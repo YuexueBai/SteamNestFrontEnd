@@ -189,15 +189,6 @@
   transition: opacity 160ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 
-.awards-settle-panel__shortage-hint {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  font-weight: var(--sn-w-body, 380);
-  color: var(--sn-danger-text, #f0a3a6);
-  white-space: nowrap;
-}
-
 .awards-settle-panel__target-section {
   flex: none;
 }

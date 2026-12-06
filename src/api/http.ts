@@ -139,6 +139,10 @@ const BACKEND_MESSAGES: Record<string, string> = {
     '自动购买过于频繁，请稍后重试。',
   'Automatic purchase dry run completed; no wallet charge was made':
     '自动购买演练完成，未实际扣款。',
+  'Game delivery is disabled by configuration; payment confirmed without sending the Steam gift':
+    '当前已关闭游戏最终交货（STEAM_GAME_DELIVERY_ENABLED=false），付款已确认，未执行 Steam 扣款与发礼物。',
+  'Community award delivery is disabled by configuration; payment confirmed without sending Steam awards':
+    '当前已关闭社区荣誉最终交货（STEAM_AWARD_DELIVERY_ENABLED=false），付款已确认，未执行 Steam 荣誉发放。',
   'The game was purchased; waiting for the gift copy to appear in the account inventory':
     '游戏已扣款购买，正在等待礼物副本进入库存，请稍后重试赠送。',
   'The automatic purchase result is unconfirmed; check the Steam account before retrying':
@@ -180,7 +184,37 @@ const BACKEND_MESSAGES: Record<string, string> = {
   'A gift copy for this game already exists for the recipient':
     '该收礼人已存在这款游戏的礼物副本，已中止重复购买。',
   'Steam does not allow this game to be purchased as a gift':
-    'Steam 不允许该游戏作为礼物购买。',
+    'Steam 商店限制该项暂不支持作为礼物赠送。',
+  'Recipient does not own the required base game for this DLC':
+    '收礼账号尚未拥有该 DLC 所需的主游戏本体，无法赠送。',
+  'Recipient already owns this item or part of this bundle':
+    '收礼账号已拥有该内容（或已拥有整套捆绑包中的部分项目），无法重复赠送。',
+  'The quote has expired; please refresh the price and try again':
+    '报价已过期，请重新核算价格后再下单。',
+  'Invalid Steam store link or item identifier':
+    '无法识别该 Steam 商店链接，请粘贴 /app/、/sub/ 或 /bundle/ 页面链接。',
+  'Steam package details are not available':
+    '未获取到该 Steam 子包信息，可能已下架或当前地区不可用。',
+  'Steam bundle details are not available':
+    '未获取到该 Steam 捆绑包信息，可能已下架或当前地区不可用。',
+  'Steam did not return a valid quoted price': 'Steam 未返回有效报价，请稍后重试。',
+  'Quote requires a valid bundle_id': '缺少有效的捆绑包编号，无法试算价格。',
+  'Quote requires a valid package_id': '缺少有效的购买项编号，无法试算价格。',
+  'Bundle order requires a valid bundle_id': '缺少有效的捆绑包编号，无法创建订单。',
+  'Automatic purchase requires exactly one of package_id or bundle_id':
+    '缺少有效的购买标的，无法执行自动购买。',
+  'Steam could not initialize the wallet transaction': 'Steam 结账初始化失败，请稍后重试。',
+  'Steam could not quote the final price': 'Steam 未能返回最终结账报价，请稍后重试。',
+  'Steam checkout recipient did not match the order':
+    'Steam 结账收礼人与订单不一致，已中止操作。',
+  'The Steam cart price changed; automatic purchase aborted':
+    'Steam 购物车价格已变化，自动购买已中止。',
+  'The Steam cart currency does not match the order':
+    'Steam 购物车币种与订单不一致，自动购买已中止。',
+  'The Steam checkout currency does not match the order':
+    'Steam 结账币种与订单不一致，自动购买已中止。',
+  'The Steam checkout price changed; automatic purchase aborted':
+    'Steam 结账价格已变化，自动购买已中止。',
   'The Steam wallet country does not support this purchase':
     'Steam 钱包地区不支持该购买。',
   'Steam rejected the checkout because the account data is incomplete':
@@ -248,6 +282,12 @@ function readDetail(payload: unknown): unknown {
   return undefined
 }
 
+/** 提取后端响应中的字符串 detail 字段；非字符串返回空串。 */
+export function readErrorDetail(payload: unknown): string {
+  const detail = readDetail(payload)
+  return typeof detail === 'string' ? detail : ''
+}
+
 /** 读取后端 AppError 返回的结构化错误码。 */
 export function apiErrorCode(payload: unknown): string | null {
   if (!payload || typeof payload !== 'object' || !('code' in payload)) return null
@@ -290,8 +330,28 @@ const EMAIL_COOLDOWN_RE =
   /^Please wait (\d+) seconds before requesting another verification code$/i
 const EMAIL_SMTP_REJECTED_RE = /^Failed to send verification email \(SMTP \d+\)$/i
 
+/** 结构化 AppError.code → 中文文案（优先于英文 detail 精确匹配）。 */
+const CODE_MESSAGES: Record<string, string> = {
+  steam_account_already_bound: '当前账号已绑定 Steam，如需更换请先解绑。',
+  steam_id_bound_elsewhere: '该 Steam 账号已被其他账号绑定。',
+  steam_binding_conflict: 'Steam 绑定状态已变化，请刷新后重试。',
+  steam_profile_not_found: '未找到对应的 Steam 账号，请检查 SteamID64。',
+  steam_api_not_configured: '服务端暂未配置 Steam 验证接口，暂时无法绑定。',
+  steam_api_rejected: 'Steam 验证接口异常，请稍后再试。',
+  steam_verify_timeout: '校验 Steam 账号超时，请稍后重试。',
+  steam_verify_failed: '暂时无法校验该 Steam 账号，请稍后重试。',
+  steam_not_bound: '请先绑定 Steam 账号。',
+  order_not_awaiting_payment: '当前订单不处于待支付状态。',
+  order_expired: '订单已超过支付期限，已自动取消。',
+  alipay_cny_only: '支付宝仅支持人民币（CNY）订单。',
+  alipay_zero_amount: '当前订单无需支付宝付款。',
+  alipay_already_paid: '该订单已在支付宝完成付款，正在刷新订单状态。',
+  service_account_disabled: '所选服务账号暂未启用，请重新选择。',
+}
+
 function describeStructuredError(payload: unknown): string | null {
   const code = apiErrorCode(payload)
+  if (!code) return null
   const params = apiErrorParams(payload)
 
   if (code === 'email_code_cooldown') {
@@ -310,7 +370,7 @@ function describeStructuredError(payload: unknown): string | null {
     return '验证码不正确，请检查后重试。'
   }
 
-  return null
+  return CODE_MESSAGES[code] ?? null
 }
 
 function describeError(payload: unknown, status: number): string {

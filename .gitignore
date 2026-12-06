@@ -11,6 +11,9 @@ avatars/providers/*
 !avatars/providers/.gitkeep
 *.local
 *.log
+*.db
+*.db-wal
+*.db-shm
 .DS_Store
 .idea
 .vscode/*

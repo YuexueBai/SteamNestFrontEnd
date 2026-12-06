@@ -2,6 +2,7 @@
 import { RouterLink, RouterView } from 'vue-router'
 
 import LoginDialog from '@/components/auth/LoginDialog/LoginDialog.vue'
+import AlipayQrDialog from '@/components/payments/AlipayQrDialog/AlipayQrDialog.vue'
 import SteamBindDialog from '@/components/steam/SteamBindDialog/SteamBindDialog.vue'
 import { ToastHost } from '@/framework'
 
@@ -24,7 +25,7 @@ const {
 <template>
   <div class="app-shell">
     <header class="app-header">
-      <RouterLink to="/" class="app-brand">SteamNest</RouterLink>
+      <RouterLink to="/rewards" class="app-brand">SteamNest</RouterLink>
     </header>
 
     <main class="app-main">
@@ -45,6 +46,7 @@ const {
       @unauthorized="handleSteamBindUnauthorized"
       @conflict="handleSteamBindConflict"
     />
+    <AlipayQrDialog />
     <ToastHost />
   </div>
 </template>

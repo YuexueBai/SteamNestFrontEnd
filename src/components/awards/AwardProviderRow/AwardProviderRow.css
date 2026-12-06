@@ -24,8 +24,8 @@
 .award-provider-row--selected {
   background: var(--sn-step-2, #232325);
   box-shadow:
-    0 0 0 2px rgba(226, 96, 60, 0.62),
-    0 0 0 6px rgba(226, 96, 60, 0.14);
+    0 0 0 2px rgba(76, 195, 138, 0.62),
+    0 0 0 6px rgba(76, 195, 138, 0.14);
 }
 
 .award-provider-row--disabled {
@@ -179,7 +179,7 @@
   transition: background-color 180ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 
-/* 圆点常态展示该账号的可赠送状态；选中状态由整行橙色光圈承担。
+/* 圆点常态展示该账号的可赠送状态；选中状态由整行绿色光圈承担。
    圆点用实心色，避免内环把颜色压缩成一圈细边、看起来发灰。 */
 .award-provider-row--available .award-provider-row__indicator {
   background: var(--sn-success, #4cc38a);

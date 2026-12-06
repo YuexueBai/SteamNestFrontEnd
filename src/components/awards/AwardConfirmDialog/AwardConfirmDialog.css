@@ -12,42 +12,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.award-confirm-dialog__close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: var(--sn-step-1, #0f0f10);
-  color: var(--sn-text-2, #a1a1a6);
-  cursor: pointer;
-  transition:
-    background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
-    color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
-}
-
-.award-confirm-dialog__close:hover:not(:disabled) {
-  background: var(--sn-step-2, #232325);
-  color: var(--sn-text, #ededed);
-}
-
-.award-confirm-dialog__close:focus-visible {
-  outline: 2px solid var(--sn-accent, #e2603c);
-  outline-offset: 2px;
-}
-
-.award-confirm-dialog__close:disabled {
-  cursor: default;
-  opacity: 0.5;
+.award-confirm-dialog:focus {
+  outline: none;
 }
 
 .award-confirm-dialog__title {
-  margin: 0 36px 8px 0;
+  margin: 0 0 8px;
   font-size: 19px;
   line-height: 1.35;
   font-weight: var(--sn-w-medium, 460);
@@ -63,28 +33,17 @@
 
 .award-confirm-dialog__preview {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  flex-direction: column;
+  align-items: center;
   gap: 12px;
   margin: 20px 0 16px;
 }
 
-.award-confirm-dialog__figure {
+.award-confirm-dialog__preview-row {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  max-width: 88px;
-  margin: 0;
-}
-
-.award-confirm-dialog__caption {
-  max-width: 88px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  color: var(--sn-text-3, #85858b);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
 }
 
 .award-confirm-dialog__price {
@@ -133,15 +92,6 @@
   transition:
     background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
     transform 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
-}
-
-.award-confirm-dialog__button--secondary {
-  background: var(--sn-step-2, #232325);
-  color: var(--sn-text, #ededed);
-}
-
-.award-confirm-dialog__button--secondary:hover:not(:disabled) {
-  background: var(--sn-step-4, #333336);
 }
 
 .award-confirm-dialog__button--primary {
@@ -204,6 +154,11 @@
     width: calc(100vw - 24px);
     padding: 20px;
   }
+
+  .award-confirm-dialog__preview,
+  .award-confirm-dialog__preview-row {
+    gap: 8px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -211,8 +166,7 @@
     animation: none;
   }
 
-  .award-confirm-dialog__button,
-  .award-confirm-dialog__close {
+  .award-confirm-dialog__button {
     transition: none;
   }
 }

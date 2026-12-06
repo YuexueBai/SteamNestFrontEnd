@@ -12,6 +12,9 @@ export interface SmartImageProps {
  * 多级回退媒体加载逻辑：
  * 按 `sources` 顺序尝试加载图片，失败自动降级下一项，全部失败后显示首字母占位；
  * `ready=false` 时等待清单就绪再触发首次加载，避免产生无版本号 + 有版本号的双次请求。
+ *
+ * 候选图在后台预加载，加载完成前保留当前已展示的图片（例如静态图 → 悬停动图），
+ * 避免切换瞬间整块区域回落到首字母占位。
  */
 export function useSmartImageLogic(props: Readonly<SmartImageProps>) {
   const deduplicatedSources = computed(() => {
@@ -25,39 +28,67 @@ export function useSmartImageLogic(props: Readonly<SmartImageProps>) {
     return uniqueUrls
   })
 
-  const currentSourceIndex = ref(0)
-  const isImageLoaded = ref(false)
+  /** 已成功加载并正在展示的图片；切换候选图时保留，等新图就绪后再替换。 */
+  const displayedUrl = ref('')
+  /** 后台预加载中的候选图地址，加载完成前不参与展示。 */
+  const pendingUrl = ref('')
+  const attemptIndex = ref(0)
+
+  function attemptNextSource(): void {
+    pendingUrl.value = ''
+    if (!props.ready) return
+
+    const sourceList = deduplicatedSources.value
+    while (attemptIndex.value < sourceList.length) {
+      const candidateUrl = sourceList[attemptIndex.value]
+      if (candidateUrl === displayedUrl.value) {
+        return
+      }
+      pendingUrl.value = candidateUrl
+      return
+    }
+  }
 
   watch(
-    () => deduplicatedSources.value.join('\n'),
+    () => [deduplicatedSources.value.join('\n'), props.ready] as const,
     () => {
-      currentSourceIndex.value = 0
-      isImageLoaded.value = false
+      attemptIndex.value = 0
+      if (!deduplicatedSources.value.length) {
+        displayedUrl.value = ''
+        pendingUrl.value = ''
+        return
+      }
+      attemptNextSource()
     },
+    { immediate: true },
   )
-
-  const currentImageUrl = computed(() => {
-    if (!props.ready) return ''
-    return deduplicatedSources.value[currentSourceIndex.value] ?? ''
-  })
 
   const fallbackInitial = computed(() => {
     const trimmedText = (props.fallbackText ?? '').trim()
     return trimmedText ? trimmedText.slice(0, 1).toUpperCase() : '?'
   })
 
-  function handleImageLoad(): void {
-    isImageLoaded.value = true
+  function readEventSource(event: Event): string {
+    return (event.currentTarget as HTMLImageElement | null)?.getAttribute('src') ?? ''
   }
 
-  function handleImageError(): void {
-    isImageLoaded.value = false
-    currentSourceIndex.value += 1
+  function handleImageLoad(event: Event): void {
+    // 丢弃已被替换的候选图迟到的 load 事件，避免展示错误的图片。
+    if (!pendingUrl.value || readEventSource(event) !== pendingUrl.value) return
+    displayedUrl.value = pendingUrl.value
+    pendingUrl.value = ''
+  }
+
+  function handleImageError(event: Event): void {
+    if (readEventSource(event) !== pendingUrl.value) return
+    pendingUrl.value = ''
+    attemptIndex.value += 1
+    attemptNextSource()
   }
 
   return {
-    isImageLoaded,
-    currentImageUrl,
+    displayedUrl,
+    pendingUrl,
     fallbackInitial,
     handleImageLoad,
     handleImageError,

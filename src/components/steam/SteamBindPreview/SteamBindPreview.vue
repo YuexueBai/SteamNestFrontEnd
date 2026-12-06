@@ -1,31 +1,17 @@
 <script setup lang="ts">
+import { SmartImage } from '@/framework'
+
 import { useSteamBindPreviewLogic, type SteamBindPreviewProps } from './SteamBindPreview'
 
 const props = defineProps<SteamBindPreviewProps>()
 
-const {
-  isAvatarLoadFailed,
-  avatarSource,
-  displayName,
-  avatarInitial,
-  safeProfileUrl,
-  handleAvatarError,
-} = useSteamBindPreviewLogic(props)
+const { avatarSources, displayName, safeProfileUrl } = useSteamBindPreviewLogic(props)
 </script>
 
 <template>
   <article class="steam-bind-preview" aria-label="Steam 账号预览">
     <span class="steam-bind-preview__avatar" aria-hidden="true">
-      <img
-        v-if="avatarSource && !isAvatarLoadFailed"
-        :src="avatarSource"
-        alt=""
-        loading="lazy"
-        decoding="async"
-        referrerpolicy="no-referrer"
-        @error="handleAvatarError"
-      />
-      <span v-else>{{ avatarInitial }}</span>
+      <SmartImage :sources="avatarSources" :fallback-text="displayName" />
     </span>
 
     <div class="steam-bind-preview__details">

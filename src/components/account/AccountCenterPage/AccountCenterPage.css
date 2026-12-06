@@ -209,19 +209,6 @@
   background: rgba(229, 72, 77, 0.22);
 }
 
-.action-button__danger-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 14px;
-  height: 14px;
-  border: 1px solid currentColor;
-  border-radius: 3px;
-  font-family: var(--sn-mono, ui-monospace, Consolas, monospace);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
-}
-
 .action-button:active:not(:disabled) {
   transform: translateY(1px);
 }
@@ -290,7 +277,8 @@
   bottom: -1px;
   height: 2px;
   border-radius: 1px;
-  background: var(--sn-accent, #e2603c);
+  /* 单状态选中统一用 success 绿，对齐荣誉卡勾选。 */
+  background: var(--sn-success, #4cc38a);
 }
 
 .orders-tabs__item:focus-visible {

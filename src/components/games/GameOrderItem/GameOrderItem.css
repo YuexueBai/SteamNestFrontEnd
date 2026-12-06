@@ -150,10 +150,6 @@
   min-width: 0;
 }
 
-.game-order-item__detail-row--full {
-  grid-column: 1 / -1;
-}
-
 .game-order-item__detail-row dt {
   margin: 0;
   font-size: 11px;

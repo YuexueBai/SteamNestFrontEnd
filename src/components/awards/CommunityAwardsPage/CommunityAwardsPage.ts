@@ -1,12 +1,15 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRef, useTemplateRef, watch } from 'vue'
 
+import { fetchGamePricing } from '@/api/games'
 import { ApiError } from '@/api/http'
 import { fetchServiceFriendRequest, requestServiceAccountFriend } from '@/api/steam'
 import { useCommunityAwards, type AwardNotice, type AwardNoticeType } from '@/composables/useCommunityAwards'
+import { useGameOptionPicker } from '@/composables/useGameOptionPicker'
 import { useGameOrders } from '@/composables/useGameOrders'
 import { useGameShop } from '@/composables/useGameShop'
 import { useGiftEligibility } from '@/composables/useGiftEligibility'
 import { useIdentityGate } from '@/composables/useIdentityGate'
+import { useAlipayPaymentStore } from '@/stores/alipayPayment'
 import { useAuthStore } from '@/stores/auth'
 import { useFeaturesStore } from '@/stores/features'
 import { useSteamBindingStore } from '@/stores/steamBinding'
@@ -14,17 +17,22 @@ import type {
   AwardOrder,
   AwardProviderView,
   ProviderDotState,
-  SteamAccount,
 } from '@/types/awards'
-import type { GameSummary } from '@/types/games'
+import type {
+  GameGiftQuote,
+  GamePricing,
+  GamePurchaseOption,
+  GameSummary,
+} from '@/types/games'
 import type { GiftProvider } from '@/types/gifts'
-import type { ServiceFriendRequest } from '@/types/steam'
+import type { ServiceFriendRequest, SteamAccount } from '@/types/steam'
 import { formatCents, listPriceCents } from '@/utils/awards'
 import {
   formatGameDateTime,
-  gameDiscountText,
-  gameOriginalPriceText,
-  gamePriceText,
+  formatGameDiscountRate,
+  gamePayablePriceText,
+  isStoreLinkInput,
+  optionRequiresLiveQuote,
 } from '@/utils/games'
 
 import type { ProviderFriendAction } from '../AwardProviderRow/AwardProviderRow'
@@ -79,6 +87,8 @@ function giftProviderStatusLabel(provider: GiftProvider): string {
       return `好友 ${provider.friendship_days ?? 0} 天 · 需满 ${provider.required_friend_days} 天`
     case 'friend_since_unknown':
       return provider.eligible ? '好友时长未知 · 可赠送' : '好友时长未知'
+    case 'unchecked':
+      return '登录后查看好友状态'
     case 'unavailable':
       return '暂时不可用'
     default:
@@ -91,6 +101,7 @@ export function useCommunityAwardsPageLogic(
   emit: CommunityAwardsPageEmitFn,
 ) {
   const authStore = useAuthStore()
+  const alipayPaymentStore = useAlipayPaymentStore()
   const bindingStore = useSteamBindingStore()
   const featuresStore = useFeaturesStore()
   const identityGate = useIdentityGate()
@@ -103,6 +114,9 @@ export function useCommunityAwardsPageLogic(
     (nextTab) => {
       if (nextTab !== activeTab.value) {
         activeTab.value = nextTab
+      }
+      if (nextTab === 'games') {
+        void ensureGamesLoaded()
       }
     },
   )
@@ -126,7 +140,6 @@ export function useCommunityAwardsPageLogic(
     bindingAccount,
     bindingError,
     selectedPoints,
-    pointDiff,
     cta,
     submitting,
     dialogStep,
@@ -163,12 +176,13 @@ export function useCommunityAwardsPageLogic(
   // 游戏赠送状态：按需加载，与社区荣誉共享工作台、服务账号列表与收礼账号条。
   const gameNotice = ref<AwardNotice | null>(null)
   let gameNoticeTimer: ReturnType<typeof setTimeout> | null = null
+  const gamePricing = ref<GamePricing | null>(null)
+  let gamePricingTask: Promise<void> | null = null
   const selectedGame = ref<GameSummary | null>(null)
   const isPurchaseDialogOpen = ref(false)
   const isPurchaseSubmitting = ref(false)
   const purchaseErrorMessage = ref('')
   const purchaseDialogRef = useTemplateRef<GamePurchaseDialogHandle>('purchaseDialogRef')
-  const isFriendDialogOpen = ref(false)
   const serviceFriendRequest = ref<ServiceFriendRequest | null>(null)
   const friendRequestSendingId = ref<string | null>(null)
   const friendRequestNowMs = ref(Date.now())
@@ -194,7 +208,6 @@ export function useCommunityAwardsPageLogic(
   }
 
   function handleGameUnauthorized(): void {
-    isFriendDialogOpen.value = false
     isPurchaseDialogOpen.value = false
     isPurchaseSubmitting.value = false
     identityGate.handleUnauthorized()
@@ -210,12 +223,10 @@ export function useCommunityAwardsPageLogic(
     items: shopItems,
     status: shopStatus,
     error: shopError,
-    statusLine: shopStatusLine,
     loadFeatured,
     search: searchShop,
     retry: retryShop,
     reloadCurrent: reloadShop,
-    reset: resetShop,
   } = useGameShop({
     onUnauthorized: handleGameUnauthorized,
     onForbidden: () => {
@@ -227,7 +238,6 @@ export function useCommunityAwardsPageLogic(
   const {
     data: eligibilityData,
     status: eligibilityStatus,
-    error: eligibilityError,
     requiresBinding,
     providers: eligibilityProviders,
     providersStatus: eligibilityProvidersStatus,
@@ -239,13 +249,48 @@ export function useCommunityAwardsPageLogic(
     loadProviders: loadGiftProviders,
     refreshProvider: refreshGiftProvider,
     clear: clearEligibility,
-  } = useGiftEligibility({ onUnauthorized: handleGameUnauthorized })
+    clearFriendState: clearEligibilityFriendState,
+  } = useGiftEligibility({
+    onUnauthorized: handleGameUnauthorized,
+    canCheckEligibility: () => isAuthenticated.value && isSteamBound.value,
+  })
 
   const accessToken = computed(() => authStore.session?.accessToken ?? '')
   const isAuthenticated = computed(() => authStore.isAuthenticated)
   const isSteamBound = computed(() => bindingStore.status === 'bound')
-  const bindingStatus = computed(() => bindingStore.status)
   const boundSteamId = computed(() => bindingStore.account?.steam_id ?? '')
+
+  const {
+    activeStorePage,
+    activeCoverUrl,
+    storePageStatus,
+    storePageError,
+    inspectingAppId,
+    isInOptionsView,
+    selectedOptionKey,
+    selectedOption: selectedGameOption,
+    quote: gameQuote,
+    quoteStatus: gameQuoteStatus,
+    quoteError: gameQuoteError,
+    effectivePrice: effectiveGamePrice,
+    optionBlockMessage: gameOptionBlockMessage,
+    isOptionBlocked: isGameOptionBlocked,
+    inspectGame,
+    resolveUrl: resolveGameUrl,
+    selectOption: selectGameOption,
+    runQuote: runGameQuote,
+    clearQuote: clearGameQuote,
+    refreshForProvider: refreshOptionsForProvider,
+    exitOptionsView,
+  } = useGameOptionPicker({
+    providerId: () => eligibilityProviderId.value,
+    canQuote: () =>
+      isAuthenticated.value && isSteamBound.value && eligibilityView.value.canPurchase,
+    onUnauthorized: handleGameUnauthorized,
+    onForbidden: () => {
+      void featuresStore.load(true)
+    },
+  })
   const selectedGameProviderName = computed(
     () =>
       eligibilitySelectedProvider.value?.nickname ||
@@ -331,20 +376,41 @@ export function useCommunityAwardsPageLogic(
     void handleRefreshGameEligibility()
   }
 
+  function ensureGamePricingLoaded(): Promise<void> {
+    if (gamePricing.value) return Promise.resolve()
+    if (gamePricingTask) return gamePricingTask
+    gamePricingTask = fetchGamePricing()
+      .then((data) => {
+        gamePricing.value = data
+      })
+      .catch(() => {
+        // 公开折扣读取失败时不阻塞页面；后续选中游戏仍可从价格快照回填系数。
+      })
+      .finally(() => {
+        gamePricingTask = null
+      })
+    return gamePricingTask
+  }
+
   function ensureGamesLoaded(): Promise<void> {
-    if (!isGamesTab.value || !isAuthenticated.value) return Promise.resolve()
+    if (!isGamesTab.value) return Promise.resolve()
+    void ensureGamePricingLoaded()
     if (gamesLoadTask) return gamesLoadTask
 
     gamesLoadTask = (async () => {
       if (featuresStore.status === 'idle' || featuresStore.status === 'error') {
         void featuresStore.load()
       }
-      if (bindingStore.status === 'idle') {
-        void bindingStore.load()
-      }
-      if (bindingStore.status === 'bound') {
-        void loadEligibility(false)
-        void loadServiceFriendRequest()
+      if (isAuthenticated.value) {
+        if (bindingStore.status === 'idle') {
+          void bindingStore.load()
+        }
+        if (bindingStore.status === 'bound') {
+          void loadEligibility(false)
+          void loadServiceFriendRequest()
+        } else if (eligibilityProvidersStatus.value === 'idle') {
+          void loadGiftProviders(false)
+        }
       } else if (eligibilityProvidersStatus.value === 'idle') {
         void loadGiftProviders(false)
       }
@@ -358,16 +424,19 @@ export function useCommunityAwardsPageLogic(
     return gamesLoadTask
   }
 
-  function resetGamesState(): void {
-    resetShop()
-    clearEligibility()
+  function clearAuthenticatedGameState(): void {
+    clearGameQuote()
     clearServiceFriendRequest()
-    selectedGame.value = null
     isPurchaseDialogOpen.value = false
     isPurchaseSubmitting.value = false
     purchaseErrorMessage.value = ''
-    isFriendDialogOpen.value = false
     clearGameNotice()
+    if (isGamesTab.value) {
+      clearEligibilityFriendState()
+      void loadGiftProviders(true)
+    } else {
+      clearEligibility()
+    }
   }
 
   function setActiveTab(tab: CommunityAwardsTab): void {
@@ -381,7 +450,7 @@ export function useCommunityAwardsPageLogic(
 
   onMounted(() => {
     void initialize()
-    if (isGamesTab.value && isAuthenticated.value) {
+    if (isGamesTab.value) {
       void ensureGamesLoaded()
     }
     window.addEventListener('focus', handleWindowFocusOrVisible)
@@ -407,7 +476,7 @@ export function useCommunityAwardsPageLogic(
 
   watch(isAuthenticated, (authenticated) => {
     if (!authenticated) {
-      resetGamesState()
+      clearAuthenticatedGameState()
       return
     }
     if (isGamesTab.value) {
@@ -425,10 +494,13 @@ export function useCommunityAwardsPageLogic(
         return
       }
       if (status === 'unbound' && previousStatus !== 'unbound') {
-        clearEligibility()
+        clearEligibilityFriendState()
         clearServiceFriendRequest()
-        if (isGamesTab.value) {
-          void loadGiftProviders(false)
+        if (
+          isGamesTab.value &&
+          (previousStatus === 'bound' || eligibilityProvidersStatus.value === 'idle')
+        ) {
+          void loadGiftProviders(true)
         }
       }
     },
@@ -445,15 +517,27 @@ export function useCommunityAwardsPageLogic(
   })
 
   watch(shopAvailabilityState, (state) => {
-    if (!isGamesTab.value || state !== 'open' || !isAuthenticated.value) return
+    if (!isGamesTab.value || state !== 'open') return
     if (shopStatus.value === 'idle') void loadFeatured()
     else if (shopStatus.value === 'ready') void reloadShop()
   })
 
   watch(eligibilityProviderId, () => {
-    if (!isGamesTab.value || !isAuthenticated.value || shopStatus.value !== 'ready') return
-    void reloadShop()
+    if (!isGamesTab.value) return
+    if (shopStatus.value === 'ready') void reloadShop()
+    if (activeStorePage.value) void refreshOptionsForProvider()
   })
+
+  watch(
+    () => [isSteamBound.value, eligibilityView.value.canPurchase] as const,
+    ([boundNow, canPurchaseNow]) => {
+      if (!isGamesTab.value || !boundNow || !canPurchaseNow) return
+      const opt = selectedGameOption.value
+      if (opt && optionRequiresLiveQuote(opt) && gameQuoteStatus.value === 'idle') {
+        void runGameQuote(opt, false)
+      }
+    },
+  )
 
   watch(shopItems, (items) => {
     if (!selectedGame.value) return
@@ -484,7 +568,6 @@ export function useCommunityAwardsPageLogic(
   const isSettleLoading = computed(() => {
     if (isGamesTab.value) {
       return (
-        isAuthenticated.value &&
         eligibilityProvidersStatus.value === 'loading' &&
         eligibilityProviders.value.length === 0 &&
         providers.value.length === 0
@@ -531,7 +614,7 @@ export function useCommunityAwardsPageLogic(
 
   const gameProviderSubtitles = computed<Record<string, string>>(() => {
     const result: Record<string, string> = {}
-    const isLoadingProviders = isAuthenticated.value && eligibilityProvidersStatus.value === 'loading'
+    const isLoadingProviders = eligibilityProvidersStatus.value === 'loading'
     for (const item of gameProviderViews.value) {
       const giftProvider = giftProviderMap.value.get(item.steam_id)
       if (giftProvider) {
@@ -558,7 +641,12 @@ export function useCommunityAwardsPageLogic(
       const name = item.nickname || item.steam_id
       const subtitle = gameProviderSubtitles.value[item.steam_id] ?? '可用余额 —'
       if (giftProvider) {
-        const status = giftProviderStatusLabel(giftProvider)
+        const status =
+          giftProvider.reason === 'unchecked'
+            ? isAuthenticated.value
+              ? '绑定 Steam 后查看好友状态'
+              : '登录后查看好友状态'
+            : giftProviderStatusLabel(giftProvider)
         const base = `${name}：${subtitle} · ${status}`
         result[item.steam_id] = giftProvider.error ? `${base}（${giftProvider.error}）` : base
       } else {
@@ -713,20 +801,35 @@ export function useCommunityAwardsPageLogic(
     isGamesTab.value ? gameProviderFriendActions.value : undefined,
   )
 
-  // 游戏模式下的应付价格与购买按钮状态。
-  const isGameBalanceBlocked = computed(() => selectedGame.value?.purchasable === false)
-  const gameBalanceBlockedMessage = computed(() => {
-    if (!isGameBalanceBlocked.value) return ''
-    return selectedGame.value?.purchase_block_reason === 'insufficient_balance'
-      ? '服务账号余额不足'
-      : '当前服务账号暂不可购买'
-  })
+  // 游戏模式下的应付价格与购买按钮状态（仅在进入游戏详情并选中具体购买项后生效）。
+  const hasGameSelection = computed(
+    () => isInOptionsView.value && Boolean(selectedGameOption.value),
+  )
+  const isGameQuoting = computed(() => gameQuoteStatus.value === 'loading')
+  const requiresGameLiveQuote = computed(() => optionRequiresLiveQuote(selectedGameOption.value))
+  const isGameBalanceBlocked = computed(
+    () => hasGameSelection.value && isGameOptionBlocked.value,
+  )
+  const gameBalanceBlockedMessage = computed(() =>
+    hasGameSelection.value ? gameOptionBlockMessage.value : '',
+  )
   const isGameEligibilityBlocked = computed(
     () => isSteamBound.value && !eligibilityView.value.canPurchase,
   )
+  const isGameQuoteWaiting = computed(
+    () =>
+      requiresGameLiveQuote.value &&
+      isSteamBound.value &&
+      eligibilityView.value.canPurchase &&
+      (isGameQuoting.value || gameQuoteStatus.value === 'error'),
+  )
   const gameStatusHint = computed(() => {
-    if (!selectedGame.value) return '选择一款游戏后继续'
+    if (!hasGameSelection.value) return '进入游戏选择购买项后继续'
+    if (isGameQuoting.value) return '正在按你的 Steam 库核算价格…'
     if (isGameBalanceBlocked.value) return gameBalanceBlockedMessage.value
+    if (gameQuoteStatus.value === 'error' && requiresGameLiveQuote.value) {
+      return gameQuoteError.value || '核算捆绑包价格失败，请重试'
+    }
     if (isTargetLoading.value) return '正在读取绑定状态'
     if (bindingError.value) return bindingError.value
     if (!isSteamBound.value) return '绑定 Steam 后才能赠送'
@@ -736,20 +839,14 @@ export function useCommunityAwardsPageLogic(
   })
   const isGameBuyDisabled = computed(
     () =>
-      !selectedGame.value ||
+      !hasGameSelection.value ||
       !isSteamBound.value ||
       isTargetLoading.value ||
       eligibilityView.value.loading ||
       isGameEligibilityBlocked.value ||
       isGameBalanceBlocked.value ||
+      isGameQuoteWaiting.value ||
       isPurchaseSubmitting.value,
-  )
-  const showGameAddFriendAction = computed(
-    () =>
-      isGamesTab.value &&
-      isAuthenticated.value &&
-      isSteamBound.value &&
-      eligibilityView.value.showAddFriend,
   )
   const showGameRefreshEligibilityAction = computed(
     () => isGamesTab.value && isAuthenticated.value && isSteamBound.value,
@@ -757,50 +854,54 @@ export function useCommunityAwardsPageLogic(
   const isGameEligibilityRefreshing = computed(
     () => eligibilityStatus.value === 'loading' || eligibilityProvidersStatus.value === 'loading',
   )
-  const settleStatusHint = computed<string | undefined>(() => {
-    if (!isGamesTab.value) return undefined
-    if (isGameBalanceBlocked.value) return gameBalanceBlockedMessage.value
-    return ''
-  })
-
-  // 应付价格移到收礼账号卡片里，与购买按钮放在一起。
+  // 应付价格（荣誉）与折扣系数/折后价（游戏）展示在收礼账号卡片里，与购买按钮放在一起。
   const listPriceAmountCents = computed(() =>
     pricing.value ? listPriceCents(selectedPoints.value, pricing.value) : 0,
   )
-  const isFreeDiscounted = computed(
-    () => !isGamesTab.value && Boolean(pricing.value?.free_mode) && selectedPoints.value > 0,
+  const activeGameDisplayPrice = computed(() =>
+    hasGameSelection.value ? effectiveGamePrice.value : null,
   )
-  const originalPriceText = computed(() => {
-    if (isGamesTab.value) {
-      return gameOriginalPriceText(selectedGame.value?.price ?? null)
-    }
-    return pricing.value ? formatCents(listPriceAmountCents.value, pricing.value.currency) : ''
+  const selectedGamePayableText = computed(() => {
+    if (!isGamesTab.value || !hasGameSelection.value || !activeGameDisplayPrice.value) return ''
+    return gamePayablePriceText(activeGameDisplayPrice.value)
+  })
+  const effectiveGameDiscountRateBps = computed(
+    () =>
+      gamePricing.value?.rate_bps ??
+      activeGameDisplayPrice.value?.discount_rate_bps ??
+      null,
+  )
+  const gameDiscountRateLabel = computed(() =>
+    isGamesTab.value ? formatGameDiscountRate(effectiveGameDiscountRateBps.value) : '',
+  )
+  const gameDiscountRateTooltip = computed(() => {
+    if (!isGamesTab.value || !gameDiscountRateLabel.value) return ''
+    return `按服务账号 Steam 最终下单价的 ${gameDiscountRateLabel.value} 结算（0.01 向下取整）`
   })
   const payablePriceText = computed(() => {
-    if (isGamesTab.value) {
-      return selectedGame.value ? gamePriceText(selectedGame.value.price) : '—'
-    }
+    if (isGamesTab.value) return ''
     if (selectedPoints.value <= 0 || !pricing.value) return '—'
     return formatCents(listPriceAmountCents.value, pricing.value.currency)
   })
-  const gameDiscountBadgeText = computed(() =>
-    isGamesTab.value ? gameDiscountText(selectedGame.value?.price ?? null) : '',
-  )
   const priceAriaLabel = computed(() => {
     if (isGamesTab.value) {
-      return `应付 ${payablePriceText.value}`
+      if (selectedGamePayableText.value) {
+        return gameDiscountRateLabel.value
+          ? `应付 ${selectedGamePayableText.value}，当前折扣 ${gameDiscountRateLabel.value}`
+          : `应付 ${selectedGamePayableText.value}`
+      }
+      return gameDiscountRateLabel.value
+        ? `当前折扣 ${gameDiscountRateLabel.value}`
+        : '当前折扣'
     }
     if (selectedPoints.value <= 0 || !pricing.value) return '应付 —'
-    if (isFreeDiscounted.value) {
-      return `应付：原价 ${formatCents(listPriceAmountCents.value, pricing.value.currency)}，测试期免费`
-    }
     return `应付 ${payablePriceText.value}`
   })
   const buyButtonLabel = computed(() => {
     if (isGamesTab.value) {
       return isPurchaseSubmitting.value ? '处理中…' : '购买'
     }
-    return '购买'
+    return submitting.value ? '处理中…' : '购买'
   })
   const buyButtonTooltip = computed(() => {
     if (isGamesTab.value) {
@@ -808,12 +909,16 @@ export function useCommunityAwardsPageLogic(
         ? `暂不可购买：${gameStatusHint.value}`
         : '购买并赠送'
     }
+    if (submitting.value) return '正在创建订单…'
     return cta.value.disabled ? `暂不可购买：${cta.value.label}` : '购买荣誉'
   })
   const isBuyButtonDisabled = computed(() => {
     if (isGamesTab.value) return isGameBuyDisabled.value
-    return cta.value.disabled || !pricing.value
+    return cta.value.disabled || !pricing.value || submitting.value
   })
+  const isBuyButtonBusy = computed(() =>
+    isGamesTab.value ? isPurchaseSubmitting.value : submitting.value,
+  )
   const activeNotice = computed(() => (isGamesTab.value ? gameNotice.value : notice.value))
 
   const isDialogOpen = computed(() => dialogStep.value !== 'closed')
@@ -837,15 +942,47 @@ export function useCommunityAwardsPageLogic(
     void guardCheckout()
   }
 
-  function handleSelectGame(game: GameSummary): void {
-    selectedGame.value = game
+  async function handleSelectGame(game: GameSummary): Promise<void> {
+    if (inspectingAppId.value === game.app_id) return
+    const page = await inspectGame(game)
+    if (page) {
+      selectedGame.value = game
+    }
+  }
+
+  function handleExitOptions(): void {
+    selectedGame.value = null
+    exitOptionsView()
+  }
+
+  function handleSelectOption(option: GamePurchaseOption): void {
+    selectGameOption(option)
+  }
+
+  function handleRetryQuote(): void {
+    void runGameQuote(selectedGameOption.value, true)
+  }
+
+  function handleQuoteUpdated(updated: GameGiftQuote): void {
+    gameQuote.value = updated
+    gameQuoteStatus.value = 'ready'
+    gameQuoteError.value = ''
   }
 
   function handleShowFeaturedGames(): void {
+    selectedGame.value = null
+    exitOptionsView()
     void loadFeatured()
   }
 
   function handleShopSearch(query: string): void {
+    if (isStoreLinkInput(query)) {
+      selectedGame.value = null
+      void resolveGameUrl(query)
+      return
+    }
+    selectedGame.value = null
+    exitOptionsView()
     void searchShop(query)
   }
 
@@ -910,36 +1047,6 @@ export function useCommunityAwardsPageLogic(
     await loadServiceFriendRequest()
   }
 
-  function handleOpenFriendDialog(): void {
-    if (!isAuthenticated.value) return
-    isFriendDialogOpen.value = true
-    if (isSteamBound.value && eligibilityStatus.value === 'idle') {
-      void loadEligibility(false)
-    }
-  }
-
-  function handleCloseFriendDialog(): void {
-    isFriendDialogOpen.value = false
-  }
-
-  function handleFriendDialogBound(account: SteamAccount): void {
-    bindingStore.setBound(account)
-    if (eligibilityStatus.value !== 'ready') void loadEligibility(false)
-    void loadServiceFriendRequest()
-  }
-
-  function handleFriendDialogConflict(): void {
-    void bindingStore.load(true)
-  }
-
-  function handleFriendDialogRecheck(): void {
-    if (isSteamBound.value) {
-      void handleRefreshGameEligibility()
-      return
-    }
-    void bindingStore.load(true)
-  }
-
   function handleClosePurchaseDialog(): void {
     if (isPurchaseSubmitting.value) return
     isPurchaseDialogOpen.value = false
@@ -947,8 +1054,7 @@ export function useCommunityAwardsPageLogic(
   }
 
   async function handleStartGamePurchase(): Promise<void> {
-    const game = selectedGame.value
-    if (!game || game.purchasable === false) return
+    if (!hasGameSelection.value || isGameBalanceBlocked.value) return
 
     const wasBound = isSteamBound.value
     const account = await identityGate.promptBind({ context: 'checkout' })
@@ -971,23 +1077,60 @@ export function useCommunityAwardsPageLogic(
     isPurchaseDialogOpen.value = true
   }
 
-  async function handlePurchaseSubmit(message: string): Promise<void> {
+  async function handlePurchaseSubmit(dialogQuote: GameGiftQuote | null): Promise<void> {
+    const option = selectedGameOption.value
     const game = selectedGame.value
-    if (!game || isPurchaseSubmitting.value) return
+    if ((!option && !game) || isPurchaseSubmitting.value) return
 
     isPurchaseSubmitting.value = true
     purchaseErrorMessage.value = ''
 
-    const result = await createGameOrder(game.app_id, message, eligibilityProviderId.value)
+    const result = option
+      ? await createGameOrder({
+          appId:
+            activeStorePage.value?.app_id ??
+            option.parent_app_id ??
+            option.target_app_id ??
+            game?.app_id ??
+            0,
+          itemType: option.item_type,
+          packageId: option.package_id,
+          bundleId: option.bundle_id,
+          targetAppId: option.target_app_id,
+          optionName: option.name,
+          quoteId: dialogQuote?.quote_id ?? gameQuote.value?.quote_id ?? null,
+          providerSteamId: eligibilityProviderId.value,
+        })
+      : await createGameOrder(game!.app_id, eligibilityProviderId.value)
     isPurchaseSubmitting.value = false
+
+    const fallbackTitle = option?.name || game?.name || '所选内容'
 
     if (result.ok) {
       isPurchaseDialogOpen.value = false
+      void reloadShop()
+      if (activeStorePage.value) void refreshOptionsForProvider()
+      const orderDisplayName = result.order.option_name || result.order.game_name || fallbackTitle
+      if (result.order.status === 'pending_payment') {
+        const opened = await alipayPaymentStore.openQrCheckout({
+          orderType: 'game',
+          orderId: result.order.id,
+          onPaid: (syncResult) => {
+            showGameNotice(
+              'success',
+              syncResult.message ||
+                `「${orderDisplayName}」支付成功，正在为您赠送游戏。`,
+            )
+            void reloadShop()
+          },
+          onUnauthorized: handleGameUnauthorized,
+        })
+        if (opened.opened) return
+      }
       showGameNotice(
         'success',
-        `已下单「${result.order.game_name || game.name}」，请在 15 分钟内完成支付。`,
+        `已下单「${orderDisplayName}」，请在 15 分钟内完成支付。`,
       )
-      void reloadShop()
       return
     }
 
@@ -1008,6 +1151,7 @@ export function useCommunityAwardsPageLogic(
     if (result.kind === 'conflict') {
       void loadEligibility(true)
       void reloadShop()
+      if (activeStorePage.value) void refreshOptionsForProvider()
       void purchaseDialogRef.value?.reloadDetail()
     }
   }
@@ -1054,7 +1198,6 @@ export function useCommunityAwardsPageLogic(
     bindingAccount,
     bindingError,
     selectedPoints,
-    pointDiff,
     submitting,
     dialogError,
     confirmAwards,
@@ -1082,14 +1225,15 @@ export function useCommunityAwardsPageLogic(
     isSettleLoading,
     isCatalogEmpty,
     isTargetLoading,
-    isFreeDiscounted,
-    originalPriceText,
     payablePriceText,
-    gameDiscountBadgeText,
+    selectedGamePayableText,
+    gameDiscountRateLabel,
+    gameDiscountRateTooltip,
     priceAriaLabel,
     buyButtonLabel,
     buyButtonTooltip,
     isBuyButtonDisabled,
+    isBuyButtonBusy,
     isDialogOpen,
     activeDialogStep,
     settleProviders,
@@ -1099,8 +1243,6 @@ export function useCommunityAwardsPageLogic(
     settleProviderTooltips,
     settleProviderDisabled,
     settleProviderFriendActions,
-    settleStatusHint,
-    showGameAddFriendAction,
     showGameRefreshEligibilityAction,
     isGameEligibilityRefreshing,
     handleSelectSettleProvider,
@@ -1114,36 +1256,40 @@ export function useCommunityAwardsPageLogic(
     // 游戏目录与弹层
     isAuthenticated,
     accessToken,
-    bindingStatus,
     boundSteamId,
     selectedGame,
+    activeStorePage,
+    activeCoverUrl,
+    storePageStatus,
+    storePageError,
+    inspectingAppId,
+    isInOptionsView,
+    selectedOptionKey,
+    selectedGameOption,
+    gameQuote,
+    gameQuoteStatus,
+    gameQuoteError,
     selectedGameProviderName,
-    eligibilityData,
-    eligibilityStatus,
-    eligibilityError,
     eligibilityProviderId,
     isPurchaseDialogOpen,
     isPurchaseSubmitting,
     purchaseErrorMessage,
-    isFriendDialogOpen,
     shopMode,
     shopQuery,
     shopItems,
     shopStatus,
     shopError,
-    shopStatusLine,
     shouldShowShopPending,
     shouldShowShopClosed,
     retryShop,
     handleSelectGame,
+    handleExitOptions,
+    handleSelectOption,
+    handleRetryQuote,
+    handleQuoteUpdated,
     handleShowFeaturedGames,
     handleShopSearch,
     handleRecheckFeatures,
-    handleOpenFriendDialog,
-    handleCloseFriendDialog,
-    handleFriendDialogBound,
-    handleFriendDialogConflict,
-    handleFriendDialogRecheck,
     handleClosePurchaseDialog,
     handlePurchaseSubmit,
     handlePurchaseForbidden,

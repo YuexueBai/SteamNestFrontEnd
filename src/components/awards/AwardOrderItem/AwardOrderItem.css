@@ -197,7 +197,7 @@
 }
 
 .award-order-item__section-label {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   font-size: 11px;
   color: var(--sn-text-3, #85858b);
 }
@@ -206,20 +206,116 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 8px;
 }
 
 .award-order-item__entry {
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--sn-text-2, #a1a1a6);
-  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--sn-surface, #19191b);
+  transition: background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+
+.award-order-item__entry:hover {
+  background: #1f1f22;
 }
 
 .award-order-item__entry--failed {
+  background: var(--sn-danger-soft, rgba(229, 72, 77, 0.14));
+}
+
+.award-order-item__entry--failed:hover {
+  background: rgba(229, 72, 77, 0.2);
+}
+
+.award-order-item__entry-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.award-order-item__entry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.award-order-item__entry-title {
+  font-size: 12px;
+  font-weight: var(--sn-w-medium, 460);
+  line-height: 1.35;
+  color: var(--sn-text, #ededed);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.award-order-item__entry-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.award-order-item__entry-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--sn-text-3, #85858b);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.award-order-item__entry-coin {
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
+
+.award-order-item__entry--failed .award-order-item__entry-coin {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+.award-order-item__entry-status {
+  flex: none;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--sn-text-2, #a1a1a6);
+  white-space: nowrap;
+}
+
+.award-order-item__entry-status--sent {
+  color: var(--sn-success, #4cc38a);
+}
+
+.award-order-item__entry-status--pending {
+  color: var(--sn-warn, #c9a227);
+}
+
+.award-order-item__entry-status--failed {
   color: var(--sn-danger-text, #f0a3a6);
+}
+
+.award-order-item__entry-error {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--sn-danger-text, #f0a3a6);
+  overflow-wrap: anywhere;
 }
 
 .award-order-item__error {
@@ -328,12 +424,22 @@
   .award-order-item__detail-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .award-order-item__entries {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: 6px;
+  }
+
+  .award-order-item__entry {
+    padding: 7px 8px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .award-order-item,
   .award-order-item__summary,
   .award-order-item__chevron,
+  .award-order-item__entry,
   .award-order-item__button {
     transition: none;
   }

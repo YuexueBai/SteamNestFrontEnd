@@ -120,7 +120,6 @@ const {
                   type="button"
                   @click="openUnbindDialog"
                 >
-                  <span class="action-button__danger-mark" aria-hidden="true">!</span>
                   解绑 Steam 账号
                 </button>
                 <button

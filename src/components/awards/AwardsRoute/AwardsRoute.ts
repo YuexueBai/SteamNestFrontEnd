@@ -2,6 +2,7 @@ import { computed, nextTick, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { useIdentityGate } from '@/composables/useIdentityGate'
+import { useFeaturesStore } from '@/stores/features'
 import { useSteamBindingStore } from '@/stores/steamBinding'
 import type { SteamAccount } from '@/types/steam'
 
@@ -14,12 +15,18 @@ export function useAwardsRouteLogic() {
   const route = useRoute()
   const router = useRouter()
   const identityGate = useIdentityGate()
+  const featuresStore = useFeaturesStore()
   const steamBindingStore = useSteamBindingStore()
 
   const awardsPageRef = useTemplateRef<CommunityAwardsPageExposed>('awardsPageRef')
 
   const initialTab = computed<CommunityAwardsTab>(() =>
-    route.query.tab === 'games' ? 'games' : 'awards',
+    route.path === '/games' || route.query.tab === 'games' ? 'games' : 'awards',
+  )
+
+  // 荣誉与游戏两个开关独立生效：仅荣誉页签受 community_rewards 控制，不误伤 /games。
+  const isRewardsEnabled = computed(
+    () => featuresStore.status !== 'ready' || featuresStore.enabled('community_rewards'),
   )
 
   const isSteamBound = computed<boolean | null>(() => {
@@ -33,13 +40,9 @@ export function useAwardsRouteLogic() {
   )
 
   function handleTabChange(tab: CommunityAwardsTab): void {
-    const nextQuery = { ...route.query }
-    if (tab === 'games') {
-      nextQuery.tab = 'games'
-    } else {
-      delete nextQuery.tab
-    }
-    void router.replace({ query: nextQuery })
+    const targetPath = tab === 'games' ? '/games' : '/rewards'
+    if (route.path === targetPath) return
+    void router.replace({ path: targetPath })
   }
 
   async function handleBindSteam(): Promise<void> {
@@ -60,6 +63,7 @@ export function useAwardsRouteLogic() {
 
   return {
     initialTab,
+    isRewardsEnabled,
     isSteamBound,
     boundSteamAccount,
     handleTabChange,

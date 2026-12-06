@@ -1,3 +1,4 @@
+import { buildProviderQuery } from './games'
 import { ApiError, apiRequest } from './http'
 
 import type {
@@ -68,9 +69,7 @@ export function requestServiceAccountFriend(
   token: string,
   providerSteamId?: string | null,
 ): Promise<ServiceFriendRequest> {
-  const params = new URLSearchParams()
-  if (providerSteamId) params.set('provider_steam_id', providerSteamId)
-  const query = params.toString()
+  const query = buildProviderQuery(providerSteamId).toString()
   return apiRequest<ServiceFriendRequest>(
     `/steam/friend-requests${query ? `?${query}` : ''}`,
     {

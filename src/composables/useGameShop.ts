@@ -23,7 +23,6 @@ export function useGameShop(options: UseGameShopOptions) {
   const mode = ref<ShopMode>('featured')
   const query = ref('')
   const items = ref<GameSummary[]>([])
-  const total = ref(0)
   const status = ref<ListStatus>('idle')
   const error = ref('')
 
@@ -38,13 +37,6 @@ export function useGameShop(options: UseGameShopOptions) {
 
   const loading = computed(() => status.value === 'loading')
 
-  const statusLine = computed(() => {
-    if (mode.value === 'search') {
-      return `搜索「${query.value}」 · ${total.value} 个结果`
-    }
-    return `推荐游戏 · ${total.value} 个结果`
-  })
-
   function messageOf(caught: unknown): string {
     return caught instanceof ApiError ? caught.message : '读取游戏列表失败，请稍后重试。'
   }
@@ -58,8 +50,7 @@ export function useGameShop(options: UseGameShopOptions) {
   }
 
   async function run(silent: boolean, mySequence: number): Promise<void> {
-    const token = auth.session?.accessToken
-    if (!token) return
+    const token = auth.session?.accessToken ?? null
 
     if (!silent) {
       status.value = 'loading'
@@ -76,7 +67,6 @@ export function useGameShop(options: UseGameShopOptions) {
       if (disposed || mySequence !== sequence) return
 
       items.value = data.games
-      total.value = data.total
       status.value = 'ready'
       error.value = ''
     } catch (caught) {
@@ -99,8 +89,6 @@ export function useGameShop(options: UseGameShopOptions) {
   }
 
   function request(silent = false): Promise<void> {
-    if (!auth.session?.accessToken) return Promise.resolve()
-
     const key = requestKey()
     if (active && active.key === key) return active.promise
 
@@ -143,7 +131,6 @@ export function useGameShop(options: UseGameShopOptions) {
     mode.value = 'featured'
     query.value = ''
     items.value = []
-    total.value = 0
     status.value = 'idle'
     error.value = ''
   }
@@ -152,11 +139,9 @@ export function useGameShop(options: UseGameShopOptions) {
     mode,
     query,
     items,
-    total,
     status,
     error,
     loading,
-    statusLine,
     loadFeatured,
     search,
     retry,

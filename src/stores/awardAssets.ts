@@ -24,14 +24,10 @@ export interface AwardMediaManifest {
  */
 export const useAwardAssetsStore = defineStore('awardAssets', () => {
   const iconVersion = ref(AWARD_IMAGE_VERSION_FALLBACK)
-  const avatarVersion = ref('')
-  const generatedAt = ref('')
   const providers = ref<AvatarEntries>({})
   const users = ref<AvatarEntries>({})
   const loaded = ref(false)
   const avatarsLoaded = ref(false)
-  const failed = ref(false)
-  const avatarsFailed = ref(false)
 
   let loadPromise: Promise<void> | null = null
   let avatarsRefreshPromise: Promise<void> | null = null
@@ -56,13 +52,8 @@ export const useAwardAssetsStore = defineStore('awardAssets', () => {
 
   async function loadMedia(): Promise<void> {
     const data = (await fetchJson(`${AWARD_IMAGE_BASE}/current.json`)) as AwardMediaManifest | null
-    if (!data || typeof data !== 'object') {
-      // 构建期版本号已是 iconVersion 的初始值；图标缺失由组件回退。
-      failed.value = true
-    } else {
+    if (data && typeof data === 'object') {
       iconVersion.value = data.icon_version || AWARD_IMAGE_VERSION_FALLBACK
-      generatedAt.value = data.generated_at || ''
-      failed.value = false
     }
     loaded.value = true
   }
@@ -72,11 +63,6 @@ export const useAwardAssetsStore = defineStore('awardAssets', () => {
     if (data && typeof data === 'object') {
       providers.value = normalizeAvatarEntries(data.providers)
       users.value = normalizeAvatarEntries(data.users)
-      avatarVersion.value = typeof data.version === 'string' ? data.version : ''
-      avatarsFailed.value = false
-    } else {
-      // 保留空表：组件会继续使用接口返回的远端头像。
-      avatarsFailed.value = true
     }
     avatarsLoaded.value = true
   }
@@ -121,14 +107,10 @@ export const useAwardAssetsStore = defineStore('awardAssets', () => {
 
   return {
     iconVersion,
-    avatarVersion,
-    generatedAt,
     providers,
     users,
     loaded,
     avatarsLoaded,
-    failed,
-    avatarsFailed,
     ensureLoaded,
     refreshAvatars,
     providerAvatar,

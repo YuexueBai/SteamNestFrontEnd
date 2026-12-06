@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>游戏卡片 · 加载态蒙板与动效设计预览</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0b0c;
+    --surface-top: #1c1c1e;
+    --surface: #19191b;
+    --step1: #0f0f10;
+    --step2: #232325;
+    --step3: #2a2a2d;
+    --text: #ededed;
+    --text2: #a1a1a6;
+    --text3: #85858b;
+    --paper: #ededed;
+    --paper-ink: #101011;
+    --accent: #e2603c;
+    --accent-ink: #1b1009;
+    --success: #4cc38a;
+    --success-soft: rgba(76, 195, 138, 0.14);
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --font: "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
+      "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .page {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 44px 28px 72px;
+  }
+
+  header {
+    max-width: 680px;
+    padding-bottom: 24px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid rgba(237, 237, 237, 0.08);
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: 20px;
+    font-weight: 520;
+    letter-spacing: 0.01em;
+  }
+
+  .lede {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--text2);
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    padding: 14px 16px;
+    margin-bottom: 28px;
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .control-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .control-label {
+    font-size: 12px;
+    color: var(--text3);
+    margin-right: 4px;
+  }
+
+  .pill-btn {
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--step1);
+    color: var(--text2);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 460;
+    cursor: pointer;
+    transition:
+      background-color 140ms var(--ease),
+      color 140ms var(--ease);
+  }
+
+  .pill-btn:hover {
+    background: var(--step2);
+    color: var(--text);
+  }
+
+  .pill-btn.is-active {
+    background: var(--paper);
+    color: var(--paper-ink);
+  }
+
+  .stage {
+    padding: 24px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, var(--surface-top) 0%, var(--surface) 100%);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .candidate {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0 2px;
+  }
+
+  .meta-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .badge-chosen {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(226, 96, 60, 0.16);
+    color: #f39579;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .meta-desc {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text3);
+  }
+
+  /* SteamNest GameCard mock */
+  .sn-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    border-radius: 12px;
+    background: var(--step2);
+    color: var(--text);
+    overflow: hidden;
+    text-align: left;
+  }
+
+  .sn-cover {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: linear-gradient(135deg, #2b3342 0%, #1d2028 45%, #3b2620 100%);
+    overflow: hidden;
+  }
+
+  .sn-cover::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 72% 35%, rgba(226, 96, 60, 0.34), transparent 52%),
+      radial-gradient(circle at 24% 70%, rgba(76, 195, 138, 0.2), transparent 55%);
+  }
+
+  .sn-cover-art {
+    position: absolute;
+    left: 12px;
+    bottom: 10px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(237, 237, 237, 0.48);
+    font-weight: 600;
+    user-select: none;
+  }
+
+  .sn-check {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    background: var(--accent);
+    display: grid;
+    place-items: center;
+  }
+
+  .sn-check::after {
+    content: "";
+    width: 5px;
+    height: 9px;
+    border-right: 1.8px solid var(--accent-ink);
+    border-bottom: 1.8px solid var(--accent-ink);
+    transform: rotate(42deg) translate(-0.5px, -1px);
+  }
+
+  .sn-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px 12px;
+  }
+
+  .sn-name {
+    min-height: 38px;
+    font-size: 13.5px;
+    font-weight: 460;
+    line-height: 1.4;
+    color: var(--text);
+  }
+
+  .sn-price {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .sn-price-old {
+    color: var(--text3);
+    font-size: 11.5px;
+    text-decoration: line-through;
+  }
+
+  .sn-price-cur {
+    color: var(--text);
+    font-weight: 460;
+  }
+
+  .sn-discount {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--success-soft);
+    color: var(--success);
+    font-size: 11px;
+  }
+
+  /* Overlay */
+  .sn-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: inherit;
+    background: rgba(15, 15, 16, 0.72);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    transition: opacity 180ms var(--ease);
+  }
+
+  .sn-overlay.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .sn-overlay-label {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text2);
+    letter-spacing: 0.01em;
+  }
+
+  /* Loader A: 8-Dot Ring Pulse (chosen) */
+  .loader-ring {
+    position: relative;
+    width: 28px;
+    height: 28px;
+  }
+
+  .loader-ring span {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    margin: -2.5px 0 0 -2.5px;
+    border-radius: 50%;
+    background: var(--dot-color, var(--paper));
+    transform: rotate(calc(var(--i) * 45deg)) translateY(-10.5px);
+    animation: ring-dot-pulse 1.04s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    animation-delay: calc(var(--i) * -0.13s);
+  }
+
+  @keyframes ring-dot-pulse {
+    0%,
+    80%,
+    100% {
+      opacity: 0.22;
+      transform: rotate(calc(var(--i) * 45deg)) translateY(-10.5px) scale(0.72);
+    }
+    30% {
+      opacity: 1;
+      transform: rotate(calc(var(--i) * 45deg)) translateY(-10.5px) scale(1.15);
+    }
+  }
+
+  /* Loader B: Horizontal 3-Dot Bounce */
+  .loader-bounce {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+  }
+
+  .loader-bounce span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--dot-color, var(--paper));
+    animation: dot-bounce 1.05s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+    animation-delay: calc(var(--i) * 0.14s);
+  }
+
+  @keyframes dot-bounce {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0) scale(0.85);
+      opacity: 0.35;
+    }
+    30% {
+      transform: translateY(-6px) scale(1.1);
+      opacity: 1;
+    }
+  }
+
+  /* Loader C: Horizontal 4-Dot Breathing Scale */
+  .loader-wave {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+  }
+
+  .loader-wave span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--dot-color, var(--paper));
+    animation: dot-scale 1.2s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.15s);
+  }
+
+  @keyframes dot-scale {
+    0%,
+    70%,
+    100% {
+      transform: scale(0.55);
+      opacity: 0.25;
+    }
+    35% {
+      transform: scale(1.15);
+      opacity: 1;
+    }
+  }
+
+  /* Color modes */
+  .mode-accent {
+    --dot-color: var(--accent);
+  }
+
+  .mode-paper {
+    --dot-color: var(--paper);
+  }
+
+  /* Reduced motion preview */
+  .is-reduced-motion .sn-overlay {
+    transition: none;
+  }
+
+  .is-reduced-motion .loader-ring span {
+    animation: none;
+    opacity: calc(0.25 + var(--i) * 0.09);
+  }
+
+  .is-reduced-motion .loader-bounce span,
+  .is-reduced-motion .loader-wave span {
+    animation: none;
+    opacity: 0.72;
+  }
+
+  @media (max-width: 780px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+  <main id="root" class="page mode-paper">
+    <header>
+      <h1>游戏卡片 · 加载态蒙板与动效设计预览</h1>
+      <p class="lede">
+        用于替代原先 <code>GameCard</code> 加载时在底部追加一行文案造成的卡片增高与网格抖动。
+        最终已采用 <strong>方案 A（8 点环状波浪 + 整卡半透明磨砂蒙板）</strong>，并沉淀为 <code>src/framework/RingDotLoader</code>。
+      </p>
+    </header>
+
+    <section class="toolbar" aria-label="预览选项">
+      <div class="control-group">
+        <span class="control-label">蒙板范围</span>
+        <button id="scope-card" class="pill-btn is-active" type="button">整卡覆盖</button>
+        <button id="scope-cover" class="pill-btn" type="button">仅封面</button>
+      </div>
+      <div class="control-group">
+        <span class="control-label">圆点配色</span>
+        <button id="color-paper" class="pill-btn is-active" type="button">纸白 #ededed</button>
+        <button id="color-accent" class="pill-btn" type="button">余烬橙 #e2603c</button>
+      </div>
+      <div class="control-group">
+        <button id="toggle-label" class="pill-btn is-active" type="button">显示短文案</button>
+        <button id="toggle-loading" class="pill-btn is-active" type="button">加载中状态</button>
+        <button id="toggle-reduced" class="pill-btn" type="button">减弱动态效果</button>
+      </div>
+    </section>
+
+    <section class="stage">
+      <div class="grid">
+        <article class="candidate">
+          <div class="sn-card" data-card="a">
+            <div class="sn-cover" data-cover>
+              <span class="sn-cover-art">ELDEN RING</span>
+              <span class="sn-check" aria-hidden="true"></span>
+            </div>
+            <div class="sn-body">
+              <span class="sn-name">ELDEN RING 艾尔登法环</span>
+              <span class="sn-price">
+                <span class="sn-price-old">¥298</span>
+                <span class="sn-price-cur">¥178.80</span>
+                <span class="sn-discount">-40%</span>
+              </span>
+            </div>
+            <div class="sn-overlay" data-overlay>
+              <div class="loader-ring" aria-hidden="true">
+                <span style="--i:0"></span><span style="--i:1"></span>
+                <span style="--i:2"></span><span style="--i:3"></span>
+                <span style="--i:4"></span><span style="--i:5"></span>
+                <span style="--i:6"></span><span style="--i:7"></span>
+              </div>
+              <span class="sn-overlay-label" data-label>读取版本与 DLC</span>
+            </div>
+          </div>
+          <div class="meta">
+            <div class="meta-title">
+              <span>A · 8 点环状波浪</span>
+              <span class="badge-chosen">已采用</span>
+            </div>
+            <div class="meta-desc">SpinKit / SVG Spinners 环点脉冲，居中重心稳、适配卡片比例。</div>
+          </div>
+        </article>
+
+        <article class="candidate">
+          <div class="sn-card" data-card="b">
+            <div class="sn-cover" data-cover>
+              <span class="sn-cover-art">CYBERPUNK 2077</span>
+              <span class="sn-check" aria-hidden="true"></span>
+            </div>
+            <div class="sn-body">
+              <span class="sn-name">赛博朋克 2077</span>
+              <span class="sn-price">
+                <span class="sn-price-old">¥298</span>
+                <span class="sn-price-cur">¥149.00</span>
+                <span class="sn-discount">-50%</span>
+              </span>
+            </div>
+            <div class="sn-overlay" data-overlay>
+              <div class="loader-bounce" aria-hidden="true">
+                <span style="--i:0"></span>
+                <span style="--i:1"></span>
+                <span style="--i:2"></span>
+              </div>
+              <span class="sn-overlay-label" data-label>读取版本与 DLC</span>
+            </div>
+          </div>
+          <div class="meta">
+            <div class="meta-title">B · 横向三点轻弹</div>
+            <div class="meta-desc">SpinKit Three Bounce / Linear 风格，轻盈灵动。</div>
+          </div>
+        </article>
+
+        <article class="candidate">
+          <div class="sn-card" data-card="c">
+            <div class="sn-cover" data-cover>
+              <span class="sn-cover-art">BLACK MYTH</span>
+              <span class="sn-check" aria-hidden="true"></span>
+            </div>
+            <div class="sn-body">
+              <span class="sn-name">黑神话：悟空</span>
+              <span class="sn-price">
+                <span class="sn-price-cur">¥268.00</span>
+              </span>
+            </div>
+            <div class="sn-overlay" data-overlay>
+              <div class="loader-wave" aria-hidden="true">
+                <span style="--i:0"></span>
+                <span style="--i:1"></span>
+                <span style="--i:2"></span>
+                <span style="--i:3"></span>
+              </div>
+              <span class="sn-overlay-label" data-label>读取版本与 DLC</span>
+            </div>
+          </div>
+          <div class="meta">
+            <div class="meta-title">C · 横向四点原地呼吸</div>
+            <div class="meta-desc">零位移缩放脉冲，最克制的石墨质感。</div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const root = document.getElementById('root');
+    const cards = Array.from(document.querySelectorAll('[data-card]'));
+    const scopeCardBtn = document.getElementById('scope-card');
+    const scopeCoverBtn = document.getElementById('scope-cover');
+    const colorPaperBtn = document.getElementById('color-paper');
+    const colorAccentBtn = document.getElementById('color-accent');
+    const toggleLabelBtn = document.getElementById('toggle-label');
+    const toggleLoadingBtn = document.getElementById('toggle-loading');
+    const toggleReducedBtn = document.getElementById('toggle-reduced');
+
+    let scope = 'card';
+    let showLabel = true;
+    let isLoading = true;
+    let reducedMotion = false;
+
+    function syncScope() {
+      cards.forEach((card) => {
+        const overlay = card.querySelector('[data-overlay]');
+        const cover = card.querySelector('[data-cover]');
+        if (scope === 'cover') {
+          cover.appendChild(overlay);
+        } else {
+          card.appendChild(overlay);
+        }
+      });
+      scopeCardBtn.classList.toggle('is-active', scope === 'card');
+      scopeCoverBtn.classList.toggle('is-active', scope === 'cover');
+    }
+
+    function syncColor(mode) {
+      root.classList.toggle('mode-paper', mode === 'paper');
+      root.classList.toggle('mode-accent', mode === 'accent');
+      colorPaperBtn.classList.toggle('is-active', mode === 'paper');
+      colorAccentBtn.classList.toggle('is-active', mode === 'accent');
+    }
+
+    function syncLabel() {
+      document.querySelectorAll('[data-label]').forEach((el) => {
+        el.style.display = showLabel ? '' : 'none';
+      });
+      toggleLabelBtn.classList.toggle('is-active', showLabel);
+    }
+
+    function syncLoading() {
+      document.querySelectorAll('[data-overlay]').forEach((el) => {
+        el.classList.toggle('is-hidden', !isLoading);
+      });
+      toggleLoadingBtn.classList.toggle('is-active', isLoading);
+    }
+
+    function syncReduced() {
+      root.classList.toggle('is-reduced-motion', reducedMotion);
+      toggleReducedBtn.classList.toggle('is-active', reducedMotion);
+    }
+
+    scopeCardBtn.addEventListener('click', () => { scope = 'card'; syncScope(); });
+    scopeCoverBtn.addEventListener('click', () => { scope = 'cover'; syncScope(); });
+    colorPaperBtn.addEventListener('click', () => syncColor('paper'));
+    colorAccentBtn.addEventListener('click', () => syncColor('accent'));
+    toggleLabelBtn.addEventListener('click', () => { showLabel = !showLabel; syncLabel(); });
+    toggleLoadingBtn.addEventListener('click', () => { isLoading = !isLoading; syncLoading(); });
+    toggleReducedBtn.addEventListener('click', () => { reducedMotion = !reducedMotion; syncReduced(); });
+  </script>
+</body>
+</html>
