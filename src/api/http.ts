@@ -256,6 +256,8 @@ const BACKEND_MESSAGES: Record<string, string> = {
   'Target Steam account friend list is full': '你的 Steam 好友列表已满，暂时无法添加。',
   'Communication between the service account and this Steam account is blocked':
     '服务账号与你的 Steam 账号之间存在屏蔽关系，暂时无法添加好友。',
+  'Target Steam account is ignoring this service account':
+    '你的 Steam 账号已忽略或屏蔽该服务账号（或在之前点过忽略邀请），请在 Steam 中解除屏蔽后重试，或切换其他服务账号。',
   'Steam service account is blocking communication with this account':
     '服务账号当前屏蔽了你的 Steam 账号，请联系管理员处理。',
   'Steam service account is limited and cannot send friend requests':
