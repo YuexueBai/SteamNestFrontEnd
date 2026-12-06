@@ -62,9 +62,10 @@
 .steam-bind-flow__input:focus {
   outline: none;
   background: var(--sn-surface-top, #1c1c1e);
+  /* 与 award-provider-row--selected 的绿色光圈一致。 */
   box-shadow:
-    0 0 0 2px var(--sn-focus-ring, rgba(226, 96, 60, 0.62)),
-    0 0 0 6px var(--sn-focus-ring-soft, rgba(226, 96, 60, 0.14));
+    0 0 0 2px var(--sn-success-ring, rgba(76, 195, 138, 0.62)),
+    0 0 0 6px var(--sn-success-ring-soft, rgba(76, 195, 138, 0.14));
 }
 
 .steam-bind-flow__input:disabled {

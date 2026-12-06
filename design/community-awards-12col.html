@@ -144,7 +144,7 @@
     bottom: -1px;
     height: 2px;
     border-radius: 1px;
-    background: var(--sn-accent);
+    background: var(--sn-success);
   }
 
   .appbar-right {
@@ -632,7 +632,7 @@
   }
 
   .award-card.is-selected .award-check {
-    background: var(--sn-accent);
+    background: var(--sn-success);
   }
 
   .award-card.is-selected .award-check::after {
@@ -753,7 +753,9 @@
     color: var(--sn-text);
     text-align: left;
     cursor: pointer;
-    transition: background-color 150ms var(--sn-ease);
+    transition:
+      background-color 150ms var(--sn-ease),
+      box-shadow 150ms var(--sn-ease);
   }
 
   .provider-row:hover:not(:disabled):not(.is-selected) {
@@ -762,6 +764,9 @@
 
   .provider-row.is-selected {
     background: var(--sn-step-2);
+    box-shadow:
+      0 0 0 2px rgba(76, 195, 138, 0.62),
+      0 0 0 6px rgba(76, 195, 138, 0.14);
   }
 
   .provider-row:disabled {
@@ -829,7 +834,7 @@
   }
 
   .provider-row.is-selected .provider-radio {
-    background: var(--sn-accent);
+    background: var(--sn-success);
     box-shadow: inset 0 0 0 3.5px var(--sn-step-2);
   }
 

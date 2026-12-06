@@ -561,7 +561,7 @@ npm run dev:joint
 
 ## 说明
 
-- 视觉以 unslop 石墨冷黑为起点：主按钮纸白，余烬橙只用于选中勾选、状态点、焦点环。
+- 视觉以 unslop 石墨冷黑为起点：主按钮纸白；选中态（卡片勾选、服务账号光圈、复选框、Tab 激活指示条、输入框聚焦）使用成功绿（`--sn-success` `#4cc38a`）；键盘 Tab 聚焦（`:focus-visible`）及小面积强调/警示状态保留余烬橙（`--sn-accent` `#e2603c`）。
 - 勾选/选中标记统一用全局 `.sn-tick`（`src/styles/index.css`）：组件只负责底色、尺寸与动效，
   勾号由 `::after` 在容器内自动居中，不要再手写 `left/top` 偏移。
 - 原生 `<dialog>` 必须写 `width: fit-content`（不能用 `width: auto`）：fixed 定位下
