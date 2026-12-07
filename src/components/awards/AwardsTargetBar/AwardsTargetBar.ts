@@ -100,7 +100,7 @@ export function useAwardsTargetBarLogic(
     emit('retry')
   }
 
-  /** 绑定流程关闭后恢复焦点：优先回到「去绑定」，已绑定时回到整条栏。 */
+  /** 绑定流程关闭后恢复焦点：优先回到「绑定steam」，已绑定时回到整条栏。 */
   function focusBind(): void {
     if (bindButtonRef.value) {
       bindButtonRef.value.focus()

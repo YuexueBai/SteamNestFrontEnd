@@ -109,7 +109,7 @@ defineExpose({ focusBind })
             type="button"
             @click="handleBindClick"
           >
-            去绑定
+            绑定steam
           </button>
         </template>
         <slot v-else name="target-actions" />

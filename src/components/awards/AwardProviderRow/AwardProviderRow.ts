@@ -10,7 +10,7 @@ import {
 } from '@/utils/awards'
 import { AVATAR_BASE } from '@/utils/avatars'
 
-export type ProviderFriendActionKind = 'add' | 'sending' | 'sent' | 'days'
+export type ProviderFriendActionKind = 'add' | 'sending' | 'sent' | 'days' | 'copy-code'
 
 export type ProviderFriendActionTone = 'ok' | 'warn' | 'muted'
 
@@ -39,11 +39,13 @@ export interface AwardProviderRowProps {
 export type AwardProviderRowEmit = {
   select: [steamId: string]
   'add-friend': [steamId: string]
+  'copy-friend-code': [steamId: string]
 }
 
 type AwardProviderRowEmitFn = {
   (event: 'select', steamId: string): void
   (event: 'add-friend', steamId: string): void
+  (event: 'copy-friend-code', steamId: string): void
 }
 
 export function useAwardProviderRowLogic(
@@ -154,9 +156,18 @@ export function useAwardProviderRowLogic(
       : withFriend
   })
 
-  const isFriendActionButton = computed(
-    () => props.friendAction?.kind === 'add' || props.friendAction?.kind === 'sending',
-  )
+  const isFriendActionButton = computed(() => {
+    const kind = props.friendAction?.kind
+    return kind === 'add' || kind === 'sending' || kind === 'copy-code'
+  })
+
+  const friendButtonToneClass = computed(() => {
+    const action = props.friendAction
+    if (!action || action.kind !== 'copy-code') return ''
+    return action.tone === 'ok'
+      ? 'award-provider-row__friend-btn--ok'
+      : 'award-provider-row__friend-btn--warn'
+  })
 
   const friendTagToneClass = computed(() => {
     const action = props.friendAction
@@ -181,8 +192,14 @@ export function useAwardProviderRowLogic(
   }
 
   function handleAddFriend(): void {
-    if (isHardBlocked.value || props.friendAction?.kind !== 'add') return
-    emit('add-friend', props.provider.steam_id)
+    if (isHardBlocked.value) return
+    if (props.friendAction?.kind === 'add') {
+      emit('add-friend', props.provider.steam_id)
+      return
+    }
+    if (props.friendAction?.kind === 'copy-code') {
+      emit('copy-friend-code', props.provider.steam_id)
+    }
   }
 
   return {
@@ -197,6 +214,7 @@ export function useAwardProviderRowLogic(
     tooltipText,
     rowAriaLabel,
     isFriendActionButton,
+    friendButtonToneClass,
     friendTagToneClass,
     handleSelectProvider,
     handleRowKeydown,

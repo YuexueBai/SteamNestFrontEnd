@@ -910,7 +910,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
 
       if (order.status === 'pending_payment') {
         const alipayPaymentStore = useAlipayPaymentStore()
-        const opened = await alipayPaymentStore.openQrCheckout({
+        const opened = await alipayPaymentStore.startCheckout({
           orderType: 'award',
           orderId: order.id,
           onPaid: (syncResult) => {

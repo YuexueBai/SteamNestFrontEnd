@@ -17,10 +17,6 @@
     box-shadow 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 
-.award-provider-row:hover:not(.award-provider-row--disabled):not(.award-provider-row--selected) {
-  background: #151517;
-}
-
 .award-provider-row--selected {
   background: var(--sn-step-2, #232325);
   box-shadow:
@@ -116,7 +112,7 @@
 }
 
 .award-provider-row__friend-btn:hover:not(:disabled) {
-  background: var(--sn-accent, #e2603c);
+  background: var(--sn-success, #4cc38a);
   color: #ffffff;
 }
 
@@ -127,6 +123,26 @@
 .award-provider-row__friend-btn:focus-visible {
   outline: 2px solid var(--sn-accent, #e2603c);
   outline-offset: 2px;
+}
+
+.award-provider-row__friend-btn--warn {
+  background: rgba(226, 96, 60, 0.14);
+  color: #f0a188;
+}
+
+.award-provider-row__friend-btn--warn:hover:not(:disabled) {
+  background: var(--sn-accent, #e2603c);
+  color: #ffffff;
+}
+
+.award-provider-row__friend-btn--ok {
+  background: var(--sn-success-soft, rgba(76, 195, 138, 0.14));
+  color: var(--sn-success, #4cc38a);
+}
+
+.award-provider-row__friend-btn--ok:hover:not(:disabled) {
+  background: var(--sn-success-soft, rgba(76, 195, 138, 0.22));
+  color: var(--sn-success, #4cc38a);
 }
 
 .award-provider-row__friend-btn:disabled {

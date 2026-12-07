@@ -58,6 +58,8 @@ export const GAME_ORDER_STATUS_LABELS: Record<GameOrderStatus, string> = {
   paid: '已支付 · 待赠送',
   gifted: '已赠送',
   cancelled: '已取消',
+  refunding: '退款中…',
+  refunded: '已退款',
 }
 
 export function gameOrderPriceText(order: GameOrder): string {

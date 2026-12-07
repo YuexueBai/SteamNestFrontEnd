@@ -23,6 +23,7 @@ const {
   getProviderFriendAction,
   handleSelectProvider,
   handleAddFriend,
+  handleCopyFriendCode,
   handleLoadMoreProviders,
 } = useAwardsSettlePanelLogic(props, emit)
 </script>
@@ -82,6 +83,7 @@ const {
               :friend-action="getProviderFriendAction(provider.steam_id)"
               @select="handleSelectProvider"
               @add-friend="handleAddFriend"
+              @copy-friend-code="handleCopyFriendCode"
             />
           </div>
 

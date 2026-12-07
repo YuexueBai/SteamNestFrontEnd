@@ -46,6 +46,12 @@ export function useGameOrderItemLogic(
   const fullExpiresAtText = computed(() => formatDateTime(props.order.expires_at))
   const fullPaidAtText = computed(() => formatDateTime(props.order.paid_at))
   const fullGiftedAtText = computed(() => formatDateTime(props.order.gifted_at))
+  const fullRefundedAtText = computed(() => formatDateTime(props.order.refunded_at))
+  const refundedAmountText = computed(() =>
+    props.order.refunded_cents != null
+      ? formatCents(props.order.refunded_cents, props.order.currency)
+      : '',
+  )
   const priceText = computed(() => gameOrderPriceText(props.order))
   const steamPriceText = computed(() => {
     const cents = props.order.steam_price_cents
@@ -88,6 +94,8 @@ export function useGameOrderItemLogic(
     fullExpiresAtText,
     fullPaidAtText,
     fullGiftedAtText,
+    fullRefundedAtText,
+    refundedAmountText,
     priceText,
     steamPriceText,
     discountRateLabel,

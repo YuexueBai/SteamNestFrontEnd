@@ -91,6 +91,7 @@ const {
   isGameEligibilityRefreshing,
   handleSelectSettleProvider,
   handleAddProviderFriend,
+  handleCopyProviderFriendCode,
   handleRefreshGameEligibility,
   handleBuyClick,
   handleRequireAuth,
@@ -254,6 +255,7 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
               :loading="isSettleLoading"
               @select-provider="handleSelectSettleProvider"
               @add-friend="handleAddProviderFriend"
+              @copy-friend-code="handleCopyProviderFriendCode"
             >
               <template v-if="showGameRefreshEligibilityAction" #providers-actions>
                 <button

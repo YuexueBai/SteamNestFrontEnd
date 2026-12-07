@@ -2,12 +2,16 @@ import { apiRequest } from './http'
 
 export type PaymentMode = 'alipay' | 'callback'
 export type PaymentOrderType = 'game' | 'award'
+export type AlipayPcMode = 'embed' | 'redirect'
+export type AlipayChannel = 'auto' | 'page' | 'wap'
+export type AlipayCheckoutFlow = 'page' | 'wap'
 
 export interface PaymentConfig {
   payment_mode: PaymentMode
   alipay_enabled: boolean
   alipay_sandbox: boolean
-  alipay_flow?: 'qr'
+  alipay_pc_mode?: AlipayPcMode
+  alipay_wap_enabled?: boolean
   game_delivery_enabled?: boolean
   award_delivery_enabled?: boolean
 }
@@ -18,7 +22,12 @@ export interface AlipayCheckout {
   out_trade_no: string
   subject: string
   total_amount: string
-  qr_code: string
+  flow: AlipayCheckoutFlow
+  pc_mode?: AlipayPcMode | null
+  pay_url: string
+  form_html: string
+  embed_pay_url?: string | null
+  embed_form_html?: string | null
   expires_at: string | null
   sandbox: boolean
 }
@@ -56,7 +65,14 @@ export function fetchPaymentConfig(force = false): Promise<PaymentConfig> {
 
 export function createAlipayCheckout(
   token: string,
-  payload: { orderType: PaymentOrderType; orderId: number },
+  payload: {
+    orderType: PaymentOrderType
+    orderId: number
+    channel?: AlipayChannel
+    qrWidth?: number
+    returnOrigin?: string
+    quitUrl?: string
+  },
 ): Promise<AlipayCheckout> {
   return apiRequest<AlipayCheckout>('/payments/alipay/checkout', {
     method: 'POST',
@@ -64,6 +80,10 @@ export function createAlipayCheckout(
     body: {
       order_type: payload.orderType,
       order_id: payload.orderId,
+      ...(payload.channel ? { channel: payload.channel } : {}),
+      ...(payload.qrWidth ? { qr_width: payload.qrWidth } : {}),
+      ...(payload.returnOrigin ? { return_origin: payload.returnOrigin } : {}),
+      ...(payload.quitUrl ? { quit_url: payload.quitUrl } : {}),
     },
   })
 }

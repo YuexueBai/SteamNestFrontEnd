@@ -6,6 +6,8 @@ export type AwardOrderStatus =
   | 'partially_delivered'
   | 'failed'
   | 'cancelled'
+  | 'refunding'
+  | 'refunded'
 
 export type AwardItemStatus = 'pending' | 'sent' | 'failed'
 
@@ -134,6 +136,10 @@ export interface AwardOrder {
   points_before: number | null
   points_after: number | null
   payment_reference: string | null
+  refund_reference?: string | null
+  refunded_cents?: number | null
+  refunded_at?: string | null
+  refund_reason?: string | null
   error: string | null
   created_at: string
   updated_at: string

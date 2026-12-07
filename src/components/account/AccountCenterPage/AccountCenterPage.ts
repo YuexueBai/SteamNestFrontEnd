@@ -15,7 +15,10 @@ import type { AwardOrderActionResult } from '@/composables/useAwardOrders'
 import { useGameOrders } from '@/composables/useGameOrders'
 import { useIdentityGate } from '@/composables/useIdentityGate'
 import { useToast } from '@/framework'
-import { useAlipayPaymentStore } from '@/stores/alipayPayment'
+import {
+  broadcastAlipayReturn,
+  useAlipayPaymentStore,
+} from '@/stores/alipayPayment'
 import { useAuthStore } from '@/stores/auth'
 import { useSteamBindingStore } from '@/stores/steamBinding'
 import type { AwardAccessState, AwardOrder } from '@/types/awards'
@@ -80,6 +83,9 @@ export function useAccountCenterPageLogic() {
     order_not_found: '未找到对应的支付订单。',
     amount_mismatch: '支付宝实付金额与订单金额不一致，已拦截入账。',
     order_expired: '订单已超过支付时限，请核对支付宝扣款记录。',
+    order_expired_refunded: '订单已超过支付时限，支付宝款项已自动原路退回。',
+    order_refunding: '该订单正在自动原路退款处理中，请稍后刷新查看结果。',
+    order_refunded: '该订单已完成原路退款。',
     not_configured: '服务端尚未配置支付宝参数。',
   }
 
@@ -118,6 +124,7 @@ export function useAccountCenterPageLogic() {
       orderTab === 'game' ? loadGameOrders() : loadAwardOrders()
 
     if (paymentState === 'success') {
+      broadcastAlipayReturn({ orderType: orderTab, orderId, payment: 'success' })
       showNotification(
         orderId
           ? `支付宝支付成功，订单 #${orderId} 已进入交付流程。`
@@ -133,6 +140,7 @@ export function useAccountCenterPageLogic() {
         try {
           const synced = await syncAlipayOrder(token, orderTab, orderId)
           if (synced.paid) {
+            broadcastAlipayReturn({ orderType: orderTab, orderId, payment: 'success' })
             showNotification(`支付宝支付已确认，订单 #${orderId} 正在处理交付。`)
             void reloadCurrent()
             return
@@ -148,6 +156,7 @@ export function useAccountCenterPageLogic() {
       return
     }
 
+    broadcastAlipayReturn({ orderType: orderTab, orderId, payment: 'error', reason })
     const message = PAYMENT_RETURN_ERRORS[reason] || '支付宝回跳校验失败，请刷新订单核对状态。'
     showNotification(message, 'error')
     if (authStore.isAuthenticated) void reloadCurrent()
@@ -185,7 +194,7 @@ export function useAccountCenterPageLogic() {
     orderType: PaymentOrderType,
     orderId: number,
   ): Promise<boolean> {
-    const result = await alipayPaymentStore.openQrCheckout({
+    const result = await alipayPaymentStore.startCheckout({
       orderType,
       orderId,
       onPaid: (syncResult) => {

@@ -51,6 +51,8 @@ export const AWARD_ORDER_STATUS_LABELS: Record<AwardOrderStatus, string> = {
   partially_delivered: '部分交付',
   failed: '交付失败',
   cancelled: '已取消',
+  refunding: '退款中…',
+  refunded: '已退款',
 }
 
 export const AWARD_ITEM_STATUS_LABELS: Record<AwardItemStatus, string> = {

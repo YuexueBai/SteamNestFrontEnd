@@ -2,7 +2,13 @@
 
 import type { PurchaseItemType } from './games'
 
-export type GameOrderStatus = 'pending_payment' | 'paid' | 'gifted' | 'cancelled'
+export type GameOrderStatus =
+  | 'pending_payment'
+  | 'paid'
+  | 'gifted'
+  | 'cancelled'
+  | 'refunding'
+  | 'refunded'
 
 export interface GameOrder {
   id: number
@@ -26,6 +32,10 @@ export interface GameOrder {
   status: GameOrderStatus
   error: string | null
   gift_id: string | null
+  refund_reference?: string | null
+  refunded_cents?: number | null
+  refunded_at?: string | null
+  refund_reason?: string | null
   created_at: string
   updated_at: string
   expires_at: string | null

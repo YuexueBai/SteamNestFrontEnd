@@ -32,11 +32,13 @@ export interface AwardsSettlePanelProps {
 export type AwardsSettlePanelEmit = {
   'select-provider': [steamId: string]
   'add-friend': [steamId: string]
+  'copy-friend-code': [steamId: string]
 }
 
 type AwardsSettlePanelEmitFn = {
   (event: 'select-provider', steamId: string): void
   (event: 'add-friend', steamId: string): void
+  (event: 'copy-friend-code', steamId: string): void
 }
 
 export function useAwardsSettlePanelLogic(
@@ -113,6 +115,10 @@ export function useAwardsSettlePanelLogic(
     emit('add-friend', steamId)
   }
 
+  function handleCopyFriendCode(steamId: string): void {
+    emit('copy-friend-code', steamId)
+  }
+
   function handleLoadMoreProviders(): void {
     loadMoreProviders()
   }
@@ -133,6 +139,7 @@ export function useAwardsSettlePanelLogic(
     getProviderFriendAction,
     handleSelectProvider,
     handleAddFriend,
+    handleCopyFriendCode,
     handleLoadMoreProviders,
   }
 }

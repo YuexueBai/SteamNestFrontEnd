@@ -255,9 +255,9 @@ const BACKEND_MESSAGES: Record<string, string> = {
   'Steam service account friend list is full': '服务账号好友位已满，暂时无法添加。',
   'Target Steam account friend list is full': '你的 Steam 好友列表已满，暂时无法添加。',
   'Communication between the service account and this Steam account is blocked':
-    '服务账号与你的 Steam 账号之间存在屏蔽关系，暂时无法添加好友。',
+    '服务账号与你的 Steam 账号之间存在屏蔽关系，请在 Steam 客户端搜索好友代码解除屏蔽，或切换其他服务账号。',
   'Target Steam account is ignoring this service account':
-    '你的 Steam 账号已忽略或屏蔽该服务账号（或在之前点过忽略邀请），请在 Steam 中解除屏蔽后重试，或切换其他服务账号。',
+    '你的 Steam 账号已忽略该服务账号的好友邀请，请在 Steam 客户端输入好友代码手动添加，或切换其他服务账号。',
   'Steam service account is blocking communication with this account':
     '服务账号当前屏蔽了你的 Steam 账号，请联系管理员处理。',
   'Steam service account is limited and cannot send friend requests':
@@ -345,9 +345,17 @@ const CODE_MESSAGES: Record<string, string> = {
   steam_not_bound: '请先绑定 Steam 账号。',
   order_not_awaiting_payment: '当前订单不处于待支付状态。',
   order_expired: '订单已超过支付期限，已自动取消。',
+  order_refunded: '该订单已原路退款。',
+  order_not_paid: '当前订单尚未支付，无需退款。',
+  order_already_delivered: '订单已完成交付，无法退款。',
+  order_delivering: '订单正在交付中，请稍候核对后再操作。',
+  purchase_not_refundable: '订单采购状态尚不可直接退款，请先核对 Steam 钱包扣款记录。',
   alipay_cny_only: '支付宝仅支持人民币（CNY）订单。',
   alipay_zero_amount: '当前订单无需支付宝付款。',
   alipay_already_paid: '该订单已在支付宝完成付款，正在刷新订单状态。',
+  alipay_not_enabled: '当前未启用支付宝在线模式。',
+  alipay_refund_error: '支付宝退款接口返回失败，请稍后重试。',
+  alipay_refund_unconfirmed: '支付宝退款请求已受理但尚未确认到账，请稍后复核。',
   service_account_disabled: '所选服务账号暂未启用，请重新选择。',
 }
 

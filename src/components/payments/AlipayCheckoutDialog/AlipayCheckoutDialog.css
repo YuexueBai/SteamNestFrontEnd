@@ -1,0 +1,297 @@
+.alipay-checkout-dialog {
+  position: relative;
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  overflow: auto;
+  padding: 24px;
+  border-radius: var(--sn-r-card, 14px);
+  background: var(--sn-surface, #19191b);
+  color: var(--sn-text, #ededed);
+  font-family: var(--sn-font, "Inter", "Segoe UI", "PingFang SC", system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.alipay-checkout-dialog__header {
+  margin-bottom: 14px;
+}
+
+.alipay-checkout-dialog__title-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.alipay-checkout-dialog__title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: var(--sn-w-medium, 460);
+}
+
+.alipay-checkout-dialog__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(22, 119, 255, 0.16);
+  color: #69b1ff;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.alipay-checkout-dialog__subject {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sn-text-2, #a1a1a6);
+  word-break: break-word;
+}
+
+.alipay-checkout-dialog__amount-row {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+  margin-bottom: 14px;
+  color: var(--sn-text, #ededed);
+}
+
+.alipay-checkout-dialog__currency {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+.alipay-checkout-dialog__amount {
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.alipay-checkout-dialog__stage {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 14px;
+}
+
+.alipay-checkout-dialog__qr-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 244px;
+  height: 244px;
+  padding: 12px;
+  box-sizing: border-box;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+
+.alipay-checkout-dialog__qr-frame--expired {
+  opacity: 0.35;
+  filter: grayscale(1);
+  pointer-events: none;
+}
+
+.alipay-checkout-dialog__iframe {
+  display: block;
+  width: 220px;
+  height: 220px;
+  border: 0;
+  background: #ffffff;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.alipay-checkout-dialog__iframe.is-ready {
+  opacity: 1;
+}
+
+.alipay-checkout-dialog__iframe-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  pointer-events: none;
+}
+
+.alipay-checkout-dialog__placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 244px;
+  height: 244px;
+  border-radius: 14px;
+  background: var(--sn-step-1, #0f0f10);
+  color: var(--sn-text-3, #85858b);
+  font-size: 13px;
+}
+
+.alipay-checkout-dialog__spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-top-color: var(--sn-text, #ededed);
+  border-radius: 50%;
+  animation: alipay-checkout-spin 700ms linear infinite;
+}
+
+.alipay-checkout-dialog__spinner--dark {
+  border-color: rgba(16, 16, 17, 0.14);
+  border-top-color: #101011;
+}
+
+.alipay-checkout-dialog__waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 14px;
+  padding: 20px 16px;
+  border-radius: 12px;
+  background: var(--sn-step-1, #0f0f10);
+}
+
+.alipay-checkout-dialog__waiting-title {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sn-text, #ededed);
+}
+
+.alipay-checkout-dialog__waiting-hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+.alipay-checkout-dialog__countdown {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+.alipay-checkout-dialog__status {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+.alipay-checkout-dialog__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.alipay-checkout-dialog__primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sn-text, #ededed);
+  color: #101011;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 140ms ease;
+}
+
+.alipay-checkout-dialog__primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.alipay-checkout-dialog__fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text-2, #a1a1a6);
+  padding: 7px 14px;
+  font-size: 12.5px;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.alipay-checkout-dialog__fallback:hover {
+  color: var(--sn-text, #ededed);
+  border-color: rgba(255, 255, 255, 0.24);
+  background: var(--sn-step-3, #2a2a2d);
+}
+
+.alipay-checkout-dialog__sandbox-tip {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(22, 119, 255, 0.1);
+  color: #91caff;
+  font-size: 12px;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.alipay-checkout-dialog__error {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--sn-danger-text, #f0a3a6);
+}
+
+.alipay-checkout-dialog__paid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 0 12px;
+}
+
+.alipay-checkout-dialog__paid-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: rgba(82, 196, 26, 0.16);
+  color: #73d13d;
+}
+
+.alipay-checkout-dialog__paid-title {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.alipay-checkout-dialog__paid-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--sn-text-2, #a1a1a6);
+}
+
+@keyframes alipay-checkout-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

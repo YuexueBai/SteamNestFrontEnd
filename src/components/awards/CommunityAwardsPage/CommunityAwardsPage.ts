@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRef, useTemplateRef, watch } from 'vue'
 
 import { fetchGamePricing } from '@/api/games'
-import { ApiError } from '@/api/http'
+import { ApiError, apiErrorCode, readErrorDetail } from '@/api/http'
 import { fetchServiceFriendRequest, requestServiceAccountFriend } from '@/api/steam'
 import { useCommunityAwards, type AwardNotice, type AwardNoticeType } from '@/composables/useCommunityAwards'
 import { useGameOptionPicker } from '@/composables/useGameOptionPicker'
@@ -38,6 +38,77 @@ import {
 import type { ProviderFriendAction } from '../AwardProviderRow/AwardProviderRow'
 
 export type CommunityAwardsTab = 'awards' | 'games'
+
+type FriendRequestBlockReason = 'ignored' | 'blocked'
+
+const STEAM_ID64_BASE = 76561197960265728n
+const STEAM_ID64_RE = /^7656\d{13}$/
+
+/** 将 17 位 SteamID64 换算为 Steam 好友代码（AccountID = SteamID64 - 76561197960265728）。 */
+function steamId64ToFriendCode(steamId: string | null | undefined): string | null {
+  const raw = steamId?.trim() ?? ''
+  if (!STEAM_ID64_RE.test(raw)) return null
+  const accountId = BigInt(raw) - STEAM_ID64_BASE
+  return accountId > 0n ? accountId.toString() : null
+}
+
+/** 兼容 HTTPS（Clipboard API）与 HTTP（execCommand）环境的文本复制。 */
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      // HTTP 或权限受限时降级到临时 textarea 复制。
+    }
+  }
+  if (typeof document === 'undefined') return false
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.setAttribute('readonly', '')
+  textarea.style.position = 'fixed'
+  textarea.style.top = '-9999px'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.focus()
+  textarea.select()
+  let copied = false
+  try {
+    copied = document.execCommand('copy')
+  } catch {
+    copied = false
+  } finally {
+    document.body.removeChild(textarea)
+  }
+  return copied
+}
+
+function resolveFriendBlockReasonFromDetail(
+  detail: string | null | undefined,
+): FriendRequestBlockReason | null {
+  if (!detail) return null
+  const lowered = detail.toLowerCase()
+  if (lowered.includes('ignoring') || lowered.includes('eresult 41')) {
+    return 'ignored'
+  }
+  if (
+    lowered.includes('is blocked') ||
+    lowered.includes('blocking communication') ||
+    lowered.includes('eresult 40') ||
+    lowered.includes('eresult 11')
+  ) {
+    return 'blocked'
+  }
+  return null
+}
+
+function resolveFriendBlockReasonFromError(caught: unknown): FriendRequestBlockReason | null {
+  if (!(caught instanceof ApiError)) return null
+  const code = apiErrorCode(caught.payload)
+  if (code === 'friend_ignored') return 'ignored'
+  if (code === 'friend_blocked') return 'blocked'
+  return resolveFriendBlockReasonFromDetail(readErrorDetail(caught.payload))
+}
 
 export interface GamePurchaseDialogHandle {
   reloadDetail: () => Promise<void>
@@ -185,20 +256,23 @@ export function useCommunityAwardsPageLogic(
   const purchaseDialogRef = useTemplateRef<GamePurchaseDialogHandle>('purchaseDialogRef')
   const serviceFriendRequest = ref<ServiceFriendRequest | null>(null)
   const friendRequestSendingId = ref<string | null>(null)
+  const friendRequestBlockedReasons = ref<Record<string, FriendRequestBlockReason>>({})
+  const copiedFriendCodeId = ref<string | null>(null)
   const friendRequestNowMs = ref(Date.now())
   let friendRequestSequence = 0
   let friendRequestExpiryTimer: ReturnType<typeof setTimeout> | null = null
+  let copiedFriendCodeTimer: ReturnType<typeof setTimeout> | null = null
   let lastFocusRefreshAt = 0
   let hasRetriedRequiresBinding = false
   let gamesLoadTask: Promise<void> | null = null
 
-  function showGameNotice(type: AwardNoticeType, text: string): void {
+  function showGameNotice(type: AwardNoticeType, text: string, durationMs = 4200): void {
     if (gameNoticeTimer) clearTimeout(gameNoticeTimer)
     gameNotice.value = { type, text }
     gameNoticeTimer = setTimeout(() => {
       gameNotice.value = null
       gameNoticeTimer = null
-    }, 4200)
+    }, durationMs)
   }
 
   function clearGameNotice(): void {
@@ -333,11 +407,53 @@ export function useCommunityAwardsPageLogic(
     }, Math.min(delay, 10 * 60 * 1000))
   }
 
+  function setFriendRequestBlockedReason(
+    steamId: string,
+    reason: FriendRequestBlockReason | null,
+  ): void {
+    if (!steamId) return
+    const current = friendRequestBlockedReasons.value
+    if (reason === null) {
+      if (!(steamId in current)) return
+      const next = { ...current }
+      delete next[steamId]
+      friendRequestBlockedReasons.value = next
+      return
+    }
+    if (current[steamId] === reason) return
+    friendRequestBlockedReasons.value = { ...current, [steamId]: reason }
+  }
+
+  function syncFriendRequestBlockedReasonFromRow(row: ServiceFriendRequest | null): void {
+    if (!row) return
+    if (boundSteamId.value && row.target_steam_id !== boundSteamId.value) return
+    if (row.status === 'failed') {
+      const reason = resolveFriendBlockReasonFromDetail(row.error)
+      if (reason) {
+        setFriendRequestBlockedReason(row.service_steam_id, reason)
+      }
+      return
+    }
+    if (row.status === 'pending' || row.status === 'accepted') {
+      setFriendRequestBlockedReason(row.service_steam_id, null)
+    }
+  }
+
+  function clearCopiedFriendCodeState(): void {
+    if (copiedFriendCodeTimer) {
+      clearTimeout(copiedFriendCodeTimer)
+      copiedFriendCodeTimer = null
+    }
+    copiedFriendCodeId.value = null
+  }
+
   function clearServiceFriendRequest(): void {
     friendRequestSequence += 1
     clearFriendRequestExpiryTimer()
+    clearCopiedFriendCodeState()
     serviceFriendRequest.value = null
     friendRequestSendingId.value = null
+    friendRequestBlockedReasons.value = {}
   }
 
   async function loadServiceFriendRequest(): Promise<void> {
@@ -351,6 +467,7 @@ export function useCommunityAwardsPageLogic(
       if (seq !== friendRequestSequence) return
       friendRequestNowMs.value = Date.now()
       serviceFriendRequest.value = row
+      syncFriendRequestBlockedReasonFromRow(row)
       scheduleFriendRequestExpiry(row)
       if (row?.status === 'accepted') {
         const provider = giftProviderMap.value.get(row.service_steam_id)
@@ -461,6 +578,7 @@ export function useCommunityAwardsPageLogic(
     window.removeEventListener('focus', handleWindowFocusOrVisible)
     document.removeEventListener('visibilitychange', handleWindowFocusOrVisible)
     clearFriendRequestExpiryTimer()
+    clearCopiedFriendCodeState()
     if (gameNoticeTimer) {
       clearTimeout(gameNoticeTimer)
       gameNoticeTimer = null
@@ -706,6 +824,7 @@ export function useCommunityAwardsPageLogic(
         (!req.expires_at || Date.parse(req.expires_at) > nowMs)
 
       if (giftProvider.reason === 'not_friend') {
+        const blockedReason = friendRequestBlockedReasons.value[item.steam_id] ?? null
         if (friendRequestSendingId.value === item.steam_id) {
           result[item.steam_id] = {
             kind: 'sending',
@@ -722,6 +841,19 @@ export function useCommunityAwardsPageLogic(
             tooltip: expiresText
               ? `好友申请已发送，请在 Steam 中通过（${expiresText} 前有效）`
               : '好友申请已发送，请在 Steam 中通过',
+          }
+        } else if (blockedReason === 'ignored' || blockedReason === 'blocked') {
+          const friendCode = steamId64ToFriendCode(item.steam_id)
+          const isCopied = copiedFriendCodeId.value === item.steam_id
+          const codeHint = friendCode ? `好友代码 ${friendCode}` : '好友代码'
+          result[item.steam_id] = {
+            kind: 'copy-code',
+            label: isCopied ? '已复制' : blockedReason === 'ignored' ? '手动添加' : '已被屏蔽',
+            tone: isCopied ? 'ok' : 'warn',
+            tooltip:
+              blockedReason === 'ignored'
+                ? `你曾在 Steam 忽略过「${displayName}」的好友邀请，点击复制${codeHint}并在 Steam 客户端手动添加`
+                : `与「${displayName}」存在屏蔽关系，点击复制${codeHint}并在 Steam 客户端搜索解除屏蔽`,
           }
         } else {
           result[item.steam_id] = {
@@ -1004,6 +1136,7 @@ export function useCommunityAwardsPageLogic(
       if (seq !== friendRequestSequence) return
       friendRequestNowMs.value = Date.now()
       serviceFriendRequest.value = row
+      setFriendRequestBlockedReason(steamId, null)
       scheduleFriendRequestExpiry(row)
 
       if (row.status === 'accepted') {
@@ -1022,6 +1155,20 @@ export function useCommunityAwardsPageLogic(
         handleGameUnauthorized()
         return
       }
+      const blockReason = resolveFriendBlockReasonFromError(caught)
+      if (blockReason) {
+        setFriendRequestBlockedReason(steamId, blockReason)
+        const friendCode = steamId64ToFriendCode(steamId)
+        const codePart = friendCode ? `（${friendCode}）` : ''
+        showGameNotice(
+          'error',
+          blockReason === 'ignored'
+            ? `你曾在 Steam 忽略过「${displayName}」的好友邀请，请点击「手动添加」复制好友代码${codePart}在 Steam 客户端主动添加。`
+            : `与「${displayName}」存在屏蔽关系，请点击「已被屏蔽」复制好友代码${codePart}在 Steam 客户端解除屏蔽。`,
+          6000,
+        )
+        return
+      }
       showGameNotice(
         'error',
         caught instanceof ApiError ? caught.message : '好友申请发送失败，请稍后重试。',
@@ -1031,6 +1178,41 @@ export function useCommunityAwardsPageLogic(
         friendRequestSendingId.value = null
       }
     }
+  }
+
+  async function handleCopyProviderFriendCode(steamId: string): Promise<void> {
+    const provider = giftProviderMap.value.get(steamId)
+    const displayName = provider?.nickname || steamId
+    const friendCode = steamId64ToFriendCode(steamId) ?? steamId
+    const blockReason = friendRequestBlockedReasons.value[steamId] ?? 'ignored'
+    const copied = await copyTextToClipboard(friendCode)
+
+    if (copied) {
+      clearCopiedFriendCodeState()
+      copiedFriendCodeId.value = steamId
+      copiedFriendCodeTimer = setTimeout(() => {
+        copiedFriendCodeTimer = null
+        if (copiedFriendCodeId.value === steamId) {
+          copiedFriendCodeId.value = null
+        }
+      }, 1800)
+      showGameNotice(
+        'success',
+        blockReason === 'blocked'
+          ? `已复制「${displayName}」的好友代码 ${friendCode}，请在 Steam 客户端「好友 → 添加好友」中搜索并解除屏蔽。`
+          : `已复制「${displayName}」的好友代码 ${friendCode}，请在 Steam 客户端「好友 → 添加好友」中粘贴添加。`,
+        6000,
+      )
+      return
+    }
+
+    showGameNotice(
+      'info',
+      blockReason === 'blocked'
+        ? `「${displayName}」的好友代码为 ${friendCode}，请在 Steam 客户端「好友 → 添加好友」中搜索并解除屏蔽。`
+        : `「${displayName}」的好友代码为 ${friendCode}，请在 Steam 客户端「好友 → 添加好友」中手动输入添加。`,
+      6000,
+    )
   }
 
   async function handleRefreshGameEligibility(): Promise<void> {
@@ -1112,7 +1294,7 @@ export function useCommunityAwardsPageLogic(
       if (activeStorePage.value) void refreshOptionsForProvider()
       const orderDisplayName = result.order.option_name || result.order.game_name || fallbackTitle
       if (result.order.status === 'pending_payment') {
-        const opened = await alipayPaymentStore.openQrCheckout({
+        const opened = await alipayPaymentStore.startCheckout({
           orderType: 'game',
           orderId: result.order.id,
           onPaid: (syncResult) => {
@@ -1247,6 +1429,7 @@ export function useCommunityAwardsPageLogic(
     isGameEligibilityRefreshing,
     handleSelectSettleProvider,
     handleAddProviderFriend,
+    handleCopyProviderFriendCode,
     handleRefreshGameEligibility,
     handleBuyClick,
     handleRequireAuth,

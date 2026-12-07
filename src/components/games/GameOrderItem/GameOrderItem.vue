@@ -23,6 +23,8 @@ const {
   fullExpiresAtText,
   fullPaidAtText,
   fullGiftedAtText,
+  fullRefundedAtText,
+  refundedAmountText,
   priceText,
   steamPriceText,
   discountRateLabel,
@@ -139,6 +141,17 @@ const {
           <dd>
             <time :datetime="props.order.gifted_at || undefined">{{ fullGiftedAtText }}</time>
           </dd>
+        </div>
+        <div v-if="fullRefundedAtText" class="game-order-item__detail-row">
+          <dt>退款时间</dt>
+          <dd>
+            <time :datetime="props.order.refunded_at || undefined">{{ fullRefundedAtText }}</time>
+            <template v-if="refundedAmountText"> · {{ refundedAmountText }}</template>
+          </dd>
+        </div>
+        <div v-if="props.order.refund_reference" class="game-order-item__detail-row">
+          <dt>退款单号</dt>
+          <dd class="game-order-item__mono">{{ props.order.refund_reference }}</dd>
         </div>
         <div v-if="props.order.gift_id" class="game-order-item__detail-row">
           <dt>礼物单号</dt>

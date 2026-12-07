@@ -27,6 +27,7 @@ const {
   tooltipText,
   rowAriaLabel,
   isFriendActionButton,
+  friendButtonToneClass,
   friendTagToneClass,
   handleSelectProvider,
   handleRowKeydown,
@@ -80,6 +81,7 @@ const {
     <button
       v-if="props.friendAction && isFriendActionButton"
       class="award-provider-row__friend-btn"
+      :class="friendButtonToneClass"
       type="button"
       :disabled="isHardBlocked || props.friendAction.kind === 'sending'"
       :aria-busy="props.friendAction.kind === 'sending' || undefined"
