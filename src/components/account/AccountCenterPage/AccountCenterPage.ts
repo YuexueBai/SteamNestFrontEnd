@@ -8,6 +8,7 @@ import {
   type PaymentConfig,
   type PaymentOrderType,
 } from '@/api/payments'
+import type LoginCard from '@/components/auth/LoginCard/LoginCard.vue'
 import type AwardsTargetBar from '@/components/awards/AwardsTargetBar/AwardsTargetBar.vue'
 import { useAwardOrders } from '@/composables/useAwardOrders'
 import type { AwardOrderActionResult } from '@/composables/useAwardOrders'
@@ -65,6 +66,7 @@ export function useAccountCenterPageLogic() {
   })
 
   const targetBarRef = useTemplateRef<InstanceType<typeof AwardsTargetBar>>('targetBarRef')
+  const loginCardRef = useTemplateRef<InstanceType<typeof LoginCard>>('loginCardRef')
 
   const isUnbindDialogOpen = ref(false)
   const isUnbindPending = ref(false)
@@ -300,7 +302,7 @@ export function useAccountCenterPageLogic() {
 
   function handleOrdersUnlock(): void {
     if (!authStore.isAuthenticated) {
-      void identityGate.openLogin()
+      loginCardRef.value?.focus()
     }
   }
 
@@ -402,10 +404,6 @@ export function useAccountCenterPageLogic() {
     }
   }
 
-  function handleOpenLogin(): void {
-    void identityGate.openLogin()
-  }
-
   async function handleBindSteam(): Promise<void> {
     const wasBound = steamBindingStore.status === 'bound'
     const account = await identityGate.promptBind({ context: 'account' })
@@ -503,7 +501,6 @@ export function useAccountCenterPageLogic() {
     handlePayAwardOrder,
     handleCancelAwardOrder,
     handleRetryAwardOrder,
-    handleOpenLogin,
     handleBindSteam,
     handleRetrySteamBinding,
     openUnbindDialog,

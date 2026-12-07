@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
 
+import LoginCard from '@/components/auth/LoginCard/LoginCard.vue'
 import AwardOrdersSection from '@/components/awards/AwardOrdersSection/AwardOrdersSection.vue'
 import AwardsTargetBar from '@/components/awards/AwardsTargetBar/AwardsTargetBar.vue'
 import UnbindSteamDialog from '@/components/steam/UnbindSteamDialog/UnbindSteamDialog.vue'
@@ -47,7 +48,6 @@ const {
   handlePayAwardOrder,
   handleCancelAwardOrder,
   handleRetryAwardOrder,
-  handleOpenLogin,
   handleBindSteam,
   handleRetrySteamBinding,
   openUnbindDialog,
@@ -161,14 +161,7 @@ const {
               <h2 id="guest-account-heading" class="account-card__label">账号</h2>
             </header>
             <div class="account-card__guest-body">
-              <h3 class="account-card__guest-title">登录后管理账号</h3>
-              <button
-                class="action-button action-button--primary"
-                type="button"
-                @click="handleOpenLogin"
-              >
-                登录
-              </button>
+              <LoginCard ref="loginCardRef" embedded :autofocus="false" />
             </div>
           </section>
 

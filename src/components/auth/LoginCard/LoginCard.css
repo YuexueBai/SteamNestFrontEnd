@@ -31,6 +31,68 @@
   box-shadow: none;
 }
 
+.login-card--embedded {
+  flex: 1;
+  max-width: none;
+  min-height: 0;
+  overflow: visible;
+  --sn-auth-field-row: 63px;
+  --sn-auth-submit-row: 44px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+
+.login-card--embedded .login-card__back-button {
+  top: 7px;
+  left: 0;
+}
+
+.login-card--embedded .login-card__tabs {
+  margin-bottom: 18px;
+}
+
+.login-card--embedded .login-card__step-header {
+  padding: 0 36px;
+  margin-bottom: 18px;
+}
+
+.login-card--embedded .login-card__form {
+  grid-template-rows: var(--sn-auth-field-row) var(--sn-auth-field-row)
+    var(--sn-auth-field-row) 36px var(--sn-auth-submit-row) auto;
+  row-gap: 12px;
+  align-content: start;
+}
+
+.login-card--embedded .login-card__label,
+.login-card--embedded :deep(.password-field__label) {
+  margin-bottom: 6px;
+}
+
+.login-card--embedded .login-card__input,
+.login-card--embedded :deep(.password-field__input) {
+  height: 40px;
+  font-size: 13.5px;
+}
+
+.login-card--embedded .login-card__code-button {
+  height: 40px;
+  min-width: 96px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+.login-card--embedded .login-card__alert {
+  height: 36px;
+}
+
+.login-card--embedded .login-card__submit {
+  height: 44px;
+  font-size: 14px;
+}
+
 .login-card,
 .login-card * {
   box-sizing: border-box;
@@ -544,6 +606,12 @@
     padding: 24px;
   }
 
+  .login-card--embedded {
+    --sn-auth-field-row: 67px;
+    --sn-auth-submit-row: 50px;
+    padding: 0;
+  }
+
   .login-card__tab {
     height: 40px;
   }
@@ -552,18 +620,25 @@
     min-height: 48px;
   }
 
-  .login-card__input {
+  .login-card__input,
+  .login-card--embedded .login-card__input,
+  .login-card--embedded :deep(.password-field__input) {
     height: 46px;
+    font-size: 14px;
   }
 
-  .login-card__code-button {
+  .login-card__code-button,
+  .login-card--embedded .login-card__code-button {
     height: 46px;
     min-width: 104px;
     padding: 0 12px;
+    font-size: 13px;
   }
 
-  .login-card__submit {
+  .login-card__submit,
+  .login-card--embedded .login-card__submit {
     height: 50px;
+    font-size: 15px;
   }
 }
 

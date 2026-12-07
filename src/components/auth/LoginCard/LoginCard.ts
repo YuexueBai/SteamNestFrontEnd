@@ -29,6 +29,8 @@ export interface LoginCardProps {
   allowRegister?: boolean
   /** 嵌进大厅面板时去掉阴影和渐变，默认 false（浮起卡片） */
   flat?: boolean
+  /** 直接内嵌进侧栏/工作台容器：去掉卡片外壳并收紧纵向间距，默认 false */
+  embedded?: boolean
   /** 「记住我」默认值，默认 true */
   rememberDefault?: boolean
   /** 挂载后是否自动聚焦第一个字段，默认 true */

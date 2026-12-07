@@ -8,6 +8,7 @@ const props = withDefaults(defineProps<LoginCardProps>(), {
   initialTab: 'login',
   allowRegister: true,
   flat: false,
+  embedded: false,
   rememberDefault: true,
   autofocus: true,
 })
@@ -78,6 +79,7 @@ defineExpose({ focus, reset })
     class="login-card"
     :class="{
       'login-card--flat': props.flat,
+      'login-card--embedded': props.embedded,
       'login-card--busy': isBusy,
       'login-card--email-step': isEmailStep,
     }"
