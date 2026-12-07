@@ -72,8 +72,8 @@
 .awards-selection-panel__scroll-body {
   flex: 1;
   min-height: 0;
-  margin: 0 -4px;
-  padding: 0 4px 2px;
+  margin: -4px;
+  padding: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -97,12 +97,12 @@
 }
 
 .awards-selection-panel__fade--top {
-  top: 0;
+  top: -4px;
   background: linear-gradient(180deg, rgba(27, 27, 29, 0.96), rgba(27, 27, 29, 0));
 }
 
 .awards-selection-panel__fade--bottom {
-  bottom: 0;
+  bottom: -4px;
   background: linear-gradient(0deg, rgba(26, 26, 28, 0.96), rgba(26, 26, 28, 0));
 }
 

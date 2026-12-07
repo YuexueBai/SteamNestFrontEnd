@@ -64,10 +64,17 @@
   transition: box-shadow 160ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 
-.game-selection-panel__search-form:focus-within {
+/* 鼠标点选用 success 绿，键盘 Tab 焦点用设计的余烬橙。 */
+.game-selection-panel__search-form:has(.game-selection-panel__search-input:focus) {
   box-shadow:
     0 0 0 2px rgba(76, 195, 138, 0.62),
     0 0 0 6px rgba(76, 195, 138, 0.14);
+}
+
+.game-selection-panel__search-form.is-keyboard-focus:has(.game-selection-panel__search-input:focus) {
+  box-shadow:
+    0 0 0 2px var(--sn-focus-ring, rgba(226, 96, 60, 0.62)),
+    0 0 0 6px var(--sn-focus-ring-soft, rgba(226, 96, 60, 0.14));
 }
 
 .game-selection-panel__search-icon {
@@ -78,7 +85,7 @@
   transition: color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 
-.game-selection-panel__search-form:focus-within .game-selection-panel__search-icon {
+.game-selection-panel__search-form:has(.game-selection-panel__search-input:focus) .game-selection-panel__search-icon {
   color: var(--sn-text-2, #a1a1a6);
 }
 
@@ -228,8 +235,8 @@
 .game-selection-panel__scroll-body {
   flex: 1;
   min-height: 0;
-  margin: 0 -4px;
-  padding: 0 4px 2px;
+  margin: -4px;
+  padding: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -253,12 +260,12 @@
 }
 
 .game-selection-panel__fade.is-top {
-  top: 0;
+  top: -4px;
   background: linear-gradient(180deg, rgba(27, 27, 29, 0.96), rgba(27, 27, 29, 0));
 }
 
 .game-selection-panel__fade.is-bottom {
-  bottom: 0;
+  bottom: -4px;
   background: linear-gradient(0deg, rgba(26, 26, 28, 0.96), rgba(26, 26, 28, 0));
 }
 

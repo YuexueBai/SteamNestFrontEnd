@@ -41,6 +41,7 @@ const {
   headingId,
   searchInput,
   hasSearchInput,
+  isSearchKeyboardFocus,
   isInitialLoading,
   isResolvingUrl,
   optionsCoverUrl,
@@ -55,6 +56,9 @@ const {
   canScrollUp,
   canScrollDown,
   scrollThumbStyle,
+  handleSearchFocus,
+  handleSearchBlur,
+  handleSearchPointerdown,
   handleSearchSubmit,
   handleClearSearchInput,
   handleSearchKeydown,
@@ -89,7 +93,11 @@ const {
       </div>
 
       <div v-if="!props.isInOptionsView" class="game-selection-panel__toolbar">
-        <form class="game-selection-panel__search-form" @submit.prevent="handleSearchSubmit">
+        <form
+          class="game-selection-panel__search-form"
+          :class="{ 'is-keyboard-focus': isSearchKeyboardFocus }"
+          @submit.prevent="handleSearchSubmit"
+        >
           <span class="game-selection-panel__search-icon" aria-hidden="true">
             <svg
               width="14"
@@ -115,6 +123,9 @@ const {
             autocomplete="off"
             spellcheck="false"
             aria-label="搜索游戏或粘贴 Steam 商店链接"
+            @focus="handleSearchFocus"
+            @blur="handleSearchBlur"
+            @pointerdown="handleSearchPointerdown"
             @keydown="handleSearchKeydown"
           />
           <button

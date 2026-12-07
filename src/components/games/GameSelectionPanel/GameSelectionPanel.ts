@@ -1,4 +1,4 @@
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 
 import { useProgressiveList } from '@/composables/useProgressiveList'
 import { useScrollCue } from '@/composables/useScrollCue'
@@ -66,6 +66,43 @@ export function useGameSelectionPanelLogic(
   const searchInput = ref('')
   const searchInputElement = useTemplateRef<HTMLInputElement>('searchInputElement')
   const hasSearchInput = computed(() => searchInput.value.length > 0)
+  const isSearchKeyboardFocus = ref(false)
+  let lastNavModality: 'pointer' | 'keyboard' = 'pointer'
+
+  function handleWindowKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Tab') {
+      lastNavModality = 'keyboard'
+    }
+  }
+
+  function handleWindowPointerdown(): void {
+    lastNavModality = 'pointer'
+  }
+
+  onMounted(() => {
+    if (typeof window === 'undefined') return
+    window.addEventListener('keydown', handleWindowKeydown, true)
+    window.addEventListener('pointerdown', handleWindowPointerdown, true)
+  })
+
+  onBeforeUnmount(() => {
+    if (typeof window === 'undefined') return
+    window.removeEventListener('keydown', handleWindowKeydown, true)
+    window.removeEventListener('pointerdown', handleWindowPointerdown, true)
+  })
+
+  function handleSearchFocus(): void {
+    isSearchKeyboardFocus.value = lastNavModality === 'keyboard'
+  }
+
+  function handleSearchBlur(): void {
+    isSearchKeyboardFocus.value = false
+  }
+
+  function handleSearchPointerdown(): void {
+    lastNavModality = 'pointer'
+    isSearchKeyboardFocus.value = false
+  }
 
   watch(
     () => [props.mode, props.query] as const,
@@ -218,6 +255,7 @@ export function useGameSelectionPanelLogic(
     headingId,
     searchInput,
     hasSearchInput,
+    isSearchKeyboardFocus,
     isInitialLoading,
     isResolvingUrl,
     optionsCoverUrl,
@@ -232,6 +270,9 @@ export function useGameSelectionPanelLogic(
     canScrollUp,
     canScrollDown,
     scrollThumbStyle,
+    handleSearchFocus,
+    handleSearchBlur,
+    handleSearchPointerdown,
     handleSearchSubmit,
     handleClearSearchInput,
     handleSearchKeydown,
