@@ -12,6 +12,12 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "type-check": "vue-tsc --noEmit",
+    "lint": "biome check src vite.config.ts",
+    "lint:fix": "biome check --write src vite.config.ts",
+    "deadcode": "knip --no-progress",
+    "docs:check": "node scripts/check-docs.mjs",
+    "test": "vitest run",
+    "verify": "npm run lint && npm run deadcode && npm run docs:check && npm run test && npm run build",
     "awards:sync": "node scripts/awards/sync-images.mjs",
     "awards:verify": "node scripts/awards/verify-media.mjs",
     "awards:rollback": "node scripts/awards/rollback.mjs"
@@ -22,10 +28,13 @@
     "vue-router": "^5.5.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
     "@types/node": "^26.6.6",
     "@vitejs/plugin-vue": "^6.0.11",
+    "knip": "^6.55.0",
     "typescript": "^6.0.3",
     "vite": "^8.3.8",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.3.14"
   }
 }

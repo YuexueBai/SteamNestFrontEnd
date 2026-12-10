@@ -276,15 +276,6 @@ export function avatarManifestPayload(previous, providers) {
   }
 }
 
-export function providerMap(providers) {
-  const map = {}
-  for (const steamId of Object.keys(providers || {}).sort()) {
-    const entry = providers[steamId]
-    if (entry?.path) map[steamId] = entry.path
-  }
-  return map
-}
-
 export function currentJsonPayload(manifest) {
   return {
     icon_version: manifest.icon_version,
@@ -479,8 +470,4 @@ export async function mapLimit(items, limit, worker) {
   })
   await Promise.all(runners)
   return results
-}
-
-export function formatFailure(failure) {
-  return `${failure.asset}: ${failure.error}`
 }

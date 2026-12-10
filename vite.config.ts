@@ -1,4 +1,4 @@
-import { createReadStream, statSync } from 'node:fs'
+import { createReadStream, statSync, type Stats } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
@@ -36,7 +36,7 @@ const MIME_TYPES: Record<string, string> = {
     return
   }
 
-  let stat
+  let stat: Stats
   try {
     stat = statSync(target)
   } catch {
