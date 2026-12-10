@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 
-import { useAlipayPaymentStore } from '@/stores/alipayPayment'
+import { isSafeAlipayUrl, useAlipayPaymentStore } from '@/stores/alipayPayment'
 
 export function useAlipayCheckoutDialogLogic() {
   const store = useAlipayPaymentStore()
@@ -21,12 +21,22 @@ export function useAlipayCheckoutDialogLogic() {
     clearCountdown()
   })
 
-  const embedPayUrl = computed(() =>
-    store.checkout?.pc_mode === 'embed' ? (store.checkout?.embed_pay_url ?? '') : '',
-  )
-  const fullCashierUrl = computed(() => store.checkout?.pay_url ?? '')
-  const hasFullCashierFallback = computed(
-    () => Boolean(store.checkout?.pay_url || store.checkout?.form_html),
+  const embedPayUrl = computed(() => {
+    if (store.checkout?.pc_mode !== 'embed') return ''
+    const url = store.checkout?.embed_pay_url ?? ''
+    return isSafeAlipayUrl(url) ? url : ''
+  })
+  const fullCashierUrl = computed(() => {
+    const url = store.checkout?.pay_url ?? ''
+    return isSafeAlipayUrl(url) ? url : ''
+  })
+  const hasFullCashierFallback = computed(() =>
+    Boolean(
+      fullCashierUrl.value ||
+        (store.checkout?.form_action &&
+          isSafeAlipayUrl(store.checkout.form_action) &&
+          store.checkout?.form_fields),
+    ),
   )
 
   watch(
@@ -38,7 +48,7 @@ export function useAlipayCheckoutDialogLogic() {
   )
 
   watch(
-    () => store.isOpen && Boolean(store.checkout?.expires_at) && !store.paid,
+    () => store.isOpen && Boolean(store.checkout?.expires_at) && !store.paid && !store.terminal,
     (active) => {
       clearCountdown()
       if (!active) return
@@ -51,6 +61,7 @@ export function useAlipayCheckoutDialogLogic() {
   )
 
   const remainingText = computed(() => {
+    if (store.terminal) return ''
     const expiresAt = store.checkout?.expires_at
     if (!expiresAt) return ''
     const diffSeconds = Math.max(0, Math.floor((Date.parse(expiresAt) - nowMs.value) / 1000))
@@ -63,6 +74,12 @@ export function useAlipayCheckoutDialogLogic() {
   })
 
   const isExpired = computed(() => remainingText.value === '支付已超时，请重新下单')
+
+  watch(isExpired, (expired) => {
+    if (expired && store.isOpen && !store.paid && !store.terminal) {
+      store.handleExpired()
+    }
+  })
 
   function handleIframeLoad(): void {
     iframeReady.value = true

@@ -80,23 +80,24 @@ export function useAccountCenterPageLogic() {
   const PAYMENT_RETURN_ERRORS: Record<string, string> = {
     invalid_signature: '支付宝回跳验签失败，请联系管理员或在订单中刷新核对。',
     app_id_mismatch: '支付宝应用标识不匹配，无法确认付款。',
+    seller_id_mismatch: '支付宝收款商户标识不匹配，已拦截入账。',
     order_not_found: '未找到对应的支付订单。',
     amount_mismatch: '支付宝实付金额与订单金额不一致，已拦截入账。',
     order_expired: '订单已超过支付时限，请核对支付宝扣款记录。',
     order_expired_refunded: '订单已超过支付时限，支付宝款项已自动原路退回。',
     order_refunding: '该订单正在自动原路退款处理中，请稍后刷新查看结果。',
     order_refunded: '该订单已完成原路退款。',
+    rate_limited: '支付回跳请求过于频繁，请稍后刷新订单列表查看状态。',
     not_configured: '服务端尚未配置支付宝参数。',
   }
 
-  async function ensurePaymentConfig(): Promise<PaymentConfig | null> {
-    if (paymentConfig.value) return paymentConfig.value
+  async function ensurePaymentConfig(force = false): Promise<PaymentConfig | null> {
     try {
-      const cfg = await fetchPaymentConfig()
+      const cfg = await fetchPaymentConfig(force)
       paymentConfig.value = cfg
       return cfg
     } catch {
-      return null
+      return paymentConfig.value
     }
   }
 
@@ -124,13 +125,37 @@ export function useAccountCenterPageLogic() {
       orderTab === 'game' ? loadGameOrders() : loadAwardOrders()
 
     if (paymentState === 'success') {
-      broadcastAlipayReturn({ orderType: orderTab, orderId, payment: 'success' })
-      showNotification(
-        orderId
-          ? `支付宝支付成功，订单 #${orderId} 已进入交付流程。`
-          : '支付宝支付成功，订单已进入交付流程。',
-      )
-      if (authStore.isAuthenticated) void reloadCurrent()
+      // 不盲信 URL 中的 payment=success（防止手工构造链接误导或跨账号伪造），
+      // 必须经服务端 syncAlipayOrder 核验订单归属与真实付款状态后再提示并广播。
+      const token = authStore.session?.accessToken
+      if (token && orderId) {
+        try {
+          const synced = await syncAlipayOrder(token, orderTab, orderId)
+          if (synced.paid) {
+            broadcastAlipayReturn({ orderType: orderTab, orderId, payment: 'success' })
+            showNotification(
+              synced.message || `支付宝支付成功，订单 #${orderId} 已进入交付流程。`,
+            )
+          } else {
+            showNotification(
+              synced.message || `订单 #${orderId} 尚未核实付款，请刷新查看最新状态。`,
+              'error',
+            )
+          }
+        } catch (caught) {
+          if (caught instanceof ApiError && caught.status === 401) {
+            identityGate.handleUnauthorized()
+            return
+          }
+          showNotification('未能核实该订单的支付状态，请刷新订单列表核对。', 'error')
+        }
+        void reloadCurrent()
+        return
+      }
+      if (authStore.isAuthenticated) {
+        showNotification('请查看下方订单列表以确认最新支付状态。')
+        void reloadCurrent()
+      }
       return
     }
 
@@ -201,6 +226,10 @@ export function useAccountCenterPageLogic() {
         showNotification(
           syncResult.message || `订单 #${orderId} 支付宝支付成功，正在处理交付。`,
         )
+        if (orderType === 'game') void loadGameOrders()
+        else void loadAwardOrders()
+      },
+      onTerminal: () => {
         if (orderType === 'game') void loadGameOrders()
         else void loadAwardOrders()
       },

@@ -43,7 +43,7 @@ const BACKEND_MESSAGES: Record<string, string> = {
   'Failed to authenticate with the email server': '邮件服务器认证失败，请联系管理员。',
   'Failed to connect to the email server; try again later': '无法连接邮件服务器，请稍后重试。',
 
-  // 社区荣誉（需求 10）
+  // 社区荣誉
   'Bind a Steam account first': '请先绑定 Steam 账号。',
   'Steam profile must be public to receive community awards':
     '收礼的 Steam 资料必须设为公开，且 Steam 社区资料可见性为公开。',
@@ -157,6 +157,8 @@ const BACKEND_MESSAGES: Record<string, string> = {
     '未找到与订单价格匹配的 Steam 套餐，自动购买已中止。',
   'The Steam wallet balance is not enough to complete the purchase':
     '服务账号 Steam 钱包余额不足，无法完成扣款。',
+  'Steam temporarily rate-limited this service account due to too many recent purchase attempts; try again later or switch service accounts':
+    '当前 Steam 服务账号近期购买尝试过多，触发了 Steam 官方临时冷却限流，请稍后再试或切换其他服务账号。',
   'Steam wallet country mismatch; the gift cannot be purchased in this region':
     'Steam 钱包地区与礼物地区不一致，无法自动购买。',
   'The Steam wallet currency does not match the game price':
@@ -356,6 +358,17 @@ const CODE_MESSAGES: Record<string, string> = {
   alipay_not_enabled: '当前未启用支付宝在线模式。',
   alipay_refund_error: '支付宝退款接口返回失败，请稍后重试。',
   alipay_refund_unconfirmed: '支付宝退款请求已受理但尚未确认到账，请稍后复核。',
+  alipay_refund_amount_mismatch: '支付宝实退金额与请求金额不一致，已转人工复核。',
+  alipay_refund_trade_mismatch: '支付宝退款交易号核对不一致，已转人工复核。',
+  offline_refund_missing_payment_proof: '线下退款需要有效的付款记录，未支付订单不可登记退款。',
+  partial_delivery_refund_exceeds_undelivered: '部分交付订单默认仅可退未送达部分金额，超额需强制退款并说明原因。',
+  refund_reason_required: '强制退款必须填写明确的退款原因。',
+  invalid_refund_amount: '退款金额无效，请检查后重试。',
+  rate_limited: '支付操作过于频繁，请稍后再试。',
+  steam_purchase_rate_limited:
+    '当前 Steam 服务账号近期购买尝试过多，触发了 Steam 官方临时冷却限流，请稍后再试或切换其他服务账号。',
+  purchase_not_charged:
+    '已核对 Steam 账单确认本次未发生扣款，购买未成交，请稍后排查后再试。',
   service_account_disabled: '所选服务账号暂未启用，请重新选择。',
 }
 

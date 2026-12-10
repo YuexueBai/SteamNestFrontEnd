@@ -72,7 +72,7 @@ const {
         <div v-else-if="embedPayUrl && !store.cashierOpenedInNewTab" class="alipay-checkout-dialog__stage">
           <div
             class="alipay-checkout-dialog__qr-frame"
-            :class="{ 'alipay-checkout-dialog__qr-frame--expired': isExpired }"
+            :class="{ 'alipay-checkout-dialog__qr-frame--expired': isExpired || store.terminal }"
           >
             <div v-if="!iframeReady" class="alipay-checkout-dialog__iframe-loading">
               <span class="alipay-checkout-dialog__spinner alipay-checkout-dialog__spinner--dark" aria-hidden="true" />
@@ -83,15 +83,13 @@ const {
               :src="embedPayUrl"
               title="支付宝官方扫码支付"
               sandbox="allow-scripts allow-forms allow-same-origin"
-              scrolling="no"
-              frameborder="0"
               referrerpolicy="no-referrer"
               @load="handleIframeLoad"
             />
           </div>
         </div>
 
-        <div v-else-if="store.checkout" class="alipay-checkout-dialog__waiting">
+        <div v-else-if="store.checkout && !store.terminal && !isExpired" class="alipay-checkout-dialog__waiting">
           <span class="alipay-checkout-dialog__spinner" aria-hidden="true" />
           <p class="alipay-checkout-dialog__waiting-title">
             {{ store.popupBlocked ? '请点击下方按钮打开支付宝收银台' : '已在新标签页打开支付宝收银台' }}
@@ -106,13 +104,13 @@ const {
         </p>
 
         <p
-          v-if="store.statusHint && !store.error && store.cashierOpenedInNewTab"
+          v-if="store.statusHint && !store.error && store.cashierOpenedInNewTab && !store.terminal"
           class="alipay-checkout-dialog__status"
         >
           {{ store.statusHint }}
         </p>
 
-        <div v-if="hasFullCashierFallback && !isExpired" class="alipay-checkout-dialog__actions">
+        <div v-if="hasFullCashierFallback && !isExpired && !store.terminal" class="alipay-checkout-dialog__actions">
           <a
             v-if="store.popupBlocked && fullCashierUrl"
             class="alipay-checkout-dialog__primary"

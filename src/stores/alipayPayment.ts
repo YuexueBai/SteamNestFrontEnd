@@ -5,9 +5,11 @@ import { ApiError } from '@/api/http'
 import {
   createAlipayCheckout,
   fetchPaymentConfig,
+  invalidatePaymentConfigCache,
   syncAlipayOrder,
   type AlipayCheckout,
   type AlipaySyncResult,
+  type PaymentConfig,
   type PaymentOrderType,
 } from '@/api/payments'
 import { useBackoffPolling } from '@/framework/useBackoffPolling'
@@ -17,6 +19,7 @@ export interface StartAlipayCheckoutOptions {
   orderType: PaymentOrderType
   orderId: number
   onPaid?: (result: AlipaySyncResult) => void
+  onTerminal?: (result: AlipaySyncResult) => void
   onUnauthorized?: () => void
 }
 
@@ -33,9 +36,33 @@ export interface AlipayReturnBroadcast {
 }
 
 const POLL_INTERVAL_MS = 2500
-const EMBED_QR_WIDTH = 220
+const EMBED_QR_WIDTH = 200
 const RETURN_CHANNEL_NAME = 'steamnest:alipay-return'
 const RETURN_STORAGE_KEY = 'steamnest:alipay-return'
+const BROADCAST_MAX_AGE_MS = 60_000
+const TERMINAL_ORDER_STATUSES = new Set(['cancelled', 'refunded', 'refunding'])
+const ALLOWED_ALIPAY_HOSTS = new Set([
+  'openapi.alipay.com',
+  'openapi-sandbox.dl.alipaydev.com',
+  'openapi.alipaydev.com',
+])
+
+/** 严格校验目标地址为官方支付宝 HTTPS 网关且与当前站点异源（防范 XSS / 同源沙箱逃逸）。 */
+export function isSafeAlipayUrl(rawUrl: string | null | undefined): boolean {
+  if (!rawUrl) return false
+  try {
+    const parsed = new URL(rawUrl)
+    if (parsed.protocol !== 'https:') return false
+    if (parsed.username || parsed.password) return false
+    if (!ALLOWED_ALIPAY_HOSTS.has(parsed.hostname.toLowerCase())) return false
+    if (typeof window !== 'undefined' && parsed.origin === window.location.origin) {
+      return false
+    }
+    return true
+  } catch {
+    return false
+  }
+}
 
 const PREOPEN_TAB_HTML = `<!doctype html>
 <html lang="zh-CN">
@@ -105,22 +132,42 @@ export function broadcastAlipayReturn(
   }
 }
 
+/** 纯 DOM API 构造并提交结构化表单，彻底杜绝 innerHTML / document.write 注入风险。 */
+function submitStructuredForm(
+  action: string,
+  fields: Record<string, string>,
+  target?: '_blank',
+): boolean {
+  if (typeof document === 'undefined' || !isSafeAlipayUrl(action)) return false
+  const form = document.createElement('form')
+  form.method = 'POST'
+  form.action = action
+  form.style.display = 'none'
+  if (target) form.target = target
+  for (const [key, value] of Object.entries(fields)) {
+    const input = document.createElement('input')
+    input.type = 'hidden'
+    input.name = key
+    input.value = String(value)
+    form.appendChild(input)
+  }
+  document.body.appendChild(form)
+  try {
+    form.submit()
+    return true
+  } finally {
+    form.remove()
+  }
+}
+
 function submitSameTabCheckout(data: AlipayCheckout): boolean {
   if (typeof window === 'undefined') return false
-  if (data.pay_url) {
+  if (data.pay_url && isSafeAlipayUrl(data.pay_url)) {
     window.location.assign(data.pay_url)
     return true
   }
-  if (data.form_html && typeof document !== 'undefined') {
-    const container = document.createElement('div')
-    container.style.display = 'none'
-    container.innerHTML = data.form_html
-    const form = container.querySelector('form')
-    if (form instanceof HTMLFormElement) {
-      document.body.appendChild(container)
-      form.submit()
-      return true
-    }
+  if (data.form_action && data.form_fields) {
+    return submitStructuredForm(data.form_action, data.form_fields)
   }
   return false
 }
@@ -161,39 +208,33 @@ function navigateCheckoutInNewTab(
 
   if (preopenedTab && !preopenedTab.closed) {
     try {
-      if (data.pay_url) {
+      if (data.pay_url && isSafeAlipayUrl(data.pay_url)) {
         preopenedTab.opener = null
         preopenedTab.location.replace(data.pay_url)
-        return true
-      }
-      if (data.form_html) {
-        preopenedTab.opener = null
-        preopenedTab.document.open()
-        preopenedTab.document.write(data.form_html)
-        preopenedTab.document.close()
         return true
       }
     } catch {
       closePreopenedTab(preopenedTab)
     }
+    closePreopenedTab(preopenedTab)
   }
 
-  if (data.pay_url) {
-    const opened = window.open(data.pay_url, '_blank', 'noopener,noreferrer')
-    return opened !== null
-  }
-  if (data.form_html && typeof document !== 'undefined') {
-    const container = document.createElement('div')
-    container.style.display = 'none'
-    container.innerHTML = data.form_html
-    const form = container.querySelector('form')
-    if (form instanceof HTMLFormElement) {
-      form.target = '_blank'
-      document.body.appendChild(container)
-      form.submit()
-      container.remove()
+  // 不在 window.open 第三参数传 noopener（规范规定带 noopener 时必定返回 null，会误判弹窗被拦截）；
+  // 先打开空白新标签校验返回值，随后立即清空 opener 再导航，兼顾防反向劫持与准确检测拦截。
+  if (data.pay_url && isSafeAlipayUrl(data.pay_url)) {
+    const win = window.open('', '_blank')
+    if (!win) return false
+    try {
+      win.opener = null
+      win.location.replace(data.pay_url)
       return true
+    } catch {
+      closePreopenedTab(win)
+      return false
     }
+  }
+  if (data.form_action && data.form_fields) {
+    return submitStructuredForm(data.form_action, data.form_fields, '_blank')
   }
   return false
 }
@@ -205,6 +246,7 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
   const loading = ref(false)
   const checkingStatus = ref(false)
   const paid = ref(false)
+  const terminal = ref(false)
   const cashierOpenedInNewTab = ref(false)
   const popupBlocked = ref(false)
   const checkout = ref<AlipayCheckout | null>(null)
@@ -216,9 +258,17 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
   let sessionSeq = 0
   let detachCrossTabListeners: (() => void) | null = null
 
+  function isCheckoutExpired(): boolean {
+    const expiresAt = checkout.value?.expires_at
+    if (!expiresAt) return false
+    const ts = Date.parse(expiresAt)
+    return Number.isFinite(ts) && ts <= Date.now()
+  }
+
   const poller = useBackoffPolling({
     delays: [POLL_INTERVAL_MS],
-    shouldContinue: () => isOpen.value && !paid.value && Boolean(activeRequest),
+    shouldContinue: () =>
+      isOpen.value && !paid.value && !terminal.value && !isCheckoutExpired() && Boolean(activeRequest),
     onTick: () => checkNow(true, sessionSeq),
   })
 
@@ -235,13 +285,17 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
 
     const matchesCurrentOrder = (msg: AlipayReturnBroadcast | null | undefined): boolean => {
       if (!msg || !activeRequest) return false
+      if (msg.payment !== 'success') return false
+      if (typeof msg.ts !== 'number' || Math.abs(Date.now() - msg.ts) > BROADCAST_MAX_AGE_MS) {
+        return false
+      }
       if (msg.orderType !== activeRequest.orderType) return false
       if (msg.orderId != null && msg.orderId !== activeRequest.orderId) return false
       return true
     }
 
     const triggerImmediateSync = () => {
-      if (expectedSeq !== sessionSeq || !isOpen.value || paid.value) return
+      if (expectedSeq !== sessionSeq || !isOpen.value || paid.value || terminal.value) return
       void checkNow(true, expectedSeq)
     }
 
@@ -315,6 +369,7 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
     loading.value = false
     checkingStatus.value = false
     paid.value = false
+    terminal.value = false
     cashierOpenedInNewTab.value = false
     popupBlocked.value = false
     checkout.value = null
@@ -323,9 +378,16 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
     activeRequest = null
   }
 
+  /** 倒计时到达超时后停止继续轮询，并向后端发起一次终态核对（触发本地过期关单或兜底确认压线付款）。 */
+  function handleExpired(): void {
+    if (!isOpen.value || paid.value || terminal.value) return
+    poller.stop()
+    void checkNow(true, sessionSeq, true)
+  }
+
   /** 用户点击原生新标签页链接后，保持原页弹窗打开并切到新标签页等待态。 */
   function markCashierOpenedInNewTab(): void {
-    if (!checkout.value || paid.value) return
+    if (!checkout.value || paid.value || terminal.value) return
     cashierOpenedInNewTab.value = true
     popupBlocked.value = false
     error.value = ''
@@ -338,7 +400,7 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
   /** 在新标签页打开完整收银台（若被拦截则保留原页原生链接按钮，绝不原地替代）。 */
   function openFullCashier(preopenedTab: Window | null = null): boolean {
     const current = checkout.value
-    if (!current || paid.value) {
+    if (!current || paid.value || terminal.value) {
       closePreopenedTab(preopenedTab)
       return false
     }
@@ -359,8 +421,20 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
     return false
   }
 
-  async function checkNow(silent = false, expectedSeq = sessionSeq): Promise<void> {
-    if (expectedSeq !== sessionSeq || !isOpen.value || paid.value || !activeRequest) return
+  async function checkNow(
+    silent = false,
+    expectedSeq = sessionSeq,
+    finalExpiryCheck = false,
+  ): Promise<void> {
+    if (
+      expectedSeq !== sessionSeq ||
+      !isOpen.value ||
+      paid.value ||
+      terminal.value ||
+      !activeRequest
+    ) {
+      return
+    }
     const token = authStore.session?.accessToken
     if (!token) {
       const onUnauthorized = activeRequest.onUnauthorized
@@ -384,12 +458,28 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
       if (result.paid) {
         stopTimers()
         paid.value = true
+        terminal.value = true
         error.value = ''
         statusHint.value = result.message || '支付成功，正在为您处理交付…'
         activeRequest.onPaid?.(result)
         autoCloseTimer = setTimeout(() => {
           if (expectedSeq === sessionSeq) close()
         }, 1600)
+        return
+      }
+
+      if (TERMINAL_ORDER_STATUSES.has(result.order_status) || finalExpiryCheck || isCheckoutExpired()) {
+        stopTimers()
+        terminal.value = true
+        statusHint.value = ''
+        error.value =
+          result.message ||
+          (result.order_status === 'refunded'
+            ? '该订单已原路退款。'
+            : result.order_status === 'refunding'
+              ? '该订单正在自动原路退款处理中。'
+              : '订单已取消或超时关闭，请重新下单。')
+        activeRequest.onTerminal?.(result)
         return
       }
 
@@ -406,6 +496,14 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
         const onUnauthorized = activeRequest.onUnauthorized
         close()
         onUnauthorized?.()
+        return
+      }
+      if (finalExpiryCheck || isCheckoutExpired()) {
+        stopTimers()
+        terminal.value = true
+        statusHint.value = ''
+        error.value =
+          caught instanceof ApiError ? caught.message : '订单已超过支付时限，请重新下单。'
         return
       }
       if (!silent) {
@@ -483,7 +581,7 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
       }
 
       // PC 嵌入式模式（需服务端显式设 ALIPAY_PC_MODE=embed）：在站点弹窗内展示纯二维码。
-      if (data.pc_mode === 'embed' && data.embed_pay_url) {
+      if (data.pc_mode === 'embed' && data.embed_pay_url && isSafeAlipayUrl(data.embed_pay_url)) {
         closePreopenedTab(options.preopenedTab)
         isOpen.value = true
         statusHint.value = '请使用支付宝扫一扫完成付款'
@@ -498,6 +596,9 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
       return { opened: true }
     } catch (caught) {
       closePreopenedTab(options.preopenedTab)
+      if (caught instanceof ApiError && (caught.status === 409 || caught.status === 503)) {
+        invalidatePaymentConfigCache()
+      }
       if (expectedSeq !== sessionSeq) return { opened: false }
       if (caught instanceof ApiError && caught.status === 401) {
         const onUnauthorized = activeRequest.onUnauthorized
@@ -522,7 +623,7 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
     // PC 端在进入任何 await 之前同步预开新标签页，保证点击后立刻切出新标签且不被浏览器拦截。
     const preopenedTab = !mobile ? preopenCashierTab() : null
 
-    let config
+    let config: PaymentConfig
     try {
       config = await fetchPaymentConfig()
     } catch {
@@ -544,6 +645,7 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
     const seq = ++sessionSeq
     activeRequest = options
     paid.value = false
+    terminal.value = false
     cashierOpenedInNewTab.value = false
     popupBlocked.value = false
     checkout.value = null
@@ -565,12 +667,14 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
     loading,
     checkingStatus,
     paid,
+    terminal,
     cashierOpenedInNewTab,
     popupBlocked,
     checkout,
     error,
     statusHint,
     startCheckout,
+    handleExpired,
     markCashierOpenedInNewTab,
     openFullCashier,
     refreshPaymentStatus,

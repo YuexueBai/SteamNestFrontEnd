@@ -82,8 +82,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 244px;
-  height: 244px;
+  width: 264px;
+  height: 264px;
   padding: 12px;
   box-sizing: border-box;
   border-radius: 14px;
@@ -100,9 +100,10 @@
 
 .alipay-checkout-dialog__iframe {
   display: block;
-  width: 220px;
-  height: 220px;
+  width: 240px;
+  height: 240px;
   border: 0;
+  overflow: hidden;
   background: #ffffff;
   opacity: 0;
   transition: opacity 160ms ease;

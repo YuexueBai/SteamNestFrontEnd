@@ -26,6 +26,8 @@ export interface AlipayCheckout {
   pc_mode?: AlipayPcMode | null
   pay_url: string
   form_html: string
+  form_action?: string | null
+  form_fields?: Record<string, string> | null
   embed_pay_url?: string | null
   embed_form_html?: string | null
   expires_at: string | null
@@ -43,16 +45,28 @@ export interface AlipaySyncResult {
   message: string
 }
 
+const CONFIG_CACHE_TTL_MS = 60_000
+
 let cachedConfig: PaymentConfig | null = null
+let cachedConfigAt = 0
 let pendingConfigRequest: Promise<PaymentConfig> | null = null
 
+export function invalidatePaymentConfigCache(): void {
+  cachedConfig = null
+  cachedConfigAt = 0
+}
+
 export function fetchPaymentConfig(force = false): Promise<PaymentConfig> {
-  if (!force && cachedConfig) return Promise.resolve(cachedConfig)
+  const now = Date.now()
+  if (!force && cachedConfig && now - cachedConfigAt < CONFIG_CACHE_TTL_MS) {
+    return Promise.resolve(cachedConfig)
+  }
   if (!force && pendingConfigRequest) return pendingConfigRequest
 
   const task = apiRequest<PaymentConfig>('/payments/config')
     .then((config) => {
       cachedConfig = config
+      cachedConfigAt = Date.now()
       return config
     })
     .finally(() => {
