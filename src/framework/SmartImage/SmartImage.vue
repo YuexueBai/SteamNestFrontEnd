@@ -1,21 +1,35 @@
 <script setup lang="ts">
+import RingDotLoader from '../RingDotLoader/RingDotLoader.vue'
 import { type SmartImageProps, useSmartImageLogic } from './SmartImage'
 
 const props = withDefaults(defineProps<SmartImageProps>(), {
   fallbackText: '?',
+  placeholder: 'initial',
   ready: true,
   fit: 'cover',
   alt: '',
 })
 
-const { displayedUrl, pendingUrl, fallbackInitial, handleImageLoad, handleImageError } =
-  useSmartImageLogic(props)
+const {
+  displayedUrl,
+  pendingUrl,
+  fallbackInitial,
+  showLoaderPlaceholder,
+  handleImageLoad,
+  handleImageError,
+} = useSmartImageLogic(props)
 </script>
 
 <template>
   <span class="smart-image">
     <span v-if="!displayedUrl" class="smart-image__fallback" aria-hidden="true">
-      {{ fallbackInitial }}
+      <RingDotLoader
+        v-if="showLoaderPlaceholder"
+        class="smart-image__loader"
+        :size="28"
+        :dot-size="5"
+      />
+      <template v-else>{{ fallbackInitial }}</template>
     </span>
     <img
       v-if="displayedUrl"

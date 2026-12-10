@@ -13,11 +13,6 @@ import { safeImageUrl } from '@/utils/url'
 
 export { formatShortDateTime as formatGameDateTime, orderErrorText, safeImageUrl }
 
-export function gameInitial(name: string | null | undefined): string {
-  const value = name?.trim()
-  return value ? value.slice(0, 1).toUpperCase() : '?'
-}
-
 export function gamePriceText(price: GamePrice | null): string {
   if (!price) return '暂无价格'
   if (price.final_formatted) return price.final_formatted

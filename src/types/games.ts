@@ -38,12 +38,6 @@ export interface GameList {
   source: 'steam'
 }
 
-/** 确认弹层用的实时详情；价格由该接口返回，列表价格只用于浏览。 */
-export interface GameDetail extends GameSummary {
-  description: string | null
-  short_description?: string | null
-}
-
 export type ShopMode = 'featured' | 'search'
 
 /** 目录与订单共用的列表状态。 */

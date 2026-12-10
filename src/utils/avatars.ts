@@ -11,8 +11,6 @@
 
 export const AVATAR_BASE = (import.meta.env.VITE_AVATAR_BASE ?? '/avatars').replace(/\/+$/, '')
 
-export type AvatarKind = 'users' | 'providers'
-
 export interface AvatarEntry {
   name: string | null
   path: string

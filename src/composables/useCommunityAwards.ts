@@ -582,9 +582,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     }
   }
 
-  /**
-   * 复用唯一的 `useSteamBindingStore`（自带并发合并），彻底消除冷启动重复 GET /steam/binding。
-   */
+  /** 复用唯一的 `useSteamBindingStore`（自带并发合并），不在这里另发 `/steam/binding`。 */
   async function resolveBinding(): Promise<void> {
     if (!token.value) {
       boundState.value = null

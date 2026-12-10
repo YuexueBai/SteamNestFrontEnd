@@ -8,13 +8,10 @@ export interface BackoffPollingOptions {
 }
 
 export interface BackoffPoller {
-  /** 启动或重置退避计数并安排下一次轮询。 */
   start: () => void
-  /** 停止当前已排期的轮询并重置退避步数。 */
   stop: () => void
   /** 重置退避步数（下次调度从 delays[0] 重新开始）。 */
   resetStep: () => void
-  /** 是否处于活动轮询状态。 */
   isActive: () => boolean
 }
 

@@ -1,10 +1,9 @@
 import { defineStore } from 'pinia'
 
 import { fetchFeatures, type FeatureFlags } from '@/api/features'
-import { useAsyncResource, type ResourceStatus } from '@/framework'
+import { useAsyncResource } from '@/framework'
 
 export type FeatureKey = 'game_shop' | 'community_rewards'
-export type FeatureStatus = ResourceStatus
 
 const DEFAULT_FLAGS: FeatureFlags = {
   game_shop: false,

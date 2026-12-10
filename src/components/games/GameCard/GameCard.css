@@ -63,13 +63,6 @@
   object-fit: cover;
 }
 
-.game-card__initial {
-  color: var(--sn-text-3, #85858b);
-  font-size: 30px;
-  font-weight: var(--sn-w-strong, 520);
-  line-height: 1;
-}
-
 .game-card__body {
   display: flex;
   flex-direction: column;

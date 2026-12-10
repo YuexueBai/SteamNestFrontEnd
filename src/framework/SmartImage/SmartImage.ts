@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 export interface SmartImageProps {
   sources: readonly string[]
   fallbackText?: string
+  /** 图片就绪前的占位形态：`initial` 显示首字母，`loader` 显示无文字加载动画。 */
+  placeholder?: 'initial' | 'loader'
   ready?: boolean
   fit?: 'cover' | 'contain'
   alt?: string
@@ -30,7 +32,6 @@ export function useSmartImageLogic(props: Readonly<SmartImageProps>) {
 
   /** 已成功加载并正在展示的图片；切换候选图时保留，等新图就绪后再替换。 */
   const displayedUrl = ref('')
-  /** 后台预加载中的候选图地址，加载完成前不参与展示。 */
   const pendingUrl = ref('')
   const attemptIndex = ref(0)
 
@@ -68,6 +69,17 @@ export function useSmartImageLogic(props: Readonly<SmartImageProps>) {
     return trimmedText ? trimmedText.slice(0, 1).toUpperCase() : '?'
   })
 
+  /** 仍在等待图片加载（尚有候选源或尚未就绪）时为 true；候选源全部失败后回落首字母。 */
+  const isAwaitingImage = computed(() => {
+    if (displayedUrl.value) return false
+    if (pendingUrl.value) return true
+    return !props.ready && deduplicatedSources.value.length > 0
+  })
+
+  const showLoaderPlaceholder = computed(
+    () => props.placeholder === 'loader' && isAwaitingImage.value,
+  )
+
   function readEventSource(event: Event): string {
     return (event.currentTarget as HTMLImageElement | null)?.getAttribute('src') ?? ''
   }
@@ -90,6 +102,7 @@ export function useSmartImageLogic(props: Readonly<SmartImageProps>) {
     displayedUrl,
     pendingUrl,
     fallbackInitial,
+    showLoaderPlaceholder,
     handleImageLoad,
     handleImageError,
   }

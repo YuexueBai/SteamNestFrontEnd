@@ -15,6 +15,10 @@
   line-height: 1;
 }
 
+.smart-image__loader {
+  color: var(--sn-text-3, #85858b);
+}
+
 .smart-image__media {
   position: relative;
   z-index: 1;

@@ -38,7 +38,7 @@ const {
     @click="handleSelect"
   >
     <span class="game-card__cover" aria-hidden="true">
-      <SmartImage :sources="coverSources" :fallback-text="gameName" />
+      <SmartImage :sources="coverSources" :fallback-text="gameName" placeholder="loader" />
     </span>
 
     <span class="game-card__body">

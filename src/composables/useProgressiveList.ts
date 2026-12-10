@@ -31,19 +31,13 @@ export interface UseProgressiveListOptions<T> {
 }
 
 export interface ProgressiveListResult<T> {
-  /** 当前已渲染的列表切片。 */
   visibleItems: ComputedRef<readonly T[]>
-  /** 当前已渲染条数。 */
   visibleCount: ComputedRef<number>
-  /** 总条数。 */
   totalCount: ComputedRef<number>
-  /** 尚未渲染的剩余条数。 */
   remainingCount: ComputedRef<number>
-  /** 是否还有更多可渲染项。 */
   hasMore: ComputedRef<boolean>
   /** 加载下一批（默认受节流窗口约束，避免连点或高频触发一次性渲染全量）。 */
   loadMore: (force?: boolean) => void
-  /** 重置为首屏条数。 */
   reset: () => void
 }
 
