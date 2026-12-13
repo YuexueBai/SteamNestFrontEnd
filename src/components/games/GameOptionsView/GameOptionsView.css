@@ -77,10 +77,8 @@
   padding: 0 12px;
   border: 0;
   border-radius: var(--sn-r-ctl, 8px);
-  background: rgba(15, 15, 16, 0.58);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+  background: rgba(15, 15, 16, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.11);
   color: var(--sn-text, #ededed);
   font: inherit;
   font-size: 12px;
@@ -437,7 +435,7 @@
 .game-options-view__expand-toggle.is-loading {
   color: var(--sn-accent, #e2603c);
   cursor: progress;
-  animation: game-options-view-breathe 1.15s ease-in-out infinite alternate;
+  animation: game-options-view-breathe 1.15s var(--sn-step-breathe, steps(34, end)) infinite alternate;
 }
 
 .game-options-view__included-list {
@@ -483,7 +481,7 @@
 
 .game-options-view__included-item.is-pending .game-options-view__ownership-dot {
   background: var(--sn-accent, #e2603c);
-  animation: game-options-view-breathe 1.15s ease-in-out infinite alternate;
+  animation: game-options-view-breathe 1.15s var(--sn-step-breathe, steps(34, end)) infinite alternate;
 }
 
 @keyframes game-options-view-breathe {

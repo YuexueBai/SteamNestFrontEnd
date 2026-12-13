@@ -4,10 +4,10 @@
   border-radius: var(--sn-r-card, 14px);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--sn-surface-top, #1c1c1e) 66%, transparent) 0%,
-    color-mix(in srgb, var(--sn-surface, #19191b) 58%, transparent) 100%
+    color-mix(in srgb, var(--sn-surface-top, #1c1c1e) 74%, transparent) 0%,
+    color-mix(in srgb, var(--sn-surface, #19191b) 66%, transparent) 100%
   );
-  backdrop-filter: blur(4px);
+  box-shadow: inset 0 1px 0 rgba(237, 237, 237, 0.045);
 }
 
 .awards-settle-panel__divider {
@@ -122,7 +122,7 @@
   height: 58px;
   border-radius: 10px;
   background: var(--sn-step-1, #0f0f10);
-  animation: awards-settle-panel-pulse 1.4s ease-in-out infinite alternate;
+  animation: awards-settle-panel-pulse 1.4s var(--sn-step-pulse, steps(42, end)) infinite alternate;
 }
 
 .awards-settle-panel__empty {
@@ -205,7 +205,7 @@
     border-radius: 0;
     border-left: 1px solid rgba(237, 237, 237, 0.07);
     background: none;
-    backdrop-filter: none;
+    box-shadow: none;
     overflow: hidden;
   }
 

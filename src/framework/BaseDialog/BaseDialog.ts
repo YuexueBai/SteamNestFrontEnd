@@ -1,5 +1,6 @@
 import { nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 
+import { acquireBackgroundPause } from '../motionBudget'
 import { acquireScrollLock } from '../useScrollLock'
 
 export interface BaseDialogProps {
@@ -25,10 +26,13 @@ export function useBaseDialogLogic(
 ) {
   const dialogElementRef = useTemplateRef<HTMLDialogElement>('dialogElementRef')
   let releaseScrollLock: (() => void) | null = null
+  let releaseBackgroundPause: (() => void) | null = null
 
-  function releasePageScrollLock(): void {
+  function releasePageLocks(): void {
     releaseScrollLock?.()
     releaseScrollLock = null
+    releaseBackgroundPause?.()
+    releaseBackgroundPause = null
   }
 
   async function openNativeDialog(): Promise<void> {
@@ -46,6 +50,9 @@ export function useBaseDialogLogic(
     if (!releaseScrollLock) {
       releaseScrollLock = acquireScrollLock()
     }
+    if (!releaseBackgroundPause) {
+      releaseBackgroundPause = acquireBackgroundPause()
+    }
 
     await nextTick()
     callbacks.onOpened()
@@ -56,7 +63,7 @@ export function useBaseDialogLogic(
     if (dialogElement?.open) {
       dialogElement.close()
     }
-    releasePageScrollLock()
+    releasePageLocks()
   }
 
   watch(

@@ -106,7 +106,7 @@
   overflow: hidden;
   background: #ffffff;
   opacity: 0;
-  transition: opacity 160ms ease;
+  transition: opacity 160ms var(--sn-ease, steps(4, end));
 }
 
 .alipay-checkout-dialog__iframe.is-ready {
@@ -142,7 +142,7 @@
   border: 2px solid rgba(255, 255, 255, 0.16);
   border-top-color: var(--sn-text, #ededed);
   border-radius: 50%;
-  animation: alipay-checkout-spin 700ms linear infinite;
+  animation: alipay-checkout-spin 700ms var(--sn-step-spin, steps(21, end)) infinite;
 }
 
 .alipay-checkout-dialog__spinner--dark {
@@ -212,7 +212,7 @@
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
-  transition: opacity 140ms ease;
+  transition: opacity 140ms var(--sn-ease, steps(4, end));
 }
 
 .alipay-checkout-dialog__primary:disabled {
@@ -234,7 +234,10 @@
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
-  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+  transition:
+    color 140ms var(--sn-ease, steps(4, end)),
+    border-color 140ms var(--sn-ease, steps(4, end)),
+    background-color 140ms var(--sn-ease, steps(4, end));
 }
 
 .alipay-checkout-dialog__fallback:hover {

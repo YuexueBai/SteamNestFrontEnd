@@ -48,7 +48,7 @@ const {
       :src="pendingUrl"
       alt=""
       aria-hidden="true"
-      loading="eager"
+      :loading="displayedUrl ? 'eager' : 'lazy'"
       decoding="async"
       referrerpolicy="no-referrer"
       @load="handleImageLoad"

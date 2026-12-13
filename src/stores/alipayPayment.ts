@@ -100,7 +100,7 @@ const PREOPEN_TAB_HTML = `<!doctype html>
       border: 2px solid rgba(255,255,255,.16);
       border-top-color: #ededed;
       border-radius: 50%;
-      animation: s 700ms linear infinite;
+      animation: s 700ms steps(21, end) infinite;
     }
     p { margin: 0; font-size: 14px; color: #a1a1a6; }
     @keyframes s { to { transform: rotate(360deg); } }

@@ -23,7 +23,7 @@
   font-family: var(--sn-font, "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
     "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif);
   font-variant-numeric: tabular-nums;
-  animation: login-card-fade-in 320ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)) both;
+  animation: login-card-fade-in 320ms var(--sn-step-enter, steps(9, end)) both;
 }
 
 .login-card--flat {
@@ -426,7 +426,7 @@
 }
 
 .login-card__remember input:checked::after {
-  animation: login-card-checkbox-tick 300ms var(--sn-ease-like, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+  animation: login-card-checkbox-tick 300ms var(--sn-step-enter, steps(9, end)) both;
 }
 
 .login-card__remember input:focus-visible {
@@ -513,7 +513,7 @@
 
 .login-card__spinner {
   flex: none;
-  animation: login-card-spin 700ms linear infinite;
+  animation: login-card-spin 700ms var(--sn-step-spin, steps(21, end)) infinite;
 }
 
 .login-card__legal {
@@ -589,11 +589,17 @@
 }
 
 @keyframes login-card-checkbox-tick {
-  from {
+  0% {
+    animation-timing-function: steps(6, end);
     transform: rotate(42deg) scale(0.45);
     opacity: 0.35;
   }
-  to {
+  67% {
+    animation-timing-function: steps(3, end);
+    transform: rotate(42deg) scale(1.12);
+    opacity: 1;
+  }
+  100% {
     transform: rotate(42deg) scale(1);
     opacity: 1;
   }

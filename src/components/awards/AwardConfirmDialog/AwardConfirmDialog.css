@@ -119,7 +119,7 @@
 }
 
 .award-confirm-dialog__spinner {
-  animation: award-confirm-dialog-spin 700ms linear infinite;
+  animation: award-confirm-dialog-spin 700ms var(--sn-step-spin, steps(21, end)) infinite;
 }
 
 .award-confirm-dialog__result-art {

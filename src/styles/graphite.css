@@ -46,9 +46,15 @@
   --sn-r-check: 4px;
   --sn-r-tile: 10px;
 
-  /* 动效：吸附过阻尼，勾选回弹 */
-  --sn-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --sn-ease-like: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* 动效：全局样式动画帧率上限 30 FPS（steps 离散化让合成器在帧间隙跳过无变化提交） */
+  --sn-motion-fps: 30;
+  --sn-ease: steps(4, end);
+  --sn-ease-like: steps(9, end);
+  --sn-step-fast: steps(4, end); /* ≤ 160ms 过渡与轻提示入场（≤ 28.6 FPS） */
+  --sn-step-enter: steps(9, end); /* 300–320ms 弹层/勾选入场（≤ 30.0 FPS） */
+  --sn-step-spin: steps(21, end); /* 700ms 加载旋转（30.0 FPS） */
+  --sn-step-breathe: steps(34, end); /* 1.15s 状态呼吸（29.6 FPS） */
+  --sn-step-pulse: steps(42, end); /* 1.4s 骨架屏脉冲（30.0 FPS） */
 
   /* 暗色字重整体 −40 */
   --sn-w-body: 380;

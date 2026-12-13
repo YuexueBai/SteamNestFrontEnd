@@ -29,6 +29,27 @@ export function useScrollCue(target: Readonly<Ref<HTMLElement | null>>): ScrollC
   let observedChild: Element | null = null
   let listening: HTMLElement | null = null
   let scrollFrameId: number | null = null
+  let lastThumbHeight = 0
+  let lastThumbTop = 0
+  let lastThumbOpacity = '0'
+
+  function setThumbStyle(height: number, top: number, opacity: string): void {
+    if (
+      height === lastThumbHeight &&
+      top === lastThumbTop &&
+      opacity === lastThumbOpacity
+    ) {
+      return
+    }
+    lastThumbHeight = height
+    lastThumbTop = top
+    lastThumbOpacity = opacity
+    thumbStyle.value = {
+      height: `${height}px`,
+      transform: `translateY(${top}px)`,
+      opacity,
+    }
+  }
 
   function cancelScrollFrame(): void {
     if (scrollFrameId !== null && typeof cancelAnimationFrame !== 'undefined') {
@@ -56,6 +77,7 @@ export function useScrollCue(target: Readonly<Ref<HTMLElement | null>>): ScrollC
       overflowing.value = false
       canScrollUp.value = false
       canScrollDown.value = false
+      setThumbStyle(0, 0, '0')
       return
     }
 
@@ -68,25 +90,15 @@ export function useScrollCue(target: Readonly<Ref<HTMLElement | null>>): ScrollC
     canScrollDown.value = hasOverflow && scrollTop < max - 1
 
     if (!hasOverflow || clientHeight <= 0) {
-      thumbStyle.value = {
-        height: '0px',
-        transform: 'translateY(0px)',
-        opacity: '0',
-      }
+      setThumbStyle(0, 0, '0')
       return
     }
 
-    const height = Math.max(
-      24,
-      Math.min(clientHeight, (clientHeight / scrollHeight) * clientHeight),
+    const height = Math.round(
+      Math.max(24, Math.min(clientHeight, (clientHeight / scrollHeight) * clientHeight)),
     )
-    const top = (scrollTop / max) * (clientHeight - height)
-
-    thumbStyle.value = {
-      height: `${height}px`,
-      transform: `translateY(${Math.round(top)}px)`,
-      opacity: '1',
-    }
+    const top = Math.round((scrollTop / max) * (clientHeight - height))
+    setThumbStyle(height, top, '1')
   }
 
   function observeContent(): void {

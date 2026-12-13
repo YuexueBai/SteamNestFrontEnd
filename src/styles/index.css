@@ -58,3 +58,10 @@ body {
 input[type="checkbox"].sn-tick:not(:checked)::after {
   content: none;
 }
+
+/* 窗口失焦或标签页隐藏时全局定格 CSS 动画，防止后台/分屏窗口持续驱动合成器。 */
+html[data-motion-paused="true"] *,
+html[data-motion-paused="true"] *::before,
+html[data-motion-paused="true"] *::after {
+  animation-play-state: paused !important;
+}

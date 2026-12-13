@@ -208,7 +208,7 @@
 
 /* 个人化数据未回：橙色呼吸，数据到达即停。 */
 .award-provider-row--pending .award-provider-row__indicator {
-  animation: award-provider-row-breathe 1.15s ease-in-out infinite alternate;
+  animation: award-provider-row-breathe 1.15s var(--sn-step-breathe, steps(34, end)) infinite alternate;
 }
 
 @keyframes award-provider-row-breathe {

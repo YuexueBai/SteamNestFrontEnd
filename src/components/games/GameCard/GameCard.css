@@ -127,9 +127,7 @@
   justify-content: center;
   gap: 8px;
   border-radius: inherit;
-  background: rgba(15, 15, 16, 0.72);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(15, 15, 16, 0.78);
   pointer-events: none;
 }
 

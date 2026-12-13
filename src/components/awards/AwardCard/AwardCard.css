@@ -121,15 +121,21 @@
 }
 
 .award-card--selected .award-card__check::after {
-  animation: award-card-tick 300ms var(--sn-ease-like, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+  animation: award-card-tick 300ms var(--sn-step-enter, steps(9, end)) both;
 }
 
 @keyframes award-card-tick {
-  from {
+  0% {
+    animation-timing-function: steps(6, end);
     transform: rotate(42deg) scale(0.45);
     opacity: 0.35;
   }
-  to {
+  67% {
+    animation-timing-function: steps(3, end);
+    transform: rotate(42deg) scale(1.12);
+    opacity: 1;
+  }
+  100% {
     transform: rotate(42deg) scale(1);
     opacity: 1;
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { computeParticleCount, sampleVectorField } from './vectorField'
+import { computeParticleCount, createVectorFieldGrid, sampleVectorField } from './vectorField'
 
 describe('vectorField', () => {
   it('returns finite velocities and stays approximately divergence-free', () => {
@@ -58,5 +58,32 @@ describe('vectorField', () => {
     expect(computeParticleCount(375, 667)).toBe(120)
     expect(computeParticleCount(1920, 1080)).toBeGreaterThanOrEqual(350)
     expect(computeParticleCount(3840, 2160)).toBe(440)
+  })
+
+  it('approximates analytical field via bilinear grid lookup and overlays pointer swirl', () => {
+    const width = 1440
+    const height = 900
+    const time = 3.7
+    const grid = createVectorFieldGrid()
+    grid.update(width, height, time, 28)
+
+    const out = { vx: 0, vy: 0 }
+    const points = [
+      [180, 140],
+      [720, 450],
+      [1260, 760],
+    ] as const
+
+    for (const [x, y] of points) {
+      const exact = sampleVectorField(x, y, width, height, time)
+      grid.sampleInto(x, y, width, height, undefined, out)
+      expect(Math.hypot(out.vx - exact.vx, out.vy - exact.vy)).toBeLessThan(0.05)
+    }
+
+    const baseOut = { vx: 0, vy: 0 }
+    grid.sampleInto(680, 400, width, height, undefined, baseOut)
+    grid.sampleInto(680, 400, width, height, { x: 600, y: 400, strength: 1 }, out)
+    expect(Math.abs(out.vx - baseOut.vx)).toBeLessThan(1e-6)
+    expect(out.vy - baseOut.vy).toBeGreaterThan(0.4)
   })
 })

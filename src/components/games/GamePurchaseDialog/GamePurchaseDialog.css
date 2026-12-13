@@ -89,7 +89,7 @@
   height: 12px;
   border-radius: 4px;
   background: var(--sn-step-2, #232325);
-  animation: game-purchase-pulse 1.4s ease-in-out infinite alternate;
+  animation: game-purchase-pulse 1.4s var(--sn-step-pulse, steps(42, end)) infinite alternate;
 }
 
 .game-purchase-dialog__skeleton-line.is-wide {
