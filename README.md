@@ -82,7 +82,7 @@ SteamNest 前端的 Vue 重构工程。当前页面与能力：
 
 ```bash
 npm install          # 首次拉取依赖
-npm run dev          # 本地开发（/auth /steam /features /payments 代理到 127.0.0.1:8000）
+npm run dev          # 本地开发（6 条公开商店读接口代理到 127.0.0.1:9200，其余代理到 127.0.0.1:8000）
 npm run build        # 类型检查 + 生产构建
 npm run type-check   # 仅类型检查
 npm run lint         # Biome 静态检查
@@ -90,11 +90,11 @@ npm run test         # Vitest 单元测试
 npm run deadcode     # knip 未用导出 / 文件检查
 npm run verify       # lint + deadcode + 文档一致性检查 + 单测 + 构建（提交前必过）
 npm run preview      # 预览构建产物
-npm run dev:joint    # 同时拉起后端 uvicorn 与前端 Vite；Ctrl+C 一并结束
+npm run dev:joint    # 同时拉起 Python 后端、Rust 商店读核心与前端 Vite；Ctrl+C 一并结束
 ```
 
-- 本机覆盖：复制 `.env.example` 为 `.env.local`，设置 `STEAMNEST_BACKEND_URL` / `STEAMNEST_FRONTEND_PORT`（进程环境变量优先）。
-- `dev:joint` 可用 `STEAMNEST_BACKEND_DIR` / `STEAMNEST_BACKEND_PORT` / `STEAMNEST_FRONTEND_PORT` / `STEAMNEST_PYTHON` 调整；端口占用时只跳过对应服务，`--skip-backend` / `--skip-frontend` 可只起一端。联调请打开前端地址。
+- 本机覆盖：复制 `.env.example` 为 `.env.local`，设置 `STEAMNEST_BACKEND_URL` / `STEAMNEST_RUST_URL` / `STEAMNEST_FRONTEND_PORT`（进程环境变量优先；当 `STEAMNEST_BACKEND_URL` 指向统一网关如 Nginx `:8080` 且未设 `STEAMNEST_RUST_URL` 时，所有接口统一走该网关）。
+- `dev:joint` 可用 `STEAMNEST_BACKEND_DIR` / `STEAMNEST_BACKEND_PORT` / `STEAMNEST_RUST_PORT` / `STEAMNEST_FRONTEND_PORT` / `STEAMNEST_PYTHON` 调整；端口占用时只跳过对应服务，`--skip-backend` / `--skip-rust` / `--skip-frontend` 可只起部分服务。联调请打开前端地址。
 
 ## 视觉与实现约束
 

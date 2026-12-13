@@ -8,10 +8,10 @@
 
 ## 命令
 
-- `npm run dev`：本地开发；`npm run dev:joint`：同时拉起后端 uvicorn 与前端。
+- `npm run dev`：本地开发；`npm run dev:joint`：同时拉起后端 uvicorn、Rust 商店读核心与前端 Vite。
 - `npm run verify`：`biome check` + `knip` + 文档一致性检查 + Vitest + 构建，提交前必过。
 - `npm run deadcode`：单独运行 `knip`，查未用导出 / 文件。
-- `STEAMNEST_BACKEND_URL` / `STEAMNEST_FRONTEND_PORT` 等可覆盖；进程环境变量优先于 `.env.local`。
+- `STEAMNEST_BACKEND_URL` / `STEAMNEST_RUST_URL` / `STEAMNEST_FRONTEND_PORT` 等可覆盖；进程环境变量优先于 `.env.local`。
 - `npm run awards:sync|verify|rollback`：同步、校验、回滚 `/awards-media` 与 `/avatars`（细节见 `docs/media-ops.md`）。
 
 ## 分层

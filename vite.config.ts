@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 
 import vue from '@vitejs/plugin-vue'
-import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite'
 
 const MIME_TYPES: Record<string, string> = {
   '.png': 'image/png',
@@ -148,12 +148,46 @@ function readSetting(env: Record<string, string>, key: string): string | undefin
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  // 联调脚本 dev-joint.mjs 通过进程环境变量指向实际后端；默认本地 8000。
-  const apiTarget = (
-    readSetting(env, 'STEAMNEST_BACKEND_URL') ?? 'http://127.0.0.1:8000'
+  // 联调脚本 dev-joint.mjs 通过进程环境变量指向 Python 与 Rust 双后端；
+  // 若仅显式设置 STEAMNEST_BACKEND_URL（如指向统一 Nginx :8080），则全部走该网关。
+  const explicitBackendUrl = readSetting(env, 'STEAMNEST_BACKEND_URL')
+  const apiTarget = (explicitBackendUrl ?? 'http://127.0.0.1:8000').replace(
+    /\/+$/,
+    '',
+  )
+  const explicitRustUrl = readSetting(env, 'STEAMNEST_RUST_URL')
+  const isDefaultPythonTarget =
+    !explicitBackendUrl ||
+    apiTarget === 'http://127.0.0.1:8000' ||
+    apiTarget === 'http://localhost:8000'
+  const rustTarget = (
+    explicitRustUrl ?? (isDefaultPythonTarget ? 'http://127.0.0.1:9200' : '')
   ).replace(/\/+$/, '')
   const port = Number(readSetting(env, 'STEAMNEST_FRONTEND_PORT'))
   const host = readSetting(env, 'STEAMNEST_FRONTEND_HOST')
+
+  const proxy: Record<string, ProxyOptions> = {}
+  if (rustTarget && rustTarget !== apiTarget) {
+    // 与 Nginx 一致：仅 6 条公开只读商店浏览接口走 rust-core，quote/orders 等留在 Python。
+    // 必须位于 `/steam` 之前，Vite 按键顺序匹配代理规则。
+    proxy['^/steam/games(?:\\?.*)?$'] = {
+      target: rustTarget,
+      changeOrigin: true,
+    }
+    proxy['^/steam/games/(?:pricing|featured|resolve)(?:\\?.*)?$'] = {
+      target: rustTarget,
+      changeOrigin: true,
+    }
+    proxy['^/steam/games/[0-9]+(?:/options)?(?:\\?.*)?$'] = {
+      target: rustTarget,
+      changeOrigin: true,
+    }
+  }
+  // 开发时同源调用 /auth/*、/steam/*、/payments/*、/features/*，与生产 Nginx 反代保持一致。
+  proxy['/auth'] = { target: apiTarget, changeOrigin: true }
+  proxy['/steam'] = { target: apiTarget, changeOrigin: true }
+  proxy['/payments'] = { target: apiTarget, changeOrigin: true }
+  proxy['/features'] = { target: apiTarget, changeOrigin: true }
 
   return {
     plugins: [vue(), awardsMediaDevPlugin()],
@@ -165,27 +199,7 @@ export default defineConfig(({ mode }) => {
     server: {
       ...(host ? { host } : {}),
       ...(Number.isInteger(port) && port > 0 ? { port } : {}),
-      proxy: {
-        // 开发时同源调用 /auth/*、/steam/*，与生产 Nginx 反代保持一致。
-        '/auth': {
-          target: apiTarget,
-          changeOrigin: true,
-        },
-        '/steam': {
-          target: apiTarget,
-          changeOrigin: true,
-        },
-        // 支付宝支付配置、下单、查单与同步回跳，与生产 Nginx 同源反代一致。
-        '/payments': {
-          target: apiTarget,
-          changeOrigin: true,
-        },
-        // 公开功能开关，与生产同源反代一致。
-        '/features': {
-          target: apiTarget,
-          changeOrigin: true,
-        },
-      },
+      proxy,
     },
   }
 })
