@@ -4,7 +4,6 @@ export interface GamePricing {
   rate_bps: number
   rate: number
   label: string
-  mode: 'fixed' | 'dynamic'
 }
 
 export interface GamePrice {

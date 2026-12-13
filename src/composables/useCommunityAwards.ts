@@ -8,7 +8,11 @@ import {
 } from '@/api/awards'
 import { ApiError } from '@/api/http'
 import { useBackoffPolling } from '@/framework/useBackoffPolling'
-import { useAlipayPaymentStore } from '@/stores/alipayPayment'
+import {
+  closePreopenedAlipayTab,
+  preopenAlipayTabIfNeeded,
+  useAlipayPaymentStore,
+} from '@/stores/alipayPayment'
 import { useAwardAssetsStore } from '@/stores/awardAssets'
 import { useAuthStore } from '@/stores/auth'
 import { useSteamBindingStore } from '@/stores/steamBinding'
@@ -25,7 +29,6 @@ import type {
   AwardShowcase,
   ProviderDotState,
 } from '@/types/awards'
-import type { SteamAccount } from '@/types/steam'
 import {
   awardAvailability,
   checkoutCta,
@@ -45,8 +48,6 @@ export interface AwardNotice {
 
 interface UseCommunityAwardsOptions {
   enabled: Ref<boolean>
-  bound: Ref<boolean | null>
-  steamAccount: Ref<SteamAccount | null>
   onRequireAuth: () => void
   onBindSteam?: () => void
   onOrderCreated?: (order: AwardOrder) => void
@@ -85,10 +86,12 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     },
   )
 
-  const boundState = ref<boolean | null>(options.bound.value)
-  const bindingAccount = ref<SteamAccount | null>(options.steamAccount.value)
-  const bindingLoading = ref(false)
-  const bindingError = ref('')
+  // 绑定状态直接以 useSteamBindingStore 为唯一事实来源，不再通过 props/本地 ref 镜像。
+  const bindingAccount = computed(() =>
+    steamBinding.status === 'bound' ? steamBinding.account : null,
+  )
+  const bindingLoading = computed(() => steamBinding.status === 'loading')
+  const bindingError = computed(() => (steamBinding.status === 'error' ? steamBinding.error : ''))
 
   const selected = ref<Set<string>>(new Set())
   const providerId = ref<string | null>(null)
@@ -110,6 +113,8 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   let selectionInitialized = false
   let selectionTouched = false
   let resumePromise: Promise<void> | null = null
+  let showcaseSeq = 0
+  let offerSeq = 0
   let orderPollSeq = 0
   let pollingOrderId: number | null = null
   let orderPollErrorCount = 0
@@ -168,29 +173,21 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   })
 
   watch(
-    () => options.steamAccount.value,
-    (value) => {
-      if (value) bindingAccount.value = value
-    },
-  )
-
-  watch(
-    () => options.bound.value,
-    (value, previous) => {
-      if (value === null) return
-      if (value === false && previous !== false) {
+    () => steamBinding.status,
+    (status, previous) => {
+      if (status === 'unbound' && previous === 'bound') {
         // 从已绑定变为未绑定：清个人化数据，回到无“已获得”的公开视图。
         resetPersonalState(false)
-        boundState.value = false
-        return
       }
-      boundState.value = value
     },
   )
 
   const accessState = computed<AwardAccessState>(() => {
     if (!token.value) return 'anonymous'
-    return boundState.value === true ? 'ready' : 'unbound'
+    if (steamBinding.status === 'bound') return 'ready'
+    if (steamBinding.status === 'unbound') return 'unbound'
+    if (steamBinding.status === 'error') return 'error'
+    return 'loading'
   })
 
   const identityReady = computed(() => accessState.value === 'ready')
@@ -379,9 +376,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     return true
   })
 
-  const identityPending = computed(
-    () => Boolean(token.value) && boundState.value === null && !bindingError.value,
-  )
+  const identityPending = computed(() => accessState.value === 'loading')
 
   const cta = computed<CheckoutCta>(() => {
     if (identityPending.value && !offer.value) {
@@ -514,19 +509,15 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   }
 
   /**
-   * 401 / 登出：清个人状态，保留公开目录与选择，不弹登录。
+   * 401 / 登出 / 解绑：清个人状态，保留公开目录与选择，不弹登录。
    */
   function resetPersonalState(notify: boolean): void {
-    const hadPersonal =
-      offer.value !== null ||
-      bindingAccount.value !== null ||
-      boundState.value !== null
+    const hadPersonal = offer.value !== null
 
+    offerSeq += 1
     offer.value = null
     offerError.value = ''
-    bindingAccount.value = null
-    bindingError.value = ''
-    boundState.value = null
+    offerLoading.value = false
     providerId.value = null
     if (dialogStep.value !== 'closed') {
       dialogStep.value = 'closed'
@@ -551,7 +542,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
 
   function handleUnauthorized(error: unknown): boolean {
     if (error instanceof ApiError && error.status === 401) {
-      auth.clearSession()
       resetPersonalState(true)
       return true
     }
@@ -559,14 +549,15 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   }
 
   async function loadShowcase(params: { silent?: boolean } = {}): Promise<void> {
-    if (!options.enabled.value || showcaseLoading.value) return
+    if (!options.enabled.value) return
     const silent = params.silent ?? false
+    const mySeq = ++showcaseSeq
     showcaseLoading.value = true
     if (!silent) showcaseError.value = ''
 
     try {
       const data = await fetchAwardShowcase()
-      if (disposed) return
+      if (disposed || mySeq !== showcaseSeq) return
       showcase.value = data
       showcaseError.value = ''
       if (!offer.value) {
@@ -574,70 +565,25 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
         seedSelection()
       }
     } catch (error) {
-      if (disposed) return
+      if (disposed || mySeq !== showcaseSeq) return
       if (handleUnauthorized(error)) return
       showcaseError.value = errorMessage(error)
     } finally {
-      if (!disposed) showcaseLoading.value = false
+      if (!disposed && mySeq === showcaseSeq) showcaseLoading.value = false
     }
   }
 
   /** 复用唯一的 `useSteamBindingStore`（自带并发合并），不在这里另发 `/steam/binding`。 */
-  async function resolveBinding(): Promise<void> {
-    if (!token.value) {
-      boundState.value = null
-      bindingAccount.value = null
-      bindingError.value = ''
-      return
+  async function resolveBinding(force = false): Promise<void> {
+    if (!token.value) return
+    if (!auth.restored) {
+      await auth.restore()
+      if (disposed || !token.value) return
     }
-    if (options.steamAccount.value) bindingAccount.value = options.steamAccount.value
-
-    if (options.bound.value === false) {
-      boundState.value = false
-      bindingError.value = ''
-      return
-    }
-    if (options.bound.value === true && bindingAccount.value) {
-      boundState.value = true
-      bindingError.value = ''
-      return
-    }
-    if (options.bound.value === true) {
-      boundState.value = true
-    }
-
-    bindingLoading.value = true
-    bindingError.value = ''
-    try {
-      // 等待启动期 /auth/me（已顺带返回 steam_account）或共享 steamBinding.load() 完成。
-      if (!auth.restored) {
-        await auth.restore()
-        if (disposed || !token.value) return
-      }
-      if (steamBinding.status === 'idle' || steamBinding.status === 'error') {
-        await steamBinding.load()
-      } else if (steamBinding.status === 'loading') {
-        await steamBinding.load()
-      }
-      if (disposed) return
-
-      if (steamBinding.status === 'bound') {
-        boundState.value = true
-        bindingAccount.value = steamBinding.account
-        bindingError.value = ''
-      } else if (steamBinding.status === 'unbound') {
-        boundState.value = false
-        bindingAccount.value = null
-        bindingError.value = ''
-      } else if (options.bound.value === true) {
-        boundState.value = true
-        bindingError.value = ''
-      } else {
-        boundState.value = null
-        bindingError.value = steamBinding.error || '读取绑定状态失败，请稍后重试。'
-      }
-    } finally {
-      if (!disposed) bindingLoading.value = false
+    if (force || steamBinding.status === 'idle' || steamBinding.status === 'error') {
+      await steamBinding.load(force || steamBinding.status === 'error')
+    } else if (steamBinding.status === 'loading') {
+      await steamBinding.load()
     }
   }
 
@@ -652,7 +598,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     const showcaseTask = loadShowcase()
 
     if (!token.value) {
-      boundState.value = null
       await showcaseTask
       return
     }
@@ -660,14 +605,15 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     await resolveBinding()
     if (disposed) return
 
-    if (boundState.value === true) {
+    if (steamBinding.status === 'bound') {
       await refreshOffer({ silent: true })
       if (disposed) return
       if (pendingCheckout.value && selectionValid.value && offer.value && currentProvider.value) {
         pendingCheckout.value = false
-        void confirmOrder()
+        clearPendingStorage()
+        openConfirm()
       }
-    } else if (boundState.value === false && pendingCheckout.value) {
+    } else if (steamBinding.status === 'unbound' && pendingCheckout.value) {
       persistPendingCheckout()
       options.onBindSteam?.()
     }
@@ -676,7 +622,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     void showcaseTask
   }
 
-  /** 宿主登录/绑定成功后调用：重新确认绑定，必要时拉 offer，并恢复下单意图。 */
+  /** 宿主登录/绑定成功后调用：重新确认绑定，必要时拉 offer，并恢复下单意图（打开确认弹层）。 */
   function resumeAfterAuth(): Promise<void> {
     if (!options.enabled.value || !token.value) return Promise.resolve()
     // 登录态 watch、LoginDialog 的 success、宿主显式调用可能同时触发，
@@ -687,8 +633,8 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       await resolveBinding()
       if (disposed) return
 
-      if (boundState.value !== true) {
-        if (boundState.value === false && pendingCheckout.value) {
+      if (steamBinding.status !== 'bound') {
+        if (steamBinding.status === 'unbound' && pendingCheckout.value) {
           persistPendingCheckout()
           options.onBindSteam?.()
         }
@@ -707,7 +653,8 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
         currentProvider.value
       ) {
         pendingCheckout.value = false
-        void confirmOrder()
+        clearPendingStorage()
+        openConfirm()
       }
     })().finally(() => {
       resumePromise = null
@@ -719,11 +666,11 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   async function refreshOffer(params: { silent?: boolean } = {}): Promise<void> {
     if (!options.enabled.value) return
     if (!token.value) return
-    if (boundState.value !== true) return
-    if (offerLoading.value) return
+    if (steamBinding.status !== 'bound') return
 
     const silent = params.silent ?? false
     const wasSuccess = dialogStep.value === 'success'
+    const mySeq = ++offerSeq
 
     if (!silent) clearNotice()
     offerLoading.value = true
@@ -731,14 +678,14 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
 
     try {
       const data = await fetchAwardOffer(token.value)
-      if (disposed) return
+      if (disposed || mySeq !== offerSeq) return
 
       offer.value = data
       offerError.value = ''
       syncProviderSelection()
       seedSelection()
     } catch (error) {
-      if (disposed) return
+      if (disposed || mySeq !== offerSeq) return
       if (handleUnauthorized(error)) return
 
       const message = errorMessage(error)
@@ -749,7 +696,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       // 保留公开目录与选择；个人化区域就地显示错误并给一次重试。
       offerError.value = message
     } finally {
-      if (!disposed) offerLoading.value = false
+      if (!disposed && mySeq === offerSeq) offerLoading.value = false
     }
   }
 
@@ -821,6 +768,9 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     if (offerLoading.value || bindingLoading.value) return
     if (!selectionValid.value) return
 
+    if (accessState.value === 'loading' || accessState.value === 'error') {
+      return
+    }
     if (accessState.value === 'anonymous') {
       pendingCheckout.value = true
       options.onRequireAuth()
@@ -838,7 +788,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       if (disposed) return
     }
     if (!offer.value || !selectionValid.value || !currentProvider.value) return
-    await confirmOrder()
+    openConfirm()
   }
 
   function closeDialog(): void {
@@ -892,6 +842,10 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     dialogError.value = ''
     clearNotice()
 
+    // 在异步建单之前同步预开收银台标签页，保留点击用户手势避免被浏览器拦截。
+    const preopenedTab = preopenAlipayTabIfNeeded()
+    let tabConsumed = false
+
     try {
       const order = await createAwardOrder(
         tokenValue,
@@ -908,15 +862,20 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
 
       if (order.status === 'pending_payment') {
         const alipayPaymentStore = useAlipayPaymentStore()
+        tabConsumed = true
         const opened = await alipayPaymentStore.startCheckout({
           orderType: 'award',
           orderId: order.id,
+          preopenedTab,
           onPaid: (syncResult) => {
             setNotice(
               'info',
               syncResult.message || '支付宝支付成功，正在后台赠送社区荣誉，状态将自动更新…',
             )
             pollOrderUntilSettled(order.id)
+          },
+          onTerminal: () => {
+            void refreshOffer({ silent: true })
           },
           onUnauthorized: () => options.onRequireAuth(),
         })
@@ -926,6 +885,8 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
           void refreshOffer({ silent: true })
           return
         }
+      } else {
+        closePreopenedAlipayTab(preopenedTab)
       }
 
       dialogStep.value = 'success'
@@ -936,12 +897,14 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
         await refreshOffer({ silent: true })
       }
     } catch (error) {
+      if (!tabConsumed) closePreopenedAlipayTab(preopenedTab)
       if (disposed) return
       if (handleUnauthorized(error)) return
       const message = errorMessage(error)
       dialogError.value = message
       setNotice('error', message)
     } finally {
+      if (!tabConsumed && disposed) closePreopenedAlipayTab(preopenedTab)
       if (!disposed) submitting.value = false
     }
   }
@@ -991,7 +954,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     awardStates,
     addableCount,
     // 绑定
-    boundState,
     bindingAccount,
     bindingLoading,
     bindingError,

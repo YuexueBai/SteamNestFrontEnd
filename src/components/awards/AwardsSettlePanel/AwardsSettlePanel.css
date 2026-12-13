@@ -4,9 +4,10 @@
   border-radius: var(--sn-r-card, 14px);
   background: linear-gradient(
     180deg,
-    var(--sn-surface-top, #1c1c1e) 0%,
-    var(--sn-surface, #19191b) 100%
+    color-mix(in srgb, var(--sn-surface-top, #1c1c1e) 66%, transparent) 0%,
+    color-mix(in srgb, var(--sn-surface, #19191b) 58%, transparent) 100%
   );
+  backdrop-filter: blur(4px);
 }
 
 .awards-settle-panel__divider {
@@ -204,6 +205,7 @@
     border-radius: 0;
     border-left: 1px solid rgba(237, 237, 237, 0.07);
     background: none;
+    backdrop-filter: none;
     overflow: hidden;
   }
 

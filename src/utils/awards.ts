@@ -211,6 +211,12 @@ export function checkoutCta(input: CheckoutCtaInput): CheckoutCta {
   if (input.access === 'anonymous') {
     return { label: '登录后送出', disabled: false, tone: 'identity' }
   }
+  if (input.access === 'loading') {
+    return { label: '正在读取…', disabled: true, tone: 'data' }
+  }
+  if (input.access === 'error') {
+    return { label: '读取绑定失败', disabled: true, tone: 'data' }
+  }
   if (input.access === 'unbound') {
     return { label: '绑定 Steam 后送出', disabled: false, tone: 'identity' }
   }

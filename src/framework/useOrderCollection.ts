@@ -14,7 +14,7 @@ export interface OrderCollectionOptions<TOrder extends { id: number }> {
   onUnauthorized: () => void
   genericLoadError?: string
   genericActionError?: string
-  /** 返回 true 时启用轻量退避轮询（用于后台异步履约中的订单）。 */
+  /** 返回 true 时启用轻量退避轮询（用于后台异步履约/退款中的订单）。 */
   shouldPoll?: (orders: TOrder[]) => boolean
 }
 
@@ -36,6 +36,7 @@ export function useOrderCollection<TOrder extends { id: number }, TAction extend
   let disposed = false
   let sequence = 0
   let loadPromise: Promise<void> | null = null
+  let loadIsForeground = false
 
   const poller = useBackoffPolling({
     delays: POLL_BACKOFF_MS,
@@ -48,9 +49,22 @@ export function useOrderCollection<TOrder extends { id: number }, TAction extend
     poller.stop()
   }
 
-  function schedulePollIfNeeded(): void {
-    poller.stop()
-    poller.start()
+  /**
+   * 仅在需要时启动或停止轮询；背景刷新绝不重置已推进的退避步数，
+   * 只有用户操作或 replace() 明确写入新状态时才重置退避回初始间隔。
+   */
+  function syncPolling(resetBackoff = false): void {
+    const active = !disposed && Boolean(options.shouldPoll && options.shouldPoll(orders.value))
+    if (!active) {
+      poller.stop()
+      return
+    }
+    if (resetBackoff) {
+      poller.resetStep()
+    }
+    if (!poller.isActive()) {
+      poller.start()
+    }
   }
 
   onBeforeUnmount(() => {
@@ -71,12 +85,13 @@ export function useOrderCollection<TOrder extends { id: number }, TAction extend
       orders.value = [updated, ...orders.value]
     }
     loaded.value = true
-    schedulePollIfNeeded()
+    syncPolling(true)
   }
 
   function reset(): void {
     sequence += 1
     loadPromise = null
+    loadIsForeground = false
     stopPolling()
     orders.value = []
     loaded.value = false
@@ -91,12 +106,16 @@ export function useOrderCollection<TOrder extends { id: number }, TAction extend
       reset()
       return Promise.resolve()
     }
-    if (loadPromise && !silent) return loadPromise
+    // 前台显式加载期间，静默轮询复用同一请求，避免递增 sequence 把用户的显式刷新吞掉。
+    if (loadPromise && (!silent || loadIsForeground)) {
+      return loadPromise
+    }
 
     const mySeq = ++sequence
     if (!silent) {
       loading.value = true
       error.value = ''
+      loadIsForeground = true
     }
 
     const task = (async () => {
@@ -106,7 +125,7 @@ export function useOrderCollection<TOrder extends { id: number }, TAction extend
         orders.value = Array.isArray(data) ? data : []
         loaded.value = true
         error.value = ''
-        schedulePollIfNeeded()
+        syncPolling(!silent)
       } catch (caught) {
         if (disposed || mySeq !== sequence) return
         if (caught instanceof ApiError && caught.status === 401) {
@@ -121,13 +140,19 @@ export function useOrderCollection<TOrder extends { id: number }, TAction extend
           )
         }
       } finally {
-        if (mySeq === sequence) loading.value = false
+        if (mySeq === sequence) {
+          loading.value = false
+          loadIsForeground = false
+        }
       }
     })()
 
     loadPromise = task
     void task.finally(() => {
-      if (loadPromise === task) loadPromise = null
+      if (loadPromise === task) {
+        loadPromise = null
+        loadIsForeground = false
+      }
     })
     return task
   }

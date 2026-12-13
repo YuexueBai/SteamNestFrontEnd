@@ -56,6 +56,13 @@ export function invalidatePaymentConfigCache(): void {
   cachedConfigAt = 0
 }
 
+/** 同步读取当前有效缓存的支付配置（用于点击事件同步栈内判断是否需要预开新标签页）。 */
+export function getCachedPaymentConfig(): PaymentConfig | null {
+  if (!cachedConfig) return null
+  if (Date.now() - cachedConfigAt >= CONFIG_CACHE_TTL_MS) return null
+  return cachedConfig
+}
+
 export function fetchPaymentConfig(force = false): Promise<PaymentConfig> {
   const now = Date.now()
   if (!force && cachedConfig && now - cachedConfigAt < CONFIG_CACHE_TTL_MS) {

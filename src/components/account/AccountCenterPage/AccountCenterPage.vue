@@ -14,6 +14,7 @@ const GameOrdersSection = defineAsyncComponent(
 
 const {
   isAuthenticated,
+  accountEmail,
   activeOrderTab,
   isUnbindDialogOpen,
   isUnbindPending,
@@ -111,6 +112,13 @@ const {
                   @bind="handleBindSteam"
                   @retry="handleRetrySteamBinding"
                 />
+
+                <dl v-if="accountEmail" class="account-card__meta">
+                  <div class="account-card__meta-row">
+                    <dt>注册邮箱</dt>
+                    <dd>{{ accountEmail }}</dd>
+                  </div>
+                </dl>
               </div>
 
               <footer class="account-card__actions">

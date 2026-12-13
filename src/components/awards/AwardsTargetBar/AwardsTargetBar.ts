@@ -46,15 +46,19 @@ export function useAwardsTargetBarLogic(
     void awardAssetsStore.ensureLoaded()
   })
 
+  const isLoading = computed(() => props.loading || props.mode === 'loading')
+  const isError = computed(() => props.mode === 'error')
   const isUnbound = computed(() => props.mode === 'unbound')
   const accountUsername = computed(() => authStore.session?.username?.trim() || '')
 
   const steamId = computed(() =>
-    isUnbound.value ? '' : props.target?.steam_id || props.account?.steam_id || '',
+    isUnbound.value || isError.value ? '' : props.target?.steam_id || props.account?.steam_id || '',
   )
-  const avatarSrc = computed(() => (isUnbound.value ? null : props.target?.avatar_url ?? null))
+  const avatarSrc = computed(() =>
+    isUnbound.value || isError.value ? null : (props.target?.avatar_url ?? null),
+  )
   const displayName = computed(() => {
-    if (isUnbound.value) {
+    if (isUnbound.value || isError.value) {
       return accountUsername.value || '当前账号'
     }
     return (
@@ -64,10 +68,13 @@ export function useAwardsTargetBarLogic(
       '已绑定的 Steam 账号'
     )
   })
+  const errorMessage = computed(
+    () => props.error || (isError.value ? '读取绑定状态失败，请稍后重试。' : ''),
+  )
 
   /** 只有已绑定且拿到资料地址时，整条栏才是跳转入口。 */
   const profileLink = computed(() =>
-    props.mode === 'ready' && !props.loading && props.profileUrl ? props.profileUrl : '',
+    props.mode === 'ready' && !isLoading.value && props.profileUrl ? props.profileUrl : '',
   )
   const isProfileLink = computed(() => Boolean(profileLink.value))
 
@@ -110,10 +117,13 @@ export function useAwardsTargetBarLogic(
   }
 
   return {
+    isLoading,
+    isError,
     isUnbound,
     steamId,
     avatarSrc,
     displayName,
+    errorMessage,
     isProfileLink,
     handleBarClick,
     handleBarKeydown,

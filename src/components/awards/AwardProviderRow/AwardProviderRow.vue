@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<AwardProviderRowProps>(), {
   tooltipOverride: null,
   disabledOverride: null,
   friendAction: null,
+  announcementKind: 'awards',
 })
 
 const emit = defineEmits<AwardProviderRowEmit>()

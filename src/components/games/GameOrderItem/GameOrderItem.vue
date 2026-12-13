@@ -25,6 +25,8 @@ const {
   fullGiftedAtText,
   fullRefundedAtText,
   refundedAmountText,
+  refundReasonText,
+  purchaseStatusHint,
   priceText,
   steamPriceText,
   discountRateLabel,
@@ -153,11 +155,23 @@ const {
           <dt>退款单号</dt>
           <dd class="game-order-item__mono">{{ props.order.refund_reference }}</dd>
         </div>
+        <div v-if="refundReasonText" class="game-order-item__detail-row">
+          <dt>退款原因</dt>
+          <dd>{{ refundReasonText }}</dd>
+        </div>
+        <div v-if="props.order.purchase_reference" class="game-order-item__detail-row">
+          <dt>Steam 交易号</dt>
+          <dd class="game-order-item__mono">{{ props.order.purchase_reference }}</dd>
+        </div>
         <div v-if="props.order.gift_id" class="game-order-item__detail-row">
           <dt>礼物单号</dt>
           <dd class="game-order-item__mono">{{ props.order.gift_id }}</dd>
         </div>
       </dl>
+
+      <p v-if="purchaseStatusHint" class="game-order-item__hint" role="status">
+        {{ purchaseStatusHint }}
+      </p>
 
       <p v-if="errorMessage" class="game-order-item__error" role="alert">
         <span class="game-order-item__alert-mark" aria-hidden="true">!</span>

@@ -22,6 +22,9 @@ const {
   formattedPaidAt,
   formattedDeliveredAt,
   formattedExpiresAt,
+  formattedRefundedAt,
+  refundedAmountText,
+  refundReasonText,
   summaryPrice,
   formattedPrice,
   formattedRequiredPoints,
@@ -137,6 +140,24 @@ const {
         <div v-if="props.order.payment_reference" class="award-order-item__detail-row">
           <dt>支付单号</dt>
           <dd class="award-order-item__mono">{{ props.order.payment_reference }}</dd>
+        </div>
+        <div v-if="formattedRefundedAt || refundedAmountText" class="award-order-item__detail-row">
+          <dt>退款信息</dt>
+          <dd>
+            <time v-if="formattedRefundedAt" :datetime="props.order.refunded_at || undefined">
+              {{ formattedRefundedAt }}
+            </time>
+            <template v-if="formattedRefundedAt && refundedAmountText"> · </template>
+            <template v-if="refundedAmountText">{{ refundedAmountText }}</template>
+          </dd>
+        </div>
+        <div v-if="props.order.refund_reference" class="award-order-item__detail-row">
+          <dt>退款单号</dt>
+          <dd class="award-order-item__mono">{{ props.order.refund_reference }}</dd>
+        </div>
+        <div v-if="refundReasonText" class="award-order-item__detail-row">
+          <dt>退款原因</dt>
+          <dd>{{ refundReasonText }}</dd>
         </div>
       </dl>
 

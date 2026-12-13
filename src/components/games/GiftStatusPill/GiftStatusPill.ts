@@ -15,12 +15,14 @@ export function useGiftStatusPillLogic(props: Readonly<GiftStatusPillProps>) {
   const statusTone = computed<GiftStatusTone>(() => {
     switch (props.status) {
       case 'pending_payment':
+      case 'refunding':
         return 'pending'
       case 'paid':
         return 'active'
       case 'gifted':
         return 'done'
       case 'cancelled':
+      case 'refunded':
         return 'muted'
       default:
         return 'muted'

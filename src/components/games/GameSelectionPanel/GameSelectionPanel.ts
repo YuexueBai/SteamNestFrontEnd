@@ -188,6 +188,15 @@ export function useGameSelectionPanelLogic(
     },
   )
 
+  watch(listResetKey, async () => {
+    savedListScrollTop.value = 0
+    await nextTick()
+    if (scrollBodyElement.value) {
+      scrollBodyElement.value.scrollTop = 0
+    }
+    updateScrollCue()
+  })
+
   function handleSearchSubmit(): void {
     emit('search', searchInput.value)
   }

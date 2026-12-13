@@ -37,8 +37,27 @@ export interface UserResponse {
   steam_account?: SteamAccount | null
 }
 
-export function getAuthConfig(signal?: AbortSignal): Promise<AuthConfigResponse> {
-  return apiRequest<AuthConfigResponse>('/auth/config', { signal })
+const AUTH_CONFIG_TTL_MS = 60_000
+let cachedAuthConfig: { value: AuthConfigResponse; expiresAt: number } | null = null
+let inflightAuthConfig: Promise<AuthConfigResponse> | null = null
+
+export function getAuthConfig(): Promise<AuthConfigResponse> {
+  if (cachedAuthConfig && Date.now() < cachedAuthConfig.expiresAt) {
+    return Promise.resolve(cachedAuthConfig.value)
+  }
+  if (inflightAuthConfig) {
+    return inflightAuthConfig
+  }
+  const task = apiRequest<AuthConfigResponse>('/auth/config')
+    .then((data) => {
+      cachedAuthConfig = { value: data, expiresAt: Date.now() + AUTH_CONFIG_TTL_MS }
+      return data
+    })
+    .finally(() => {
+      if (inflightAuthConfig === task) inflightAuthConfig = null
+    })
+  inflightAuthConfig = task
+  return task
 }
 
 export function sendRegisterEmailCode(email: string): Promise<EmailCodeResponse> {

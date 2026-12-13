@@ -1,5 +1,6 @@
 import { computed, ref, useId } from 'vue'
 
+import { backendMessage } from '@/api/http'
 import type { GameOrder, GameOrderActionKind } from '@/types/orders'
 import { formatCents, formatDateTime } from '@/utils/awards'
 import {
@@ -61,10 +62,39 @@ export function useGameOrderItemLogic(
   const discountRateLabel = computed(() =>
     steamPriceText.value ? formatGameDiscountRate(props.order.discount_rate_bps) : '',
   )
-  const errorMessage = computed(() => orderErrorText(props.order.error))
+  const refundReasonText = computed(() => {
+    const raw = props.order.refund_reason?.trim()
+    if (!raw) return ''
+    return backendMessage(raw) ?? (/[\u4e00-\u9fff]/.test(raw) ? raw : '已按订单规则原路退款')
+  })
+  const purchaseStatus = computed(() => props.order.purchase_status ?? 'none')
+  const purchaseStatusHint = computed(() => {
+    if (props.order.status === 'refunding') {
+      return '正在原路退回支付宝款项，状态将自动更新…'
+    }
+    if (props.order.status !== 'paid') return ''
+    if (purchaseStatus.value === 'purchasing') {
+      return '正在向 Steam 采购并赠送，状态将自动更新…'
+    }
+    if (purchaseStatus.value === 'unconfirmed') {
+      return 'Steam 采购结果正在自动核对账单，请勿重复操作…'
+    }
+    if (purchaseStatus.value === 'purchased') {
+      return 'Steam 采购已完成，正在同步赠送记录…'
+    }
+    return ''
+  })
+  const errorMessage = computed(() => orderErrorText(props.order.purchase_error || props.order.error))
   const isBusy = computed(() => props.busyKind !== null || props.anyBusy)
+  const canRetryGift = computed(
+    () =>
+      props.order.status === 'paid' &&
+      purchaseStatus.value !== 'purchasing' &&
+      purchaseStatus.value !== 'unconfirmed' &&
+      purchaseStatus.value !== 'purchased',
+  )
   const shouldShowActions = computed(
-    () => props.order.status === 'pending_payment' || props.order.status === 'paid',
+    () => props.order.status === 'pending_payment' || canRetryGift.value,
   )
 
   function toggleExpanded(): void {
@@ -96,6 +126,8 @@ export function useGameOrderItemLogic(
     fullGiftedAtText,
     fullRefundedAtText,
     refundedAmountText,
+    refundReasonText,
+    purchaseStatusHint,
     priceText,
     steamPriceText,
     discountRateLabel,

@@ -140,6 +140,19 @@ describe('checkoutCta', () => {
     expect(cta).toEqual({ label: '绑定 Steam 后送出', disabled: false, tone: 'identity' })
   })
 
+  it('绑定加载中或读取失败时禁用主按钮，避免误开绑定弹窗', () => {
+    expect(checkoutCta({ ...ready, access: 'loading' })).toEqual({
+      label: '正在读取…',
+      disabled: true,
+      tone: 'data',
+    })
+    expect(checkoutCta({ ...ready, access: 'error' })).toEqual({
+      label: '读取绑定失败',
+      disabled: true,
+      tone: 'data',
+    })
+  })
+
   it('数据与身份就绪时可提交', () => {
     expect(checkoutCta(ready)).toEqual({ label: '送出荣誉', disabled: false, tone: 'ready' })
   })

@@ -1,5 +1,6 @@
 import { computed, ref, useId } from 'vue'
 
+import { backendMessage } from '@/api/http'
 import type { AwardActionKind, AwardItemStatus, AwardOrder } from '@/types/awards'
 import {
   AWARD_ITEM_STATUS_LABELS,
@@ -77,6 +78,17 @@ export function useAwardOrderItemLogic(
   const formattedPaidAt = computed(() => formatDateTime(props.order.paid_at))
   const formattedDeliveredAt = computed(() => formatDateTime(props.order.delivered_at))
   const formattedExpiresAt = computed(() => formatDateTime(props.order.expires_at))
+  const formattedRefundedAt = computed(() => formatDateTime(props.order.refunded_at))
+  const refundedAmountText = computed(() =>
+    props.order.refunded_cents != null
+      ? formatCents(props.order.refunded_cents, props.order.currency)
+      : '',
+  )
+  const refundReasonText = computed(() => {
+    const raw = props.order.refund_reason?.trim()
+    if (!raw) return ''
+    return backendMessage(raw) ?? (/[\u4e00-\u9fff]/.test(raw) ? raw : '已按订单规则原路退款')
+  })
   const summaryPrice = computed(() =>
     formatCents(props.order.price_cents, props.order.currency),
   )
@@ -151,6 +163,9 @@ export function useAwardOrderItemLogic(
     formattedPaidAt,
     formattedDeliveredAt,
     formattedExpiresAt,
+    formattedRefundedAt,
+    refundedAmountText,
+    refundReasonText,
     summaryPrice,
     formattedPrice,
     formattedRequiredPoints,

@@ -28,9 +28,9 @@ SteamNest 前端的 Vue 重构工程。当前页面与能力：
 
 - 绑定状态以 `steamBinding` store 为唯一事实来源：`idle | loading | bound | unbound | error`。
 - `error` 不得降级为 `unbound`；读取失败只显示错误 + 重试。`load()` 并发合并，`force` 忽略进行中的请求；`bind()` / `unbind()` 成功后写 store，409 先 `load(true)` 再抛错。
-- 401 统一由 `gate.handleUnauthorized()` 清会话并打开登录。
-- `SteamBindFlow` 不读路由 / Pinia / toast，只调用 `api/steam.ts`；流程 `input → previewing → preview → binding`，确认时只提交预览返回的 `steam_id`，`binding` 中禁止关闭、连点只发一次 POST。
-- 同一个 `SteamBindFlow` 写一份挂两处：账号中心内嵌、支付守卫由 `SteamBindDialog` 包裹；每次打开用 `v-if` 重置本地状态。
+- 401 统一由 `src/api/http.ts` 的 `onUnauthorized` 钩子触发 `authStore.handleUnauthorizedSession()`，由 `AppShell` 清理状态并打开登录。
+- `SteamBindFlow` 预览调 `api/steam.ts`，确认写入走 `useSteamBindingStore().bind()`；流程 `input → previewing → preview → binding`，确认时只提交预览返回的 `steam_id`，`binding` 中禁止关闭、连点只发一次 POST。
+- `SteamBindDialog` 用 `v-if="props.open"` 挂载 `SteamBindFlow`，每次打开均自动重置为干净初始态。
 
 ## 社区荣誉页
 
@@ -56,13 +56,13 @@ SteamNest 前端的 Vue 重构工程。当前页面与能力：
 
 ## 游戏赠送
 
-- 页面挂载、登录成功、路由进入都不自动打开登录或绑定遮罩；未登录只显示引导，不请求游戏接口。
-- 已登录未绑定可以浏览、搜索、查看价格与余额；点击「购买并赠送」才走 `gate.promptBind({ context: 'checkout' })`，取消后列表、筛选与滚动位置不变。
-- 余额由后端读取 Steam 钱包并随 `gift-providers` / `gift-eligibility` 返回；可购状态由后端 `purchasable` / `purchase_block_reason` 决定，前端只展示与禁用，不做余额算术。
-- 确认弹层通过 `POST /steam/games/quote` 核验所选购买项（版本 / 捆绑包 / DLC）的实时价格与收礼人拥有状态；列表价格只用于浏览。
-- 目录请求带代次号，快速切换推荐 / 搜索只接受最后一次响应；订单动作原位替换，同一订单同一时间只允许一个动作。
-- 订单统一放账号中心，用「游戏赠送 / 社区荣誉」切换复用两套订单组件；`/account?orders=game` 可直接打开游戏订单。
-- 401 统一交给 `gate.handleUnauthorized()`；页面不单独开登录弹层。
+- 页面挂载、登录成功、路由进入都不自动打开登录或绑定遮罩；直达 `/games` 不预拉社区荣誉目录或个人 offer。
+- 未登录与已登录未绑定均可浏览、搜索、查看价格与实时可用余额；点击「购买」才走 `gate.promptBind({ context: 'checkout' })`，取消后列表、筛选与滚动位置不变。
+- 余额与赠送资格随增强后的 `/steam/gift-providers` 一次返回（含 `available_formatted`、`reserved_cents`、`friend_request`）；可购状态由后端 `purchasable` / `purchase_block_reason` 决定，前端只展示与禁用，不做余额算术。
+- 实时试算与状态管理收敛在 `useGameOptionPicker`（按 `providerId:optionKey` 绑定），`GamePurchaseDialog` 保持纯展示，避免重复调用 `POST /steam/games/quote`。
+- 目录请求带代次号，快速切换推荐 / 搜索只接受最后一次响应并复位滚动条；游戏与奖励订单均复用 `useOrderCollection` 实现退避轮询与单动作互斥。
+- 订单统一放账号中心，用「游戏赠送 / 社区荣誉」切换复用两套订单组件；`/account?orders=game` 可直接打开游戏订单，支付宝同步回跳核验封装在 `useAlipayReturnSync`。
+- 支付流程采用显式 `AlipayPhase` 状态机，PC redirect 模式在用户点击同步栈预开标签页，倒计时归零以服务端查单状态为准。
 
 ## 媒体资源
 

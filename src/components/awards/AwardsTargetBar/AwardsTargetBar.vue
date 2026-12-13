@@ -16,10 +16,13 @@ const props = withDefaults(defineProps<AwardsTargetBarProps>(), {
 const emit = defineEmits<AwardsTargetBarEmit>()
 
 const {
+  isLoading,
+  isError,
   isUnbound,
   steamId,
   avatarSrc,
   displayName,
+  errorMessage,
   isProfileLink,
   handleBarClick,
   handleBarKeydown,
@@ -44,7 +47,7 @@ defineExpose({ focusBind })
     @keydown.enter="handleBarKeydown"
     @keydown.space.prevent="handleBarKeydown"
   >
-    <div v-if="props.loading" class="awards-target-bar__row" aria-busy="true">
+    <div v-if="isLoading" class="awards-target-bar__row" aria-busy="true">
       <span class="awards-target-bar__avatar-placeholder" aria-hidden="true" />
     </div>
 
@@ -83,20 +86,28 @@ defineExpose({ focusBind })
       <span class="awards-target-bar__identity">
         <span class="awards-target-bar__name">{{ displayName }}</span>
         <span
-          v-if="isUnbound && props.error"
+          v-if="isError || (isUnbound && errorMessage)"
           class="awards-target-bar__error"
           role="alert"
-          :title="props.error"
+          :title="errorMessage"
         >
-          {{ props.error }}
+          {{ errorMessage }}
         </span>
         <span v-else-if="steamId" class="awards-target-bar__steam-id">{{ steamId }}</span>
       </span>
 
       <span class="awards-target-bar__actions">
-        <template v-if="isUnbound">
+        <button
+          v-if="isError"
+          class="awards-target-bar__button awards-target-bar__button--quiet"
+          type="button"
+          @click="handleRetryClick"
+        >
+          重试
+        </button>
+        <template v-else-if="isUnbound">
           <button
-            v-if="props.error"
+            v-if="errorMessage"
             class="awards-target-bar__button awards-target-bar__button--quiet"
             type="button"
             @click="handleRetryClick"

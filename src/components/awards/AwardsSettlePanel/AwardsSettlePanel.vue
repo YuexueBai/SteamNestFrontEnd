@@ -81,6 +81,7 @@ const {
               :tooltip-override="getProviderTooltip(provider.steam_id)"
               :disabled-override="getProviderDisabled(provider.steam_id)"
               :friend-action="getProviderFriendAction(provider.steam_id)"
+              :announcement-kind="props.announcementKind ?? 'awards'"
               @select="handleSelectProvider"
               @add-friend="handleAddFriend"
               @copy-friend-code="handleCopyFriendCode"

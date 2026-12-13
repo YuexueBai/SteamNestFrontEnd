@@ -31,6 +31,11 @@ export const useAwardAssetsStore = defineStore('awardAssets', () => {
 
   let loadPromise: Promise<void> | null = null
   let avatarsRefreshPromise: Promise<void> | null = null
+  let mediaFetchedOk = false
+  let avatarsFetchedOk = false
+  let lastFailedAttemptAt = 0
+
+  const RETRY_COOLDOWN_MS = 15_000
 
   async function fetchJson(url: string): Promise<unknown | null> {
     const controller = new AbortController()
@@ -54,6 +59,7 @@ export const useAwardAssetsStore = defineStore('awardAssets', () => {
     const data = (await fetchJson(`${AWARD_IMAGE_BASE}/current.json`)) as AwardMediaManifest | null
     if (data && typeof data === 'object') {
       iconVersion.value = data.icon_version || AWARD_IMAGE_VERSION_FALLBACK
+      mediaFetchedOk = true
     }
     loaded.value = true
   }
@@ -63,19 +69,31 @@ export const useAwardAssetsStore = defineStore('awardAssets', () => {
     if (data && typeof data === 'object') {
       providers.value = normalizeAvatarEntries(data.providers)
       users.value = normalizeAvatarEntries(data.users)
+      avatarsFetchedOk = true
     }
     avatarsLoaded.value = true
   }
 
-  function runLoad(): Promise<void> {
-    return Promise.all([loadMedia(), loadAvatars()]).then(() => undefined)
-  }
-
   function ensureLoaded(): Promise<void> {
-    if (!loadPromise) {
-      loadPromise = runLoad()
+    if (mediaFetchedOk && avatarsFetchedOk) return Promise.resolve()
+    if (loadPromise) return loadPromise
+    if (lastFailedAttemptAt > 0 && Date.now() - lastFailedAttemptAt < RETRY_COOLDOWN_MS) {
+      return Promise.resolve()
     }
-    return loadPromise
+    const tasks: Promise<void>[] = []
+    if (!mediaFetchedOk) tasks.push(loadMedia())
+    if (!avatarsFetchedOk) tasks.push(loadAvatars())
+    const task = Promise.all(tasks)
+      .then(() => {
+        if (!mediaFetchedOk || !avatarsFetchedOk) {
+          lastFailedAttemptAt = Date.now()
+        }
+      })
+      .finally(() => {
+        if (loadPromise === task) loadPromise = null
+      })
+    loadPromise = task
+    return task
   }
 
   /** 个人化 offer 到达后，后端会写入用户头像与名称；并发补拉自动合并为一次请求。 */

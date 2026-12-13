@@ -10,17 +10,15 @@ import {
 const props = withDefaults(defineProps<GamePurchaseDialogProps>(), {
   option: null,
   quote: null,
-  appId: null,
+  quoteStatus: 'idle',
+  quoteError: '',
   serviceName: '',
-  providerId: null,
 })
 
 const emit = defineEmits<{
   close: []
   submit: [quote: GameGiftQuote | null]
-  'quote-updated': [quote: GameGiftQuote]
-  unauthorized: []
-  forbidden: []
+  'retry-quote': []
 }>()
 
 const {
@@ -38,14 +36,11 @@ const {
   isLoadingDetail,
   hasDetailError,
   canConfirmPurchase,
-  loadGameDetail,
   handleDialogOpened,
   handleRetryLoad,
   handleRequestClose,
   handleConfirmPurchase,
 } = useGamePurchaseDialogLogic(props, emit)
-
-defineExpose({ reloadDetail: () => loadGameDetail(true) })
 </script>
 
 <template>

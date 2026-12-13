@@ -13,6 +13,7 @@ import type {
 } from '@/types/games'
 import {
   createBlockedQuote,
+  isQuoteFresh,
   optionRequiresLiveQuote,
   resolveOptionBlockMessage,
   safeImageUrl,
@@ -40,13 +41,29 @@ export function useGameOptionPicker(options: UseGameOptionPickerOptions) {
   const lastResolvedInput = ref<string | null>(null)
 
   const selectedOptionKey = ref<string | null>(null)
-  const quote = ref<GameGiftQuote | null>(null)
+  const rawQuote = ref<GameGiftQuote | null>(null)
+  const quoteKey = ref<string | null>(null)
   const quoteStatus = ref<ListStatus>('idle')
   const quoteError = ref('')
 
   let pageSequence = 0
   let quoteSequence = 0
   let disposed = false
+
+  function buildQuoteKey(providerId: string | null, optionKey: string | null): string | null {
+    if (!optionKey) return null
+    return `${providerId ?? ''}:${optionKey}`
+  }
+
+  const expectedQuoteKey = computed(() =>
+    buildQuoteKey(options.providerId(), selectedOptionKey.value),
+  )
+
+  /** 仅返回与当前服务账号 + 选中购买项精确匹配的报价，避免切换后串台。 */
+  const quote = computed<GameGiftQuote | null>(() => {
+    if (!rawQuote.value || !expectedQuoteKey.value) return null
+    return quoteKey.value === expectedQuoteKey.value ? rawQuote.value : null
+  })
 
   onBeforeUnmount(() => {
     disposed = true
@@ -90,7 +107,8 @@ export function useGameOptionPicker(options: UseGameOptionPickerOptions) {
 
   function clearQuote(): void {
     quoteSequence += 1
-    quote.value = null
+    rawQuote.value = null
+    quoteKey.value = null
     quoteStatus.value = 'idle'
     quoteError.value = ''
   }
@@ -123,11 +141,15 @@ export function useGameOptionPicker(options: UseGameOptionPickerOptions) {
     const option = targetOption ?? selectedOption.value
     const token = auth.session?.accessToken
     if (!option || !token) return null
+    const providerSteamId = options.providerId()
+    const targetKey = buildQuoteKey(providerSteamId, option.option_key)
     if (!option.is_giftable) {
-      quote.value = createBlockedQuote(option)
+      const blocked = createBlockedQuote(option)
+      rawQuote.value = blocked
+      quoteKey.value = targetKey
       quoteStatus.value = 'ready'
       quoteError.value = ''
-      return quote.value
+      return blocked
     }
 
     const mySequence = ++quoteSequence
@@ -143,11 +165,12 @@ export function useGameOptionPicker(options: UseGameOptionPickerOptions) {
         targetAppId: option.target_app_id,
         optionName: option.name,
         listPriceCents: option.price?.final_cents ?? null,
-        providerSteamId: options.providerId(),
+        providerSteamId,
         refresh,
       })
       if (disposed || mySequence !== quoteSequence) return null
-      quote.value = result
+      rawQuote.value = result
+      quoteKey.value = targetKey
       quoteStatus.value = 'ready'
       return result
     } catch (caught) {
@@ -167,6 +190,16 @@ export function useGameOptionPicker(options: UseGameOptionPickerOptions) {
       quoteStatus.value = 'error'
       return null
     }
+  }
+
+  /** 确保当前选中项具备未过期且与当前服务账号匹配的权威报价（单一报价事实来源）。 */
+  function ensureFreshQuote(forceRefresh = false): Promise<GameGiftQuote | null> {
+    const option = selectedOption.value
+    if (!option) return Promise.resolve(null)
+    if (!forceRefresh && quoteStatus.value === 'ready' && isQuoteFresh(quote.value)) {
+      return Promise.resolve(quote.value)
+    }
+    return runQuote(option, forceRefresh)
   }
 
   function applyLoadedPage(
@@ -278,10 +311,11 @@ export function useGameOptionPicker(options: UseGameOptionPickerOptions) {
     }
   }
 
-  /** 服务账号变更时，静默刷新当前商店页各选项的余额状态，并重算绑定试算。 */
+  /** 服务账号变更时，立即作废旧账号报价，静默刷新当前商店页各选项的余额状态，并重算绑定试算。 */
   async function refreshForProvider(): Promise<void> {
     const current = activeStorePage.value
     const token = auth.session?.accessToken ?? null
+    clearQuote()
     if (!current) return
 
     const keepKey = selectedOptionKey.value
@@ -343,6 +377,7 @@ export function useGameOptionPicker(options: UseGameOptionPickerOptions) {
     resolveUrl,
     selectOption,
     runQuote,
+    ensureFreshQuote,
     clearQuote,
     refreshForProvider,
     exitOptionsView,

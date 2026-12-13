@@ -26,7 +26,10 @@ export function useAwardOrders(options: UseAwardOrdersOptions) {
     genericActionError: '订单操作失败，请稍后重试。',
     shouldPoll: (list) =>
       list.some(
-        (item) => (item.status === 'paid' && !item.error) || item.status === 'delivering',
+        (item) =>
+          (item.status === 'paid' && !item.error) ||
+          item.status === 'delivering' ||
+          item.status === 'refunding',
       ),
   })
 

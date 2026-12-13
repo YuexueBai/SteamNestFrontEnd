@@ -10,6 +10,14 @@ export type GameOrderStatus =
   | 'refunding'
   | 'refunded'
 
+export type GamePurchaseStatus =
+  | 'none'
+  | 'purchasing'
+  | 'purchased'
+  | 'unconfirmed'
+  | 'failed'
+  | 'dry_run'
+
 export interface GameOrder {
   id: number
   app_id: number
@@ -32,6 +40,10 @@ export interface GameOrder {
   status: GameOrderStatus
   error: string | null
   gift_id: string | null
+  purchase_status?: GamePurchaseStatus
+  purchase_attempts?: number
+  purchase_reference?: string | null
+  purchase_error?: string | null
   refund_reference?: string | null
   refunded_cents?: number | null
   refunded_at?: string | null

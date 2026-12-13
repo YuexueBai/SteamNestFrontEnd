@@ -1,15 +1,5 @@
-import {
-  computed,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  useId,
-  useTemplateRef,
-  watch,
-} from 'vue'
+import { computed, useId, useTemplateRef } from 'vue'
 
-import { quoteGameOption } from '@/api/games'
-import { ApiError } from '@/api/http'
 import type {
   GameGiftQuote,
   GamePrice,
@@ -19,11 +9,9 @@ import type {
 } from '@/types/games'
 import { formatCents } from '@/utils/awards'
 import {
-  createBlockedQuote,
   formatGameDiscountRate,
   gamePayablePriceText,
   gamePriceText,
-  isQuoteFresh,
   purchaseOptionKindLabel,
   resolveOptionBlockMessage,
   safeImageUrl,
@@ -31,16 +19,14 @@ import {
 
 export interface GamePurchaseDialogProps {
   open: boolean
-  token: string
   game: GameSummary | null
   option?: GamePurchaseOption | null
   quote?: GameGiftQuote | null
-  appId?: number | null
+  quoteStatus?: ListStatus
+  quoteError?: string
   recipientSteamId: string
   /** 页面选中的赠送服务账号昵称；为空时不展示该行 */
   serviceName?: string
-  /** 当前选中的服务账号，用于按余额计算可购状态 */
-  providerId?: string | null
   submitting: boolean
   error: string
 }
@@ -48,11 +34,13 @@ export interface GamePurchaseDialogProps {
 export interface GamePurchaseDialogEmits {
   (event: 'close'): void
   (event: 'submit', quote: GameGiftQuote | null): void
-  (event: 'quote-updated', quote: GameGiftQuote): void
-  (event: 'unauthorized'): void
-  (event: 'forbidden'): void
+  (event: 'retry-quote'): void
 }
 
+/**
+ * 纯展示型购买确认弹层：实时试算与状态管理全部收敛在 `useGameOptionPicker`，
+ * 弹层不自行发起 `/steam/games/quote`，避免与工作台双发报价。
+ */
 export function useGamePurchaseDialogLogic(
   props: Readonly<GamePurchaseDialogProps>,
   emit: GamePurchaseDialogEmits,
@@ -62,23 +50,11 @@ export function useGamePurchaseDialogLogic(
 
   const closeButtonElement = useTemplateRef<HTMLButtonElement>('closeButtonElement')
 
-  const activeQuote = ref<GameGiftQuote | null>(null)
-  const detailStatus = ref<ListStatus>('idle')
-  const detailErrorMessage = ref('')
-
-  let loadSequence = 0
-  let isDisposed = false
-
-  onMounted(() => {
-    if (props.open) {
-      void loadGameDetail(false)
-    }
-  })
-
-  onBeforeUnmount(() => {
-    isDisposed = true
-    loadSequence += 1
-  })
+  const activeQuote = computed<GameGiftQuote | null>(() => props.quote ?? null)
+  const detailStatus = computed<ListStatus>(() => props.quoteStatus ?? 'idle')
+  const detailErrorMessage = computed(
+    () => props.quoteError || '核验最终价格与资格失败，请稍后重试。',
+  )
 
   const effectivePrice = computed<GamePrice | null>(() => {
     if (activeQuote.value?.giftable && activeQuote.value.price) {
@@ -125,7 +101,7 @@ export function useGamePurchaseDialogLogic(
   })
   const bundleDeductionText = computed(() => {
     const q = activeQuote.value
-    if (!q || !q.giftable) return ''
+    if (!q || !q.giftable || props.option?.item_type !== 'bundle') return ''
     const pkgCount = q.included_packages.length
     const currency = q.price?.currency ?? props.option?.price?.currency ?? 'CNY'
     if (q.deducted_cents && q.deducted_cents > 0 && q.list_price_cents) {
@@ -134,7 +110,7 @@ export function useGamePurchaseDialogLogic(
       const suffix = pkgCount > 0 ? ` · 本次补齐 ${pkgCount} 项` : ''
       return `原满价 ${listText}，已扣减 ${deductedText}${suffix}`
     }
-    if (props.option?.item_type === 'bundle' && pkgCount > 0) {
+    if (pkgCount > 0) {
       return `本次补齐 ${pkgCount} 个子包`
     }
     return ''
@@ -162,75 +138,6 @@ export function useGamePurchaseDialogLogic(
     )
   })
 
-  async function loadGameDetail(forceRefresh = false): Promise<void> {
-    if (!props.token || !props.option) return
-
-    const requestSequence = ++loadSequence
-    detailErrorMessage.value = ''
-
-    if (!props.option.is_giftable) {
-      activeQuote.value = createBlockedQuote(props.option)
-      detailStatus.value = 'ready'
-      return
-    }
-
-    if (!forceRefresh && isQuoteFresh(props.quote)) {
-      activeQuote.value = props.quote ?? null
-      detailStatus.value = 'ready'
-      return
-    }
-
-    activeQuote.value = null
-    detailStatus.value = 'loading'
-    try {
-      const quoted = await quoteGameOption(props.token, {
-        itemType: props.option.item_type,
-        packageId: props.option.package_id,
-        bundleId: props.option.bundle_id,
-        appId:
-          props.appId ??
-          props.option.parent_app_id ??
-          props.option.target_app_id ??
-          props.game?.app_id ??
-          0,
-        targetAppId: props.option.target_app_id,
-        optionName: props.option.name,
-        listPriceCents: props.option.price?.final_cents ?? null,
-        providerSteamId: props.providerId,
-        refresh: forceRefresh,
-      })
-      if (isDisposed || requestSequence !== loadSequence) return
-      activeQuote.value = quoted
-      detailStatus.value = 'ready'
-      emit('quote-updated', quoted)
-    } catch (caught) {
-      if (isDisposed || requestSequence !== loadSequence) return
-      if (caught instanceof ApiError && caught.status === 401) {
-        emit('unauthorized')
-        return
-      }
-      if (caught instanceof ApiError && caught.status === 403) {
-        emit('forbidden')
-        return
-      }
-      detailErrorMessage.value =
-        caught instanceof ApiError ? caught.message : '核验最终价格与资格失败，请稍后重试。'
-      detailStatus.value = 'error'
-    }
-  }
-
-  watch(
-    () => props.open,
-    (open) => {
-      if (open) {
-        void loadGameDetail(false)
-      } else {
-        loadSequence += 1
-      }
-    },
-    { flush: 'post' },
-  )
-
   function handleDialogOpened(): void {
     closeButtonElement.value?.focus()
   }
@@ -246,7 +153,7 @@ export function useGamePurchaseDialogLogic(
   }
 
   function handleRetryLoad(): void {
-    void loadGameDetail(true)
+    emit('retry-quote')
   }
 
   return {
@@ -264,7 +171,6 @@ export function useGamePurchaseDialogLogic(
     isLoadingDetail,
     hasDetailError,
     canConfirmPurchase,
-    loadGameDetail,
     handleDialogOpened,
     handleRetryLoad,
     handleRequestClose,

@@ -6,8 +6,6 @@ import { useAwardsRouteLogic } from './AwardsRoute'
 const {
   initialTab,
   isRewardsEnabled,
-  isSteamBound,
-  boundSteamAccount,
   handleTabChange,
   handleBindSteam,
   handleRequireAuth,
@@ -20,8 +18,6 @@ const {
       ref="awardsPageRef"
       :enabled="isRewardsEnabled"
       :initial-tab="initialTab"
-      :bound="isSteamBound"
-      :steam-account="boundSteamAccount"
       @tab-change="handleTabChange"
       @bind-steam="handleBindSteam"
       @require-auth="handleRequireAuth"

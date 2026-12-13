@@ -85,7 +85,7 @@ export interface AwardShowcase {
   stale?: boolean
 }
 
-export type AwardAccessState = 'anonymous' | 'unbound' | 'ready'
+export type AwardAccessState = 'anonymous' | 'loading' | 'error' | 'unbound' | 'ready'
 
 /** 当前服务账号下，单张荣誉卡的可点状态。 */
 export type AwardAvailability = 'enabled' | 'obtained' | 'gifted' | 'insufficient' | 'blocked'

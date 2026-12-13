@@ -27,6 +27,8 @@ export interface AwardsSettlePanelProps {
   providerFriendActions?: Record<string, ProviderFriendAction>
   /** 可选：列表所属场景键（如切换荣誉/游戏 Tab 时重置已渲染批数与滚动位置）。 */
   listKey?: string
+  /** 可选：播报上下文（awards / games）。 */
+  announcementKind?: 'awards' | 'games'
 }
 
 export type AwardsSettlePanelEmit = {

@@ -46,6 +46,7 @@ const {
   >
     <div class="steam-bind-dialog__body">
       <SteamBindFlow
+        v-if="props.open"
         ref="bindFlowRef"
         :token="props.token"
         :context="props.context"

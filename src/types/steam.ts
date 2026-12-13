@@ -29,6 +29,7 @@ export interface ServiceFriendRequest {
   status: ServiceFriendRequestStatus
   attempts: number
   error: string | null
+  error_code?: string | null
   created_at: string
   updated_at: string
   expires_at: string | null

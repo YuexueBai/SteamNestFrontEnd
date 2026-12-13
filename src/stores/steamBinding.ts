@@ -12,13 +12,12 @@ const SESSION_EXPIRED = '登录状态已失效，请重新登录。'
 /**
  * 绑定状态的唯一事实来源。
  * load() 并发合并；error 不会降级成 unbound，避免支付入口误开绑定流程。
+ * 401 统一由 http.ts 的 onUnauthorized → authStore.handleUnauthorizedSession 驱动重新登录。
  */
 export const useSteamBindingStore = defineStore('steamBinding', () => {
   const status = ref<SteamBindingStatus>('idle')
   const account = ref<SteamAccount | null>(null)
   const error = ref('')
-  /** 递增信号：任意绑定请求返回 401 时由宿主打开登录（clear 不重置它）。 */
-  const authRequired = ref(0)
 
   const auth = useAuthStore()
 
@@ -49,10 +48,6 @@ export const useSteamBindingStore = defineStore('steamBinding', () => {
     error.value = ''
   }
 
-  function markAuthRequired(): void {
-    authRequired.value += 1
-  }
-
   async function runLoad(myGeneration: number): Promise<void> {
     const token = accessToken()
     if (!token) {
@@ -71,9 +66,7 @@ export const useSteamBindingStore = defineStore('steamBinding', () => {
     } catch (caught) {
       if (myGeneration !== generation) return
       if (caught instanceof ApiError && caught.status === 401) {
-        auth.clearSession()
         clear()
-        markAuthRequired()
         return
       }
       // 保留旧 account；错误态由页面显示并重试，不当作未绑定。
@@ -107,9 +100,7 @@ export const useSteamBindingStore = defineStore('steamBinding', () => {
       return next
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 401) {
-        auth.clearSession()
         clear()
-        markAuthRequired()
       } else if (caught instanceof ApiError && caught.status === 409) {
         // 409「当前账号已绑定」时刷新真实状态，再把错误交给调用方。
         await load(true)
@@ -130,11 +121,8 @@ export const useSteamBindingStore = defineStore('steamBinding', () => {
       setUnbound()
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 401) {
-        auth.clearSession()
         clear()
-        markAuthRequired()
       }
-      // 失败保留已绑定状态，由调用方就地展示错误。
       throw caught
     }
   }
@@ -143,7 +131,6 @@ export const useSteamBindingStore = defineStore('steamBinding', () => {
     status,
     account,
     error,
-    authRequired,
     load,
     bind,
     unbind,

@@ -10,7 +10,8 @@ import {
 } from 'vue'
 
 import { ApiError, apiErrorCode, readErrorDetail } from '@/api/http'
-import { bindSteamAccount, fetchSteamBinding, previewSteamBinding } from '@/api/steam'
+import { previewSteamBinding } from '@/api/steam'
+import { useSteamBindingStore } from '@/stores/steamBinding'
 import type { SteamAccount, SteamBindPreview } from '@/types/steam'
 
 export type SteamBindStep = 'input' | 'previewing' | 'preview' | 'binding'
@@ -56,6 +57,7 @@ export function useSteamBindFlowLogic(
   props: Readonly<Required<SteamBindFlowProps>>,
   callbacks: SteamBindFlowCallbacks,
 ) {
+  const steamBindingStore = useSteamBindingStore()
   const componentId = useId()
   const headingId = computed(() => props.titleId || `sn-bind-title-${componentId}`)
   const steamInputId = `sn-bind-input-${componentId}`
@@ -154,8 +156,8 @@ export function useSteamBindFlowLogic(
     currentStep.value = 'binding'
 
     try {
-      // 只提交预览返回的 steam_id，保证展示与写库是同一个账号。
-      const boundAccount = await bindSteamAccount(props.token, previewAccount.value.steam_id)
+      // 经唯一绑定 store 写入，保证预览账号与落库账号一致且全局状态同步。
+      const boundAccount = await steamBindingStore.bind(previewAccount.value.steam_id)
       if (isDisposed || requestSequence !== bindRequestSequence) return
       callbacks.onBound(boundAccount)
     } catch (caughtError) {
@@ -170,19 +172,11 @@ export function useSteamBindFlowLogic(
       }
 
       // 网络中断等：先确认是否已经写入，避免重复绑定。
-      try {
-        const bindingStatus = await fetchSteamBinding(props.token)
-        if (isDisposed || requestSequence !== bindRequestSequence) return
-        if (bindingStatus.bound && bindingStatus.steam_account) {
-          callbacks.onBound(bindingStatus.steam_account)
-          return
-        }
-      } catch (verifyError) {
-        if (isDisposed || requestSequence !== bindRequestSequence) return
-        if (isUnauthorizedError(verifyError)) {
-          callbacks.onUnauthorized()
-          return
-        }
+      await steamBindingStore.load(true)
+      if (isDisposed || requestSequence !== bindRequestSequence) return
+      if (steamBindingStore.status === 'bound' && steamBindingStore.account) {
+        callbacks.onBound(steamBindingStore.account)
+        return
       }
 
       errorMessage.value = resolveErrorMessage(caughtError)

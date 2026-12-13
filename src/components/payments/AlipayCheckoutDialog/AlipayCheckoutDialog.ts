@@ -22,7 +22,7 @@ export function useAlipayCheckoutDialogLogic() {
   })
 
   const embedPayUrl = computed(() => {
-    if (store.checkout?.pc_mode !== 'embed') return ''
+    if (store.phase !== 'embed_qr') return ''
     const url = store.checkout?.embed_pay_url ?? ''
     return isSafeAlipayUrl(url) ? url : ''
   })
@@ -48,7 +48,7 @@ export function useAlipayCheckoutDialogLogic() {
   )
 
   watch(
-    () => store.isOpen && Boolean(store.checkout?.expires_at) && !store.paid && !store.terminal,
+    () => store.isOpen && Boolean(store.checkout?.expires_at) && !store.terminal,
     (active) => {
       clearCountdown()
       if (!active) return
@@ -60,23 +60,30 @@ export function useAlipayCheckoutDialogLogic() {
     { immediate: true },
   )
 
-  const remainingText = computed(() => {
-    if (store.terminal) return ''
+  const remainingSeconds = computed<number | null>(() => {
+    if (store.terminal) return null
     const expiresAt = store.checkout?.expires_at
-    if (!expiresAt) return ''
-    const diffSeconds = Math.max(0, Math.floor((Date.parse(expiresAt) - nowMs.value) / 1000))
-    if (Number.isNaN(diffSeconds)) return ''
-    if (diffSeconds <= 0) return '支付已超时，请重新下单'
-    const minutes = Math.floor(diffSeconds / 60)
-    const seconds = diffSeconds % 60
+    if (!expiresAt) return null
+    const targetMs = Date.parse(expiresAt)
+    if (!Number.isFinite(targetMs)) return null
+    return Math.max(0, Math.floor((targetMs - nowMs.value) / 1000))
+  })
+
+  const countdownZero = computed(
+    () => remainingSeconds.value !== null && remainingSeconds.value <= 0,
+  )
+
+  const remainingText = computed(() => {
+    if (store.terminal || remainingSeconds.value === null) return ''
+    if (remainingSeconds.value <= 0) return '正在向服务端核对订单支付期限…'
+    const minutes = Math.floor(remainingSeconds.value / 60)
+    const seconds = remainingSeconds.value % 60
     const actionLabel = store.cashierOpenedInNewTab ? '付款' : '扫码'
     return `请在 ${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')} 内完成${actionLabel}`
   })
 
-  const isExpired = computed(() => remainingText.value === '支付已超时，请重新下单')
-
-  watch(isExpired, (expired) => {
-    if (expired && store.isOpen && !store.paid && !store.terminal) {
+  watch(countdownZero, (reachedZero) => {
+    if (reachedZero && store.isOpen && !store.terminal) {
       store.handleExpired()
     }
   })
@@ -109,7 +116,6 @@ export function useAlipayCheckoutDialogLogic() {
     iframeReady,
     hasFullCashierFallback,
     remainingText,
-    isExpired,
     handleIframeLoad,
     handleCashierLinkClick,
     handleOpenFullCashier,

@@ -179,6 +179,16 @@
   color: var(--sn-text-3, #85858b);
 }
 
+.game-order-item__hint {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--sn-step-2, #232325);
+  color: var(--sn-text-2, #a1a1a6);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .game-order-item__error {
   display: flex;
   align-items: flex-start;

@@ -1,10 +1,22 @@
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 
+import { configureHttp } from './api/http'
 import App from './App.vue'
 import router from './router'
+import { useAuthStore } from './stores/auth'
 
 import './styles/graphite.css'
 import './styles/index.css'
 
-createApp(App).use(createPinia()).use(router).mount('#app')
+const pinia = createPinia()
+const authStore = useAuthStore(pinia)
+
+// 在挂载任何组件与发起首个请求之前完成全局鉴权与 401 钩子装配。
+configureHttp({
+  getToken: () => authStore.session?.accessToken ?? null,
+  onUnauthorized: () => authStore.handleUnauthorizedSession(),
+})
+authStore.setupCrossTabSync()
+
+createApp(App).use(pinia).use(router).mount('#app')

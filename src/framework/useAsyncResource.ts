@@ -23,12 +23,25 @@ export interface AsyncResource<T> {
   reset: () => void
 }
 
+function cloneInitial<T>(value: T): T {
+  if (value === null || typeof value !== 'object') return value
+  if (typeof structuredClone === 'function') {
+    try {
+      return structuredClone(value)
+    } catch {
+      // 回落到浅拷贝，兼容非结构化可克隆对象。
+    }
+  }
+  if (Array.isArray(value)) return [...value] as unknown as T
+  return { ...(value as Record<string, unknown>) } as T
+}
+
 /**
  * 声明式异步资源原语：
  * 统一托管并发请求合并（in-flight dedupe）、世代号防竞态、AbortController 取消与组件卸载保护。
  */
 export function useAsyncResource<T>(options: AsyncResourceOptions<T>): AsyncResource<T> {
-  const data = ref(options.initialValue) as Ref<T>
+  const data = ref(cloneInitial(options.initialValue)) as Ref<T>
   const status = ref<ResourceStatus>('idle')
   const loaded = ref(false)
   const error = ref('')
@@ -63,7 +76,7 @@ export function useAsyncResource<T>(options: AsyncResourceOptions<T>): AsyncReso
     generation += 1
     abortInflight()
     inflight = null
-    data.value = options.initialValue
+    data.value = cloneInitial(options.initialValue)
     status.value = 'idle'
     loaded.value = false
     error.value = ''

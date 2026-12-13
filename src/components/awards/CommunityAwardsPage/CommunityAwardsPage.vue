@@ -22,8 +22,6 @@ const GamePurchaseDialog = defineAsyncComponent(
 
 const props = withDefaults(defineProps<CommunityAwardsPageProps>(), {
   enabled: true,
-  bound: null,
-  steamAccount: null,
   initialTab: 'awards',
 })
 
@@ -98,7 +96,6 @@ const {
   handleBindSteam,
   handleRetryBinding,
   handleRetryOffer,
-  accessToken,
   boundSteamId,
   selectedGame,
   activeStorePage,
@@ -113,7 +110,6 @@ const {
   gameQuoteStatus,
   gameQuoteError,
   selectedGameProviderName,
-  eligibilityProviderId,
   isPurchaseDialogOpen,
   isPurchaseSubmitting,
   purchaseErrorMessage,
@@ -129,14 +125,11 @@ const {
   handleExitOptions,
   handleSelectOption,
   handleRetryQuote,
-  handleQuoteUpdated,
   handleShowFeaturedGames,
   handleShopSearch,
   handleRecheckFeatures,
   handleClosePurchaseDialog,
   handlePurchaseSubmit,
-  handlePurchaseForbidden,
-  handleGameUnauthorized,
 } = useCommunityAwardsPageLogic(props, emit)
 
 defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
@@ -245,6 +238,7 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
 
             <AwardsSettlePanel
               :list-key="activeTab"
+              :announcement-kind="isGamesTab ? 'games' : 'awards'"
               :providers="settleProviders"
               :provider-id="settleProviderId"
               :provider-states="settleProviderStates"
@@ -274,7 +268,7 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
                   :mode="accessState"
                   :loading="isTargetLoading"
                   :error="bindingError"
-                  :target="offer?.target ?? null"
+                  :target="isGamesTab ? null : (offer?.target ?? null)"
                   :account="bindingAccount"
                   avatar-to="/account"
                   @login="handleRequireAuth"
@@ -376,23 +370,19 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
 
     <GamePurchaseDialog
       v-if="isPurchaseDialogOpen"
-      ref="purchaseDialogRef"
       :open="isPurchaseDialogOpen"
-      :token="accessToken"
       :game="selectedGame"
       :option="selectedGameOption"
       :quote="gameQuote"
-      :app-id="activeStorePage?.app_id ?? selectedGame?.app_id ?? null"
+      :quote-status="gameQuoteStatus"
+      :quote-error="gameQuoteError"
       :recipient-steam-id="boundSteamId"
       :service-name="selectedGameProviderName"
-      :provider-id="eligibilityProviderId"
       :submitting="isPurchaseSubmitting"
       :error="purchaseErrorMessage"
       @close="handleClosePurchaseDialog"
       @submit="handlePurchaseSubmit"
-      @quote-updated="handleQuoteUpdated"
-      @unauthorized="handleGameUnauthorized"
-      @forbidden="handlePurchaseForbidden"
+      @retry-quote="handleRetryQuote"
     />
   </section>
 </template>

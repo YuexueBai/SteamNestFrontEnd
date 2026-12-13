@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import { ApiError } from '@/api/http'
 import {
   createAlipayCheckout,
   fetchPaymentConfig,
+  getCachedPaymentConfig,
   invalidatePaymentConfigCache,
   syncAlipayOrder,
   type AlipayCheckout,
@@ -15,9 +16,22 @@ import {
 import { useBackoffPolling } from '@/framework/useBackoffPolling'
 import { useAuthStore } from '@/stores/auth'
 
+/** 支付宝收银台显式有限状态机，杜绝多布尔值相互冲突的非法组合态。 */
+export type AlipayPhase =
+  | 'idle'
+  | 'loading'
+  | 'embed_qr'
+  | 'waiting_tab'
+  | 'popup_blocked'
+  | 'paid'
+  | 'terminal'
+  | 'error'
+
 export interface StartAlipayCheckoutOptions {
   orderType: PaymentOrderType
   orderId: number
+  /** 在用户点击的同步栈内预先打开的收银台新标签页，可避免弹窗拦截。 */
+  preopenedTab?: Window | null
   onPaid?: (result: AlipaySyncResult) => void
   onTerminal?: (result: AlipaySyncResult) => void
   onUnauthorized?: () => void
@@ -35,7 +49,7 @@ export interface AlipayReturnBroadcast {
   ts: number
 }
 
-const POLL_INTERVAL_MS = 2500
+const POLL_BACKOFF_MS = [2500, 2500, 3500, 5000, 8000] as const
 const EMBED_QR_WIDTH = 200
 const RETURN_CHANNEL_NAME = 'steamnest:alipay-return'
 const RETURN_STORAGE_KEY = 'steamnest:alipay-return'
@@ -120,7 +134,7 @@ export function broadcastAlipayReturn(
       channel.postMessage(message)
       channel.close()
     } catch {
-      // 某些受限环境不支持 BroadcastChannel，继续走 storage 事件兜底。
+      // 忽略受限环境不支持 BroadcastChannel
     }
   }
 
@@ -128,11 +142,11 @@ export function broadcastAlipayReturn(
     window.localStorage.setItem(RETURN_STORAGE_KEY, JSON.stringify(message))
     window.localStorage.removeItem(RETURN_STORAGE_KEY)
   } catch {
-    // 无痕模式或禁用存储时忽略，原页面仍有 focus 与轮询兜底。
+    // 无痕模式或禁用存储时忽略
   }
 }
 
-/** 纯 DOM API 构造并提交结构化表单，彻底杜绝 innerHTML / document.write 注入风险。 */
+/** 纯 DOM API 构造并提交结构化表单，杜绝 innerHTML / document.write 注入风险。 */
 function submitStructuredForm(
   action: string,
   fields: Record<string, string>,
@@ -172,8 +186,7 @@ function submitSameTabCheckout(data: AlipayCheckout): boolean {
   return false
 }
 
-/** 在用户点击的同步调用栈内预先切出新标签页，避免异步接口返回后被浏览器弹窗拦截。 */
-function preopenCashierTab(): Window | null {
+function openBlankCashierTab(): Window | null {
   if (typeof window === 'undefined') return null
   try {
     const tab = window.open('', '_blank')
@@ -183,7 +196,7 @@ function preopenCashierTab(): Window | null {
       tab.document.write(PREOPEN_TAB_HTML)
       tab.document.close()
     } catch {
-      // 忽略写入过渡页失败，不影响后续重定向。
+      // 忽略过渡页写入失败
     }
     return tab
   } catch {
@@ -191,7 +204,19 @@ function preopenCashierTab(): Window | null {
   }
 }
 
-function closePreopenedTab(tab: Window | null): void {
+/**
+ * 仅在已确认「PC 端 + 支付宝启用 + redirect 模式」时于点击同步调用栈预开新标签页，
+ * 既避免浏览器弹窗拦截，又杜绝 embed/callback/移动端闪现空白页。
+ */
+export function preopenAlipayTabIfNeeded(): Window | null {
+  if (isMobileBrowser()) return null
+  const cfg = getCachedPaymentConfig()
+  if (!cfg?.alipay_enabled) return null
+  if (cfg.alipay_pc_mode === 'embed') return null
+  return openBlankCashierTab()
+}
+
+export function closePreopenedAlipayTab(tab: Window | null | undefined): void {
   if (!tab) return
   try {
     if (!tab.closed) tab.close()
@@ -214,13 +239,11 @@ function navigateCheckoutInNewTab(
         return true
       }
     } catch {
-      closePreopenedTab(preopenedTab)
+      closePreopenedAlipayTab(preopenedTab)
     }
-    closePreopenedTab(preopenedTab)
+    closePreopenedAlipayTab(preopenedTab)
   }
 
-  // 不在 window.open 第三参数传 noopener（规范规定带 noopener 时必定返回 null，会误判弹窗被拦截）；
-  // 先打开空白新标签校验返回值，随后立即清空 opener 再导航，兼顾防反向劫持与准确检测拦截。
   if (data.pay_url && isSafeAlipayUrl(data.pay_url)) {
     const win = window.open('', '_blank')
     if (!win) return false
@@ -229,7 +252,7 @@ function navigateCheckoutInNewTab(
       win.location.replace(data.pay_url)
       return true
     } catch {
-      closePreopenedTab(win)
+      closePreopenedAlipayTab(win)
       return false
     }
   }
@@ -242,33 +265,37 @@ function navigateCheckoutInNewTab(
 export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
   const authStore = useAuthStore()
 
+  const phase = ref<AlipayPhase>('idle')
   const isOpen = ref(false)
-  const loading = ref(false)
   const checkingStatus = ref(false)
-  const paid = ref(false)
-  const terminal = ref(false)
-  const cashierOpenedInNewTab = ref(false)
-  const popupBlocked = ref(false)
   const checkout = ref<AlipayCheckout | null>(null)
   const error = ref('')
   const statusHint = ref('')
+
+  const loading = computed(() => phase.value === 'loading')
+  const paid = computed(() => phase.value === 'paid')
+  const terminal = computed(() => phase.value === 'paid' || phase.value === 'terminal')
+  const cashierOpenedInNewTab = computed(() => phase.value === 'waiting_tab')
+  const popupBlocked = computed(() => phase.value === 'popup_blocked')
 
   let activeRequest: StartAlipayCheckoutOptions | null = null
   let autoCloseTimer: ReturnType<typeof setTimeout> | null = null
   let sessionSeq = 0
   let detachCrossTabListeners: (() => void) | null = null
 
-  function isCheckoutExpired(): boolean {
-    const expiresAt = checkout.value?.expires_at
-    if (!expiresAt) return false
-    const ts = Date.parse(expiresAt)
-    return Number.isFinite(ts) && ts <= Date.now()
+  function canPoll(): boolean {
+    return (
+      isOpen.value &&
+      (phase.value === 'embed_qr' ||
+        phase.value === 'waiting_tab' ||
+        phase.value === 'popup_blocked') &&
+      Boolean(activeRequest)
+    )
   }
 
   const poller = useBackoffPolling({
-    delays: [POLL_INTERVAL_MS],
-    shouldContinue: () =>
-      isOpen.value && !paid.value && !terminal.value && !isCheckoutExpired() && Boolean(activeRequest),
+    delays: POLL_BACKOFF_MS,
+    shouldContinue: canPoll,
     onTick: () => checkNow(true, sessionSeq),
   })
 
@@ -295,7 +322,8 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
     }
 
     const triggerImmediateSync = () => {
-      if (expectedSeq !== sessionSeq || !isOpen.value || paid.value || terminal.value) return
+      if (expectedSeq !== sessionSeq || !canPoll()) return
+      poller.resetStep()
       void checkNow(true, expectedSeq)
     }
 
@@ -317,7 +345,7 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
         const parsed = JSON.parse(event.newValue) as AlipayReturnBroadcast
         if (matchesCurrentOrder(parsed)) triggerImmediateSync()
       } catch {
-        // 忽略非法 JSON
+        // ignore
       }
     }
 
@@ -365,74 +393,60 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
   function close(): void {
     sessionSeq += 1
     stopTimers()
+    phase.value = 'idle'
     isOpen.value = false
-    loading.value = false
     checkingStatus.value = false
-    paid.value = false
-    terminal.value = false
-    cashierOpenedInNewTab.value = false
-    popupBlocked.value = false
     checkout.value = null
     error.value = ''
     statusHint.value = ''
     activeRequest = null
   }
 
-  /** 倒计时到达超时后停止继续轮询，并向后端发起一次终态核对（触发本地过期关单或兜底确认压线付款）。 */
+  /**
+   * 倒计时归零后不擅自根据客户端时钟把服务端仍有效的订单标成过期；
+   * 立即向后端做一次权威 sync 查单，由后端返回的 order_status 决定是否终结。
+   */
   function handleExpired(): void {
-    if (!isOpen.value || paid.value || terminal.value) return
-    poller.stop()
-    void checkNow(true, sessionSeq, true)
+    if (!canPoll()) return
+    poller.resetStep()
+    void checkNow(true, sessionSeq)
   }
 
-  /** 用户点击原生新标签页链接后，保持原页弹窗打开并切到新标签页等待态。 */
   function markCashierOpenedInNewTab(): void {
-    if (!checkout.value || paid.value || terminal.value) return
-    cashierOpenedInNewTab.value = true
-    popupBlocked.value = false
+    if (!checkout.value || terminal.value) return
+    phase.value = 'waiting_tab'
     error.value = ''
     statusHint.value = '已在新标签页打开支付宝收银台，完成付款后本页将自动同步状态。'
     isOpen.value = true
     startCrossTabListeners(sessionSeq)
+    poller.resetStep()
     poller.start()
   }
 
-  /** 在新标签页打开完整收银台（若被拦截则保留原页原生链接按钮，绝不原地替代）。 */
   function openFullCashier(preopenedTab: Window | null = null): boolean {
     const current = checkout.value
-    if (!current || paid.value || terminal.value) {
-      closePreopenedTab(preopenedTab)
+    if (!current || terminal.value) {
+      closePreopenedAlipayTab(preopenedTab)
       return false
     }
     const opened = navigateCheckoutInNewTab(current, preopenedTab)
     isOpen.value = true
     startCrossTabListeners(sessionSeq)
+    poller.resetStep()
     poller.start()
     if (opened) {
-      cashierOpenedInNewTab.value = true
-      popupBlocked.value = false
+      phase.value = 'waiting_tab'
       error.value = ''
       statusHint.value = '已在新标签页打开支付宝收银台，完成付款后本页将自动同步状态。'
       return true
     }
-    cashierOpenedInNewTab.value = false
-    popupBlocked.value = true
+    phase.value = 'popup_blocked'
     statusHint.value = '浏览器拦截了自动弹出的新标签页，请点击下方按钮前往支付宝收银台。'
     return false
   }
 
-  async function checkNow(
-    silent = false,
-    expectedSeq = sessionSeq,
-    finalExpiryCheck = false,
-  ): Promise<void> {
-    if (
-      expectedSeq !== sessionSeq ||
-      !isOpen.value ||
-      paid.value ||
-      terminal.value ||
-      !activeRequest
-    ) {
+  async function checkNow(silent = false, expectedSeq = sessionSeq): Promise<void> {
+    if (expectedSeq !== sessionSeq || !canPoll() || !activeRequest) {
       return
     }
     const token = authStore.session?.accessToken
@@ -457,8 +471,7 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
 
       if (result.paid) {
         stopTimers()
-        paid.value = true
-        terminal.value = true
+        phase.value = 'paid'
         error.value = ''
         statusHint.value = result.message || '支付成功，正在为您处理交付…'
         activeRequest.onPaid?.(result)
@@ -468,9 +481,9 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
         return
       }
 
-      if (TERMINAL_ORDER_STATUSES.has(result.order_status) || finalExpiryCheck || isCheckoutExpired()) {
+      if (TERMINAL_ORDER_STATUSES.has(result.order_status)) {
         stopTimers()
-        terminal.value = true
+        phase.value = 'terminal'
         statusHint.value = ''
         error.value =
           result.message ||
@@ -486,7 +499,7 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
       if (!silent) {
         statusHint.value =
           result.message ||
-          (cashierOpenedInNewTab.value
+          (phase.value === 'waiting_tab'
             ? '尚未收到支付宝付款确认，请在新标签页完成支付后再试。'
             : '尚未收到付款，请在支付宝收银台完成支付。')
       }
@@ -496,14 +509,6 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
         const onUnauthorized = activeRequest.onUnauthorized
         close()
         onUnauthorized?.()
-        return
-      }
-      if (finalExpiryCheck || isCheckoutExpired()) {
-        stopTimers()
-        terminal.value = true
-        statusHint.value = ''
-        error.value =
-          caught instanceof ApiError ? caught.message : '订单已超过支付时限，请重新下单。'
         return
       }
       if (!silent) {
@@ -516,6 +521,7 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
   }
 
   function refreshPaymentStatus(): Promise<void> {
+    poller.resetStep()
     return checkNow(false, sessionSeq)
   }
 
@@ -528,12 +534,12 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
     },
   ): Promise<StartAlipayCheckoutResult> {
     if (expectedSeq !== sessionSeq || !activeRequest) {
-      closePreopenedTab(options.preopenedTab)
+      closePreopenedAlipayTab(options.preopenedTab)
       return { opened: false }
     }
     const token = authStore.session?.accessToken
     if (!token) {
-      closePreopenedTab(options.preopenedTab)
+      closePreopenedAlipayTab(options.preopenedTab)
       const onUnauthorized = activeRequest.onUnauthorized
       close()
       onUnauthorized?.()
@@ -548,7 +554,7 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
       ? `${origin}/account?orders=${activeRequest.orderType}&order_id=${activeRequest.orderId}`
       : undefined
 
-    loading.value = true
+    phase.value = 'loading'
     error.value = ''
     statusHint.value = shouldEmbed ? '正在加载支付宝官方付款码…' : '正在新标签页打开支付宝官方收银台…'
 
@@ -562,40 +568,40 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
         quitUrl,
       })
       if (expectedSeq !== sessionSeq) {
-        closePreopenedTab(options.preopenedTab)
+        closePreopenedAlipayTab(options.preopenedTab)
         return { opened: false }
       }
       checkout.value = data
 
-      // 移动端 WAP：当前页跳转以便唤起手机支付宝 App。
       if (data.flow === 'wap') {
-        closePreopenedTab(options.preopenedTab)
+        closePreopenedAlipayTab(options.preopenedTab)
         if (submitSameTabCheckout(data)) {
           close()
           return { opened: true, redirected: true }
         }
         isOpen.value = true
+        phase.value = 'error'
         error.value = '支付宝未返回可用的移动收银台链接，请稍后重试。'
         statusHint.value = ''
         return { opened: true }
       }
 
-      // PC 嵌入式模式（需服务端显式设 ALIPAY_PC_MODE=embed）：在站点弹窗内展示纯二维码。
       if (data.pc_mode === 'embed' && data.embed_pay_url && isSafeAlipayUrl(data.embed_pay_url)) {
-        closePreopenedTab(options.preopenedTab)
+        closePreopenedAlipayTab(options.preopenedTab)
         isOpen.value = true
+        phase.value = 'embed_qr'
         statusHint.value = '请使用支付宝扫一扫完成付款'
         startCrossTabListeners(expectedSeq)
+        poller.resetStep()
         poller.start()
         return { opened: true }
       }
 
-      // PC 默认模式：在新标签页打开支付宝收银台，原页保持深色等待弹窗跟踪回调。
       isOpen.value = true
       openFullCashier(options.preopenedTab)
       return { opened: true }
     } catch (caught) {
-      closePreopenedTab(options.preopenedTab)
+      closePreopenedAlipayTab(options.preopenedTab)
       if (caught instanceof ApiError && (caught.status === 409 || caught.status === 503)) {
         invalidatePaymentConfigCache()
       }
@@ -607,12 +613,11 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
         return { opened: false }
       }
       isOpen.value = true
+      phase.value = 'error'
       error.value =
         caught instanceof ApiError ? caught.message : '拉起支付宝收银台失败，请稍后重试。'
       statusHint.value = ''
       return { opened: true }
-    } finally {
-      if (expectedSeq === sessionSeq) loading.value = false
     }
   }
 
@@ -620,39 +625,34 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
     options: StartAlipayCheckoutOptions,
   ): Promise<StartAlipayCheckoutResult> {
     const mobile = isMobileBrowser()
-    // PC 端在进入任何 await 之前同步预开新标签页，保证点击后立刻切出新标签且不被浏览器拦截。
-    const preopenedTab = !mobile ? preopenCashierTab() : null
+    const preopenedTab =
+      options.preopenedTab !== undefined ? options.preopenedTab : preopenAlipayTabIfNeeded()
 
     let config: PaymentConfig
     try {
       config = await fetchPaymentConfig()
     } catch {
-      closePreopenedTab(preopenedTab)
+      closePreopenedAlipayTab(preopenedTab)
       return { opened: false }
     }
     if (!config.alipay_enabled) {
-      closePreopenedTab(preopenedTab)
+      closePreopenedAlipayTab(preopenedTab)
       return { opened: false }
     }
 
     const wapEnabled = config.alipay_wap_enabled !== false
     const pcMode = config.alipay_pc_mode === 'embed' ? 'embed' : 'redirect'
     if (pcMode === 'embed' || (wapEnabled && mobile)) {
-      closePreopenedTab(preopenedTab)
+      closePreopenedAlipayTab(preopenedTab)
     }
 
     stopTimers()
     const seq = ++sessionSeq
     activeRequest = options
-    paid.value = false
-    terminal.value = false
-    cashierOpenedInNewTab.value = false
-    popupBlocked.value = false
     checkout.value = null
     error.value = ''
     statusHint.value = ''
-
-    // 移动端 WAP 直接跳转，PC 端始终在原页打开深色弹窗承接状态与回调。
+    phase.value = 'loading'
     isOpen.value = !(wapEnabled && mobile)
 
     return loadCheckout(seq, {
@@ -663,6 +663,7 @@ export const useAlipayPaymentStore = defineStore('alipayPayment', () => {
   }
 
   return {
+    phase,
     isOpen,
     loading,
     checkingStatus,

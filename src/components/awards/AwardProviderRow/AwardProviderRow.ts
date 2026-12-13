@@ -34,6 +34,8 @@ export interface AwardProviderRowProps {
   disabledOverride?: boolean | null
   /** 游戏模式下的好友操作点或好友天数标签（非好友可点「添加好友」，发送后显示「已发送」，成为好友后显示天数）。 */
   friendAction?: ProviderFriendAction | null
+  /** 播报上下文：区分社区荣誉与游戏赠送，避免在游戏页读屏播报“荣誉”。 */
+  announcementKind?: 'awards' | 'games'
 }
 
 export type AwardProviderRowEmit = {
@@ -88,6 +90,12 @@ export function useAwardProviderRowLogic(
   )
 
   const dotStatusAnnouncement = computed(() => {
+    if (props.announcementKind === 'games') {
+      if (props.dotState === 'pending') return '正在读取赠送资格'
+      if (props.dotState === 'available') return '该账号可赠送游戏'
+      if (props.dotState === 'unavailable') return '该账号暂不可赠送游戏'
+      return ''
+    }
     if (props.dotState === 'pending') return '正在读取可赠送状态'
     if (props.dotState === 'available') return '该账号有可赠送的荣誉'
     if (props.dotState === 'unavailable') return '该账号暂无可赠送的荣誉'

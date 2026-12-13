@@ -128,7 +128,6 @@ export function useLoginCardLogic(
 
   let cooldownTimerId: number | null = null
   let pendingFocusField: AuthFieldName | null = null
-  let configAbortController: AbortController | null = null
 
   const componentId = useId()
   const loginTabId = `${componentId}-tab-login`
@@ -239,8 +238,6 @@ export function useLoginCardLogic(
   onBeforeUnmount(() => {
     isDisposed = true
     stopCooldownTimer()
-    configAbortController?.abort()
-    configAbortController = null
   })
 
   function isFieldInvalid(fieldName: AuthFieldName): boolean {
@@ -669,10 +666,8 @@ export function useLoginCardLogic(
 
   async function loadAuthConfig(): Promise<void> {
     if (!props.allowRegister) return
-    configAbortController?.abort()
-    configAbortController = new AbortController()
     try {
-      const remoteConfig = await getAuthConfig(configAbortController.signal)
+      const remoteConfig = await getAuthConfig()
       if (isDisposed) return
       authConfig.emailVerificationRequired = Boolean(remoteConfig.email_verification_required)
       if (Number.isInteger(remoteConfig.code_length) && remoteConfig.code_length > 0) {

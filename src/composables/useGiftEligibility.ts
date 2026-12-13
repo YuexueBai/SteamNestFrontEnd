@@ -161,6 +161,15 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
           reason: value.reason,
         }
       }
+      case 'target_is_provider':
+        return {
+          loading: false,
+          tone: 'warn',
+          text: '收礼账号不能同时作为服务账号，请选择其他服务账号。',
+          canPurchase: false,
+          showAddFriend: false,
+          reason: value.reason,
+        }
       default:
         return {
           loading: false,
@@ -172,6 +181,30 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
         }
     }
   })
+
+  /** 从增强后的 `/steam/gift-providers` 条目直接构造赠送资格视图，省去切账号时的重复查询。 */
+  function providerToEligibility(provider: GiftProvider | null): GiftEligibility | null {
+    if (!provider) return null
+    if (provider.reason === 'unchecked' || provider.reason === 'unavailable') return null
+    return {
+      eligible: provider.eligible,
+      reason: provider.reason,
+      service_steam_id: provider.steam_id,
+      service_personaname: provider.nickname,
+      service_avatar_url: provider.avatar_url,
+      friend_since: provider.friend_since ?? null,
+      friendship_days: provider.friendship_days,
+      required_friend_days: provider.required_friend_days,
+      source: provider.source ?? 'unknown',
+      eligible_at: provider.eligible_at ?? null,
+      checked_at: provider.checked_at ?? new Date().toISOString(),
+      balance_status: provider.balance_status,
+      balance_cents: provider.balance_cents,
+      balance_currency: provider.balance_currency,
+      balance_formatted: provider.balance_formatted,
+      balance_error: provider.balance_error,
+    }
+  }
 
   function applyProviders(list: GiftProvider[]): void {
     providers.value = list
@@ -194,6 +227,10 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
       reason: result.reason,
       friendship_days: result.friendship_days,
       required_friend_days: result.required_friend_days,
+      friend_since: result.friend_since,
+      eligible_at: result.eligible_at,
+      source: result.source,
+      checked_at: result.checked_at,
       error: null,
       balance_status: result.balance_status ?? current.balance_status,
       balance_cents: result.balance_cents ?? current.balance_cents,
@@ -249,13 +286,23 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     providerId.value = null
   }
 
-  /** 切换服务账号；仅在已登录且允许查询资格时重新检查好友资格，否则保留公开账号余额视图。 */
+  /** 切换服务账号；优先消费增强后的 providers 列表字段，仅当状态未核验时才请求单账号接口。 */
   function selectProvider(steamId: string): void {
     if (providerId.value === steamId) return
     providerId.value = steamId
     const token = auth.session?.accessToken
     const canCheck = options.canCheckEligibility ? options.canCheckEligibility() : true
     if (!token || !canCheck) {
+      return
+    }
+    const matched = providers.value.find((item) => item.steam_id === steamId) ?? null
+    const derived = providerToEligibility(matched)
+    if (derived) {
+      sequence += 1
+      data.value = derived
+      status.value = 'ready'
+      error.value = ''
+      requiresBinding.value = false
       return
     }
     const mySequence = ++sequence
@@ -286,6 +333,18 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
       if (disposed || mySequence !== sequence) return
       if (!auth.session?.accessToken) {
         clear()
+        return
+      }
+    }
+
+    // 非强制刷新场景：若 /steam/gift-providers 已携带完整资格字段，直接消费，省去一次串行请求。
+    if (!refresh) {
+      const derived = providerToEligibility(selectedProvider.value)
+      if (derived) {
+        data.value = derived
+        status.value = 'ready'
+        error.value = ''
+        requiresBinding.value = false
         return
       }
     }

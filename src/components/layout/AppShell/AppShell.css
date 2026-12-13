@@ -1,4 +1,6 @@
 .app-shell {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -20,7 +22,7 @@
   gap: 26px;
   height: 56px;
   padding: 0 24px;
-  background: var(--sn-band, #171718);
+  background: transparent;
 }
 
 .app-brand {
@@ -50,14 +52,14 @@
 }
 
 .app-main {
+  position: relative;
+  z-index: 1;
   flex: 1;
-  background:
-    radial-gradient(
-      120% 78% at 50% -12%,
-      var(--sn-accent-glow, rgba(226, 96, 60, 0.055)),
-      transparent 58%
-    ),
-    var(--sn-bg, #141415);
+  background: radial-gradient(
+    120% 78% at 50% -12%,
+    var(--sn-accent-glow, rgba(226, 96, 60, 0.055)),
+    transparent 58%
+  );
 }
 
 @media (max-width: 700px) {

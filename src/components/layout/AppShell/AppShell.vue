@@ -2,6 +2,7 @@
 import { RouterLink, RouterView } from 'vue-router'
 
 import LoginDialog from '@/components/auth/LoginDialog/LoginDialog.vue'
+import VectorFieldBackground from '@/components/layout/VectorFieldBackground/VectorFieldBackground.vue'
 import AlipayCheckoutDialog from '@/components/payments/AlipayCheckoutDialog/AlipayCheckoutDialog.vue'
 import SteamBindDialog from '@/components/steam/SteamBindDialog/SteamBindDialog.vue'
 import { ToastHost } from '@/framework'
@@ -24,6 +25,8 @@ const {
 
 <template>
   <div class="app-shell">
+    <VectorFieldBackground />
+
     <header class="app-header">
       <RouterLink to="/rewards" class="app-brand">SteamNest</RouterLink>
     </header>

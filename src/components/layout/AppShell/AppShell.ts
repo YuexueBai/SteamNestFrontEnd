@@ -1,11 +1,12 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 
-import { configureHttp } from '@/api/http'
+import { fetchPaymentConfig } from '@/api/payments'
 import {
   provideIdentityGate,
   type IdentityGate,
   type PromptBindOptions,
 } from '@/composables/useIdentityGate'
+import { useToast } from '@/framework'
 import { useAlipayPaymentStore } from '@/stores/alipayPayment'
 import { useAuthStore } from '@/stores/auth'
 import { useAwardAssetsStore } from '@/stores/awardAssets'
@@ -17,7 +18,7 @@ type SteamBindingProbeResult = 'bound' | 'unbound' | 'error' | 'unknown'
 
 /**
  * 应用外壳执行逻辑：
- * 统一挂载 HTTP 令牌读取与全局登录/Steam 绑定门控。
+ * 响应全局 401 信号与登录/Steam 绑定门控，预热功能开关、支付模式与媒资清单。
  */
 export function useAppShellLogic() {
   const authStore = useAuthStore()
@@ -25,10 +26,7 @@ export function useAppShellLogic() {
   const steamBindingStore = useSteamBindingStore()
   const awardAssetsStore = useAwardAssetsStore()
   const featuresStore = useFeaturesStore()
-
-  configureHttp({
-    getToken: () => authStore.session?.accessToken ?? null,
-  })
+  const toast = useToast()
 
   const isLoginDialogOpen = ref(false)
   const isSteamBindDialogOpen = ref(false)
@@ -55,10 +53,10 @@ export function useAppShellLogic() {
   )
 
   onMounted(() => {
-    // 公开开关与头像清单不参与首屏判定。
     void featuresStore.load()
     void awardAssetsStore.ensureLoaded()
-    // 会话已在 store 创建时同步水合；GET /auth/me 顺带水合 steamBinding，仅未就绪时兜底补拉。
+    // 预热支付模式配置，使 PC 端点击确认下单时可直接判断是否同步预开支付宝新标签页。
+    void fetchPaymentConfig().catch(() => undefined)
     void authStore.restore().then(() => {
       if (authStore.isAuthenticated && steamBindingStore.status === 'idle') {
         void steamBindingStore.load()
@@ -77,9 +75,14 @@ export function useAppShellLogic() {
   )
 
   watch(
-    () => steamBindingStore.authRequired,
+    () => authStore.unauthorizedSignal,
     () => {
-      handleUnauthorized()
+      alipayPaymentStore.close()
+      steamBindingStore.clear()
+      settleSteamBindDialog(null)
+      void nextTick(() => {
+        void openLogin()
+      })
     },
   )
 
@@ -102,7 +105,6 @@ export function useAppShellLogic() {
   function openLogin(): Promise<boolean> {
     if (authStore.isAuthenticated) return Promise.resolve(true)
     if (pendingLoginPromise) return pendingLoginPromise
-    // 登录与绑定弹层互斥。
     if (pendingSteamBindPromise) settleSteamBindDialog(null)
 
     pendingLoginPromise = new Promise<boolean>((resolve) => {
@@ -125,12 +127,20 @@ export function useAppShellLogic() {
 
   async function probeSteamBinding(): Promise<SteamBindingProbeResult> {
     if (steamBindingStore.status === 'bound' && steamBindingStore.account) return 'bound'
-    if (steamBindingStore.status === 'idle' || steamBindingStore.status === 'loading') {
-      await steamBindingStore.load()
+    // 历史加载失败（error）时主动强刷重试，绝不把网络抖动降级成未绑定或静默无响应。
+    if (
+      steamBindingStore.status === 'idle' ||
+      steamBindingStore.status === 'loading' ||
+      steamBindingStore.status === 'error'
+    ) {
+      await steamBindingStore.load(steamBindingStore.status === 'error')
     }
     if (steamBindingStore.status === 'bound' && steamBindingStore.account) return 'bound'
     if (steamBindingStore.status === 'unbound') return 'unbound'
-    if (steamBindingStore.status === 'error') return 'error'
+    if (steamBindingStore.status === 'error') {
+      toast.show(steamBindingStore.error || '读取 Steam 绑定状态失败，请稍后重试。', 'error')
+      return 'error'
+    }
     return 'unknown'
   }
 
@@ -142,7 +152,6 @@ export function useAppShellLogic() {
 
     let probeResult = await probeSteamBinding()
 
-    // 读取绑定状态时 Token 过期：重新登录后再判断一次。
     if (!authStore.isAuthenticated) {
       const loginSucceeded = await openLogin()
       if (!loginSucceeded) return null
@@ -190,21 +199,12 @@ export function useAppShellLogic() {
   }
 
   function handleUnauthorized(): void {
-    const wasAuthenticated = authStore.isAuthenticated
-    authStore.clearSession()
-    steamBindingStore.clear()
-    settleSteamBindDialog(null)
-    // 启动校验尚未完成时由 auth.restore 统一收尾，不在冷启动阶段主动弹登录。
-    if (!wasAuthenticated || !authStore.restored) return
-    // 先让绑定遮罩完成关闭与滚动解锁，再打开登录，避免两个锁滚动互相覆盖。
-    void nextTick(() => {
-      void openLogin()
-    })
+    authStore.handleUnauthorizedSession()
   }
 
   function handleSteamBindUnauthorized(): void {
     settleSteamBindDialog(null)
-    handleUnauthorized()
+    authStore.handleUnauthorizedSession()
   }
 
   function handleSteamBindConflict(): void {
