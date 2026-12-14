@@ -26,7 +26,6 @@ const router = createRouter({
   ],
   scrollBehavior: () => ({ top: 0 }),
 })
-
 // 兼容历史 /#/... 书签或旧标签页，统一替换为无 # 的 History 路径。
 router.beforeEach((to) => {
   if (to.hash.startsWith('#/')) {
@@ -40,5 +39,4 @@ router.beforeEach((to) => {
     }
   }
 })
-
 export default router

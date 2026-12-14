@@ -1,6 +1,5 @@
-import { computed, useTemplateRef } from 'vue'
+import { computed } from 'vue'
 
-import { useScrollCue } from '@/composables/useScrollCue'
 import type { ListStatus } from '@/types/games'
 import type { GameOrder, GameOrderActionKind } from '@/types/orders'
 
@@ -8,7 +7,6 @@ export interface GameOrderBusyState {
   orderId: number
   action: GameOrderActionKind
 }
-
 export interface GameOrdersSectionProps {
   items: GameOrder[]
   status: ListStatus
@@ -17,13 +15,12 @@ export interface GameOrdersSectionProps {
   busy: GameOrderBusyState | null
   loaded: boolean
 }
-
 export interface GameOrdersSectionEmits {
   (event: 'refresh'): void
   (event: 'cancel', order: GameOrder): void
   (event: 'retry', order: GameOrder): void
 }
-
+const COLUMNS = ['订单号', '游戏 / 账号', '付款', '时间', '状态', ''] as const
 export function useGameOrdersSectionLogic(
   props: Readonly<GameOrdersSectionProps>,
   emit: GameOrdersSectionEmits,
@@ -34,58 +31,31 @@ export function useGameOrdersSectionLogic(
     () => props.status === 'error' && props.items.length === 0,
   )
   const isAnyOrderBusy = computed(() => props.busy !== null)
-
-  const scrollBodyElement = useTemplateRef<HTMLElement>('scrollBody')
-  const {
-    overflowing: isScrollOverflowing,
-    canScrollUp,
-    canScrollDown,
-    thumbStyle: scrollThumbStyle,
-  } = useScrollCue(scrollBodyElement)
-
   const orderCountText = computed(() => {
     if (props.items.length > 0) return `共 ${props.items.length} 笔`
     if (isLoading.value) return '正在读取…'
     return ''
   })
-
   const sectionAlertMessage = computed(() => {
     if (props.actionError) return props.actionError
     if (props.status === 'error' && props.items.length > 0) return props.error
     return ''
   })
-
   function getOrderBusyKind(orderId: number): GameOrderActionKind | null {
     const currentBusy = props.busy
     return currentBusy && currentBusy.orderId === orderId ? currentBusy.action : null
   }
-
-  function handleRefresh(): void {
-    emit('refresh')
-  }
-
-  function handleCancelOrder(order: GameOrder): void {
-    emit('cancel', order)
-  }
-
-  function handleRetryOrder(order: GameOrder): void {
-    emit('retry', order)
-  }
-
   return {
+    columns: COLUMNS,
     isLoading,
     shouldShowSkeleton,
     shouldShowLoadError,
     isAnyOrderBusy,
-    isScrollOverflowing,
-    canScrollUp,
-    canScrollDown,
-    scrollThumbStyle,
     orderCountText,
     sectionAlertMessage,
     getOrderBusyKind,
-    handleRefresh,
-    handleCancelOrder,
-    handleRetryOrder,
+    handleRefresh: () => emit('refresh'),
+    handleCancelOrder: (order: GameOrder) => emit('cancel', order),
+    handleRetryOrder: (order: GameOrder) => emit('retry', order),
   }
 }

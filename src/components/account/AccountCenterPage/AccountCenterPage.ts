@@ -5,7 +5,6 @@ import { ApiError } from '@/api/http'
 import type LoginCard from '@/components/auth/LoginCard/LoginCard.vue'
 import type AwardsTargetBar from '@/components/awards/AwardsTargetBar/AwardsTargetBar.vue'
 import { useAwardOrders } from '@/composables/useAwardOrders'
-import type { AwardOrderActionResult } from '@/composables/useAwardOrders'
 import { useGameOrders } from '@/composables/useGameOrders'
 import { useIdentityGate } from '@/composables/useIdentityGate'
 import { useToast } from '@/framework'
@@ -15,9 +14,6 @@ import type { AwardAccessState, AwardOrder } from '@/types/awards'
 import type { GameOrder } from '@/types/orders'
 
 export type OrderTab = 'game' | 'award'
-
-type AwardOrderFailure = Extract<AwardOrderActionResult, { ok: false }>
-
 export function useAccountCenterPageLogic() {
   const authStore = useAuthStore()
   const steamBindingStore = useSteamBindingStore()
@@ -25,150 +21,77 @@ export function useAccountCenterPageLogic() {
   const toast = useToast()
   const route = useRoute()
   const router = useRouter()
-
   const activeOrderTab = ref<OrderTab>(route.query.orders === 'game' ? 'game' : 'award')
-
-  const {
-    items: gameOrders,
-    status: gameOrdersStatus,
-    error: gameOrdersError,
-    actionError: gameOrdersActionError,
-    busy: gameOrdersBusy,
-    loaded: gameOrdersLoaded,
-    load: loadGameOrders,
-    cancel: cancelGameOrder,
-    retry: retryGameOrder,
-    clear: clearGameOrders,
-  } = useGameOrders({
-    onUnauthorized: () => identityGate.handleUnauthorized(),
-  })
-
-  const {
-    orders: awardOrders,
-    loaded: awardOrdersLoaded,
-    loading: awardOrdersLoading,
-    error: awardOrdersError,
-    busy: awardOrdersBusy,
-    load: loadAwardOrders,
-    reset: resetAwardOrders,
-    cancel: cancelAwardOrder,
-    retry: retryAwardOrder,
-  } = useAwardOrders({
-    onUnauthorized: () => identityGate.handleUnauthorized(),
-  })
-
   const targetBarRef = useTemplateRef<InstanceType<typeof AwardsTargetBar>>('targetBarRef')
   const loginCardRef = useTemplateRef<InstanceType<typeof LoginCard>>('loginCardRef')
-
   const isUnbindDialogOpen = ref(false)
   const isUnbindPending = ref(false)
   const unbindErrorMessage = ref('')
   const isLogoutPending = ref(false)
-
+  const { items: gameOrders, status: gameOrdersStatus, error: gameOrdersError, actionError: gameOrdersActionError, busy: gameOrdersBusy, loaded: gameOrdersLoaded, load: loadGameOrders, cancel: cancelGameOrder, retry: retryGameOrder, clear: clearGameOrders } =
+    useGameOrders({ onUnauthorized: () => identityGate.handleUnauthorized() })
+  const { orders: awardOrders, loaded: awardOrdersLoaded, loading: awardOrdersLoading, error: awardOrdersError, busy: awardOrdersBusy, load: loadAwardOrders, reset: resetAwardOrders, cancel: cancelAwardOrder, retry: retryAwardOrder } =
+    useAwardOrders({ onUnauthorized: () => identityGate.handleUnauthorized() })
   const isAuthenticated = computed(() => authStore.isAuthenticated)
   const accountEmail = computed(() => authStore.session?.email?.trim() || '')
-
   const steamBindingStatus = computed(() => steamBindingStore.status)
   const boundSteamAccount = computed(() => steamBindingStore.account)
   const steamBindingError = computed(() => steamBindingStore.error)
-
   const steamProfileUrl = computed(() => {
     const steamId = boundSteamAccount.value?.steam_id
     return steamId ? `https://steamcommunity.com/profiles/${encodeURIComponent(steamId)}` : ''
   })
-
-  const targetBarMode = computed<AwardAccessState>(() => {
-    if (steamBindingStatus.value === 'bound') return 'ready'
-    if (steamBindingStatus.value === 'unbound') return 'unbound'
-    if (steamBindingStatus.value === 'error') return 'error'
-    return 'loading'
-  })
-
-  const isTargetBarLoading = computed(
-    () => steamBindingStatus.value === 'idle' || steamBindingStatus.value === 'loading',
+  const targetBarMode = computed<AwardAccessState>(() =>
+    steamBindingStatus.value === 'bound' ? 'ready' : steamBindingStatus.value === 'unbound' ? 'unbound' : steamBindingStatus.value === 'error' ? 'error' : 'loading',
   )
-
-  watch(
-    () => authStore.isAuthenticated,
-    (authenticated) => {
-      if (authenticated) {
-        if (steamBindingStore.status === 'idle') void steamBindingStore.load()
-        return
-      }
-      isUnbindDialogOpen.value = false
-      isUnbindPending.value = false
-      unbindErrorMessage.value = ''
-    },
-    { immediate: true },
-  )
-
-  // 订单切换：奖励与游戏历史订单均按站点账号归属，登录即可查看（解绑后历史订单保持可见）。
-  watch(
-    () => [authStore.isAuthenticated, activeOrderTab.value] as const,
-    ([authenticated, tab]) => {
-      if (!authenticated) {
-        resetAwardOrders()
-        clearGameOrders()
-        return
-      }
-      if (tab === 'game') {
-        if (gameOrdersStatus.value === 'idle') void loadGameOrders()
-        return
-      }
-      void loadAwardOrders()
-    },
-    { immediate: true },
-  )
-
-  watch(
-    () => route.query.orders,
-    (queryTab) => {
-      const nextTab: OrderTab = queryTab === 'game' ? 'game' : 'award'
-      if (activeOrderTab.value !== nextTab) activeOrderTab.value = nextTab
-    },
-  )
-
+  const isTargetBarLoading = computed(() => steamBindingStatus.value === 'idle' || steamBindingStatus.value === 'loading')
   const areOrdersLocked = computed(() => !authStore.isAuthenticated)
-
   const awardOrdersStatusLine = computed(() => {
     if (!authStore.isAuthenticated) return '登录后查看订单'
     if (awardOrdersError.value) return awardOrdersError.value
     if (awardOrdersLoading.value) return '正在读取…'
     if (!awardOrdersLoaded.value) return ''
-    if (awardOrders.value.length === 0) return '暂无订单'
-    return `共 ${awardOrders.value.length} 笔`
+    return awardOrders.value.length === 0 ? '暂无订单' : `共 ${awardOrders.value.length} 笔`
   })
-
-  onMounted(() => {
-    if (authStore.isAuthenticated && steamBindingStore.status === 'idle') {
-      void steamBindingStore.load()
-    }
-  })
-
-  function handleBack(): void {
-    const historyState = window.history.state as { back?: string | null } | null
-    if (historyState?.back) {
-      router.back()
+  watch(() => authStore.isAuthenticated, (authenticated) => {
+    if (authenticated) {
+      if (steamBindingStore.status === 'idle') void steamBindingStore.load()
       return
     }
-    void router.push('/')
-  }
-
-  function showNotification(message: string, variant: 'success' | 'error' = 'success'): void {
-    toast.show(message, variant, 2600)
-  }
-
-  function handleOrdersUnlock(): void {
-    if (!authStore.isAuthenticated) {
-      loginCardRef.value?.focus()
+    isUnbindDialogOpen.value = false
+    isUnbindPending.value = false
+    unbindErrorMessage.value = ''
+  }, { immediate: true })
+  // 订单切换：奖励与游戏历史订单均按站点账号归属，登录即可查看（解绑后历史订单保持可见）。
+  watch(() => [authStore.isAuthenticated, activeOrderTab.value] as const, ([authenticated, tab]) => {
+    if (!authenticated) {
+      resetAwardOrders()
+      clearGameOrders()
+      return
     }
-  }
-
-  function handleRefreshAwardOrders(): void {
-    if (!authStore.isAuthenticated) return
+    if (tab === 'game') {
+      if (gameOrdersStatus.value === 'idle') void loadGameOrders()
+      return
+    }
     void loadAwardOrders()
+  }, { immediate: true })
+  watch(() => route.query.orders, (queryTab) => {
+    const nextTab: OrderTab = queryTab === 'game' ? 'game' : 'award'
+    if (activeOrderTab.value !== nextTab) activeOrderTab.value = nextTab
+  })
+  onMounted(() => { if (authStore.isAuthenticated && steamBindingStore.status === 'idle') void steamBindingStore.load() })
+  function showNotification(message: string, variant: 'success' | 'error' = 'success'): void { toast.show(message, variant, 2600) }
+  function reportFailure(result: { ok: true } | { ok: false; kind: string; message: string }): boolean {
+    if (result.ok) return false
+    if (result.kind === 'unauthorized') identityGate.handleUnauthorized()
+    else if (result.message) showNotification(result.message, 'error')
+    return true
   }
-
+  function handleBack(): void {
+    const historyState = window.history.state as { back?: string | null } | null
+    if (historyState?.back) router.back()
+    else void router.push('/')
+  }
   function selectOrderTab(nextTab: OrderTab): void {
     if (activeOrderTab.value === nextTab) return
     activeOrderTab.value = nextTab
@@ -177,127 +100,54 @@ export function useAccountCenterPageLogic() {
     else delete nextQuery.orders
     void router.replace({ query: nextQuery })
   }
-
-  function handleRefreshGameOrders(): void {
-    if (activeOrderTab.value !== 'game') return
-    void loadGameOrders()
-  }
-
-  function handleGameOrderFailure(result: { kind: string; message: string }): void {
-    if (result.kind === 'unauthorized') {
-      identityGate.handleUnauthorized()
-      return
-    }
-    if (result.message) showNotification(result.message, 'error')
-  }
-
-  async function handleCancelGameOrder(order: GameOrder): Promise<void> {
-    const result = await cancelGameOrder(order)
-    if (!result.ok) {
-      handleGameOrderFailure(result)
-      return
-    }
-    showNotification('订单已取消。')
-  }
-
+  async function handleCancelGameOrder(order: GameOrder): Promise<void> { if (!reportFailure(await cancelGameOrder(order))) showNotification('订单已取消。') }
   async function handleRetryGameOrder(order: GameOrder): Promise<void> {
     const result = await retryGameOrder(order)
-    if (!result.ok) {
-      handleGameOrderFailure(result)
-      return
-    }
-    if (result.order.status === 'gifted') {
-      showNotification(`服务账号已赠送「${result.order.game_name}」。`)
-    }
+    if (reportFailure(result) || !result.ok) return
+    if (result.order.status === 'gifted') showNotification(`服务账号已赠送「${result.order.game_name}」。`)
   }
-
-  function handleAwardOrderFailure(result: AwardOrderFailure): void {
-    if (result.kind === 'unauthorized') {
-      identityGate.handleUnauthorized()
-      return
-    }
-    if (result.message) showNotification(result.message, 'error')
-  }
-
-  async function handleCancelAwardOrder(order: AwardOrder): Promise<void> {
-    const result = await cancelAwardOrder(order)
-    if (!result.ok) {
-      handleAwardOrderFailure(result)
-      return
-    }
-    showNotification('奖励订单已取消。')
-  }
-
+  async function handleCancelAwardOrder(order: AwardOrder): Promise<void> { if (!reportFailure(await cancelAwardOrder(order))) showNotification('奖励订单已取消。') }
   async function handleRetryAwardOrder(order: AwardOrder): Promise<void> {
     const result = await retryAwardOrder(order)
-    if (!result.ok) {
-      handleAwardOrderFailure(result)
-      return
-    }
+    if (reportFailure(result) || !result.ok) return
     const orderStatus = result.order.status
-    if (orderStatus === 'delivered') {
-      showNotification('社区奖励已全部赠送。')
-    } else if (orderStatus === 'paid' || orderStatus === 'delivering') {
-      showNotification('已提交后台交付，状态将自动更新。')
-    } else {
-      showNotification('已重试交付，仍有未成功的奖励，可稍后再次重试。')
-    }
+    if (orderStatus === 'delivered') showNotification('社区奖励已全部赠送。')
+    else if (orderStatus === 'paid' || orderStatus === 'delivering') showNotification('已提交后台交付，状态将自动更新。')
+    else showNotification('已重试交付，仍有未成功的奖励，可稍后再次重试。')
   }
-
   async function handleBindSteam(): Promise<void> {
     const wasBound = steamBindingStore.status === 'bound'
     const account = await identityGate.promptBind({ context: 'account' })
-    if (account) {
-      if (!wasBound) showNotification('Steam 账号绑定成功。')
-      void nextTick(() => targetBarRef.value?.focusBind())
-    } else if (authStore.isAuthenticated) {
-      void nextTick(() => targetBarRef.value?.focusBind())
-    }
+    if (account && !wasBound) showNotification('Steam 账号绑定成功。')
+    if (account || authStore.isAuthenticated) void nextTick(() => targetBarRef.value?.focusBind())
   }
-
-  function handleRetrySteamBinding(): void {
-    void steamBindingStore.load(true)
-  }
-
   function openUnbindDialog(): void {
     unbindErrorMessage.value = ''
     isUnbindDialogOpen.value = true
   }
-
-  function closeUnbindDialog(): void {
-    if (isUnbindPending.value) return
-    isUnbindDialogOpen.value = false
-  }
-
+  function closeUnbindDialog(): void { if (!isUnbindPending.value) isUnbindDialogOpen.value = false }
   async function confirmUnbindSteam(): Promise<void> {
     if (isUnbindPending.value) return
     isUnbindPending.value = true
     unbindErrorMessage.value = ''
-
     try {
       await steamBindingStore.unbind()
       isUnbindDialogOpen.value = false
       showNotification('已解绑 Steam 账号。')
       // 解绑会取消未支付的奖励订单与游戏订单，静默刷新两份列表同步最新状态。
-      if (awardOrdersLoaded.value || activeOrderTab.value === 'award') {
-        void loadAwardOrders(true)
-      }
-      if (gameOrdersLoaded.value || activeOrderTab.value === 'game') {
-        void loadGameOrders(true)
-      }
+      if (awardOrdersLoaded.value || activeOrderTab.value === 'award') void loadAwardOrders(true)
+      if (gameOrdersLoaded.value || activeOrderTab.value === 'game') void loadGameOrders(true)
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 401) {
         isUnbindDialogOpen.value = false
         identityGate.handleUnauthorized()
         return
       }
-      unbindErrorMessage.value =
-        caught instanceof ApiError ? caught.message : '解绑失败，请稍后重试。'
+      unbindErrorMessage.value = caught instanceof ApiError ? caught.message : '解绑失败，请稍后重试。'
     } finally {
       isUnbindPending.value = false
     }
   }
-
   async function handleLogout(): Promise<void> {
     if (isLogoutPending.value) return
     isLogoutPending.value = true
@@ -309,47 +159,17 @@ export function useAccountCenterPageLogic() {
       isLogoutPending.value = false
     }
   }
-
+  function handleOrdersUnlock(): void { if (!authStore.isAuthenticated) loginCardRef.value?.focus() }
+  function handleRefreshAwardOrders(): void { if (authStore.isAuthenticated) void loadAwardOrders() }
+  function handleRefreshGameOrders(): void { if (activeOrderTab.value === 'game') void loadGameOrders() }
   return {
-    isAuthenticated,
-    accountEmail,
-    activeOrderTab,
-    isUnbindDialogOpen,
-    isUnbindPending,
-    unbindErrorMessage,
-    isLogoutPending,
-    steamBindingStatus,
-    boundSteamAccount,
-    steamBindingError,
-    steamProfileUrl,
-    targetBarMode,
-    isTargetBarLoading,
-    gameOrders,
-    gameOrdersStatus,
-    gameOrdersError,
-    gameOrdersActionError,
-    gameOrdersBusy,
-    gameOrdersLoaded,
-    awardOrders,
-    awardOrdersLoaded,
-    awardOrdersLoading,
-    awardOrdersBusy,
-    areOrdersLocked,
-    awardOrdersStatusLine,
-    selectOrderTab,
-    handleBack,
-    handleOrdersUnlock,
-    handleRefreshAwardOrders,
-    handleRefreshGameOrders,
-    handleCancelGameOrder,
-    handleRetryGameOrder,
-    handleCancelAwardOrder,
-    handleRetryAwardOrder,
-    handleBindSteam,
-    handleRetrySteamBinding,
-    openUnbindDialog,
-    closeUnbindDialog,
-    confirmUnbindSteam,
-    handleLogout,
+    isAuthenticated, accountEmail, activeOrderTab, isUnbindDialogOpen, isUnbindPending, unbindErrorMessage,
+    isLogoutPending, steamBindingStatus, boundSteamAccount, steamBindingError, steamProfileUrl, targetBarMode,
+    isTargetBarLoading, gameOrders, gameOrdersStatus, gameOrdersError, gameOrdersActionError, gameOrdersBusy,
+    gameOrdersLoaded, awardOrders, awardOrdersLoaded, awardOrdersLoading, awardOrdersBusy, areOrdersLocked,
+    awardOrdersStatusLine, selectOrderTab, handleBack, handleOrdersUnlock, handleRefreshAwardOrders,
+    handleRefreshGameOrders, handleCancelGameOrder, handleRetryGameOrder, handleCancelAwardOrder,
+    handleRetryAwardOrder, handleBindSteam, handleRetrySteamBinding: () => void steamBindingStore.load(true),
+    openUnbindDialog, closeUnbindDialog, confirmUnbindSteam, handleLogout,
   }
 }

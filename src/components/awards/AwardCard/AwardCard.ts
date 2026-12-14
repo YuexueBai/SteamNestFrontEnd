@@ -8,11 +8,13 @@ export interface AwardCardProps {
   selected: boolean
   state?: AwardAvailability
 }
-
-export type AwardCardEmit = {
-  toggle: [reactionid: string]
+export type AwardCardEmit = { toggle: [reactionid: string] }
+const UNAVAILABLE_REASONS: Partial<Record<AwardAvailability, string>> = {
+  obtained: '已获得',
+  ordered: '已下单',
+  insufficient: '点数不足',
+  blocked: '账号不可用',
 }
-
 export function useAwardCardLogic(
   props: Readonly<Required<AwardCardProps>>,
   emit: (event: 'toggle', reactionid: string) => void,
@@ -22,52 +24,25 @@ export function useAwardCardLogic(
   const isHovered = ref(false)
   const isDisabled = computed(() => props.state !== 'enabled')
   const isSelected = computed(() => props.selected && props.state === 'enabled')
-  const isObtained = computed(() => props.state === 'obtained')
   const isGifted = computed(() => props.state === 'gifted')
   const isOrdered = computed(() => props.state === 'ordered')
-
-  const unavailableReason = computed(() => {
-    if (props.state === 'obtained') return '已获得'
-    if (props.state === 'ordered') return '已下单'
-    if (props.state === 'insufficient') return '点数不足'
-    if (props.state === 'blocked') return '账号不可用'
-    return ''
-  })
-
-  const formattedPoints = computed(() => formatPoints(props.award.points_cost))
-
+  const unavailableReason = computed(() => UNAVAILABLE_REASONS[props.state] ?? '')
   const cardAriaLabel = computed(() => {
     const reason = isGifted.value ? '已赠送' : unavailableReason.value
-    const reasonSuffix = reason ? `，${reason}` : ''
-    return `${awardLabel.value}，${props.award.points_cost} 点${reasonSuffix}`
+    return `${awardLabel.value}，${props.award.points_cost} 点${reason ? `，${reason}` : ''}`
   })
-
-  function handleMouseEnter(): void {
-    isHovered.value = true
-  }
-
-  function handleMouseLeave(): void {
-    isHovered.value = false
-  }
-
-  function handleCardClick(): void {
-    if (isDisabled.value) return
-    emit('toggle', props.award.reactionid)
-  }
-
   return {
-    awardLabel,
-    isHovered,
-    isDisabled,
-    isSelected,
-    isObtained,
-    isGifted,
-    isOrdered,
-    unavailableReason,
-    formattedPoints,
+    awardLabel, isHovered, isDisabled, isSelected, isObtained: computed(() => props.state === 'obtained'),
+    isGifted, isOrdered, unavailableReason, formattedPoints: computed(() => formatPoints(props.award.points_cost)),
     cardAriaLabel,
-    handleMouseEnter,
-    handleMouseLeave,
-    handleCardClick,
+    handleMouseEnter: () => {
+      isHovered.value = true
+    },
+    handleMouseLeave: () => {
+      isHovered.value = false
+    },
+    handleCardClick: () => {
+      if (!isDisabled.value) emit('toggle', props.award.reactionid)
+    },
   }
 }

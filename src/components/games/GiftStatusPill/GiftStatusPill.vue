@@ -2,7 +2,6 @@
 import { type GiftStatusPillProps, useGiftStatusPillLogic } from './GiftStatusPill'
 
 const props = defineProps<GiftStatusPillProps>()
-
 const { statusLabel, statusTone } = useGiftStatusPillLogic(props)
 </script>
 

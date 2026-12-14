@@ -1,7 +1,4 @@
-function padTwo(value: number): string {
-  return String(value).padStart(2, '0')
-}
-
+function padTwo(value: number): string { return String(value).padStart(2, '0') }
 /** 界面统一用 `MM-DD HH:mm` 本地时间；无效值返回空串。 */
 export function formatShortDateTime(iso: string | null | undefined): string {
   if (!iso) return ''

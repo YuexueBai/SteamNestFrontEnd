@@ -9,15 +9,8 @@ import { ToastHost } from '@/framework'
 import { useAppShellLogic } from './AppShell'
 
 const {
-  accessToken,
-  isLoginDialogOpen,
-  isSteamBindDialogOpen,
-  steamBindContext,
-  handleLoginSuccess,
-  handleLoginClose,
-  handleSteamBindCompleted,
-  handleSteamBindCancel,
-  handleSteamBindUnauthorized,
+  accessToken, isLoginDialogOpen, isSteamBindDialogOpen, steamBindContext, handleLoginSuccess,
+  handleLoginClose, handleSteamBindCompleted, handleSteamBindCancel, handleSteamBindUnauthorized,
   handleSteamBindConflict,
 } = useAppShellLogic()
 </script>
@@ -25,29 +18,15 @@ const {
 <template>
   <div class="app-shell">
     <VectorFieldBackground />
-
     <header class="app-header">
       <RouterLink to="/rewards" class="app-brand sn-focus sn-focus--3">SteamNest</RouterLink>
     </header>
-
     <main class="app-main">
       <RouterView />
     </main>
-
-    <LoginDialog
-      :open="isLoginDialogOpen"
-      @close="handleLoginClose"
-      @success="handleLoginSuccess"
-    />
-    <SteamBindDialog
-      :open="isSteamBindDialogOpen"
-      :token="accessToken"
-      :context="steamBindContext"
-      @close="handleSteamBindCancel"
-      @bound="handleSteamBindCompleted"
-      @unauthorized="handleSteamBindUnauthorized"
-      @conflict="handleSteamBindConflict"
-    />
+    <LoginDialog :open="isLoginDialogOpen" @close="handleLoginClose" @success="handleLoginSuccess" />
+    <SteamBindDialog :open="isSteamBindDialogOpen" :token="accessToken" :context="steamBindContext" @close="handleSteamBindCancel" @bound="handleSteamBindCompleted" @unauthorized="handleSteamBindUnauthorized"
+      @conflict="handleSteamBindConflict" />
     <ToastHost />
   </div>
 </template>

@@ -11,35 +11,15 @@ const props = withDefaults(defineProps<AwardArtProps>(), {
   size: 52,
   hovered: null,
 })
-
 const {
-  imageSources,
-  fallbackText,
-  isAssetsReady,
-  containerStyle,
-  handleMouseEnter,
-  handleMouseLeave,
+  imageSources, fallbackText, isAssetsReady, containerStyle, handleMouseEnter, handleMouseLeave,
 } = useAwardArtLogic(props)
 </script>
 
 <template>
-  <span
-    class="award-art"
-    :class="{
-      'award-art--muted': props.muted,
-      'award-art--veiled': props.veiled,
-    }"
-    :style="containerStyle"
-    @mouseenter="handleMouseEnter"
-    @mouseleave="handleMouseLeave"
-  >
+  <span class="award-art" :class="{ 'award-art--muted': props.muted, 'award-art--veiled': props.veiled }" :style="containerStyle" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
     <span class="award-art__canvas">
-      <SmartImage
-        :sources="imageSources"
-        :fallback-text="fallbackText"
-        :ready="isAssetsReady"
-        fit="contain"
-      />
+      <SmartImage :sources="imageSources" :fallback-text="fallbackText" :ready="isAssetsReady" fit="contain" />
     </span>
   </span>
 </template>

@@ -10,7 +10,6 @@ export function safeExternalUrl(raw: string | null | undefined): string {
     return ''
   }
 }
-
 /** 图片地址白名单：仅接受 http(s)，http 自动升级为 https，伪协议与空值返回空串。 */
 export function safeImageUrl(raw: string | null | undefined): string {
   const value = raw?.trim()

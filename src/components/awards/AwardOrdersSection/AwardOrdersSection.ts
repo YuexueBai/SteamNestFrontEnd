@@ -1,6 +1,5 @@
-import { computed, useId, useTemplateRef } from 'vue'
+import { computed, useId } from 'vue'
 
-import { useScrollCue } from '@/composables/useScrollCue'
 import type { AwardActionKind, AwardOrder } from '@/types/awards'
 
 export interface AwardOrdersSectionProps {
@@ -11,68 +10,37 @@ export interface AwardOrdersSectionProps {
   loading?: boolean
   actionBusy: { orderId: number; kind: AwardActionKind } | null
 }
-
 export type AwardOrdersSectionEmit = {
   cancel: [order: AwardOrder]
   retry: [order: AwardOrder]
   refresh: []
   unlock: []
 }
-
 type AwardOrdersSectionEmitFn = {
   (event: 'cancel', order: AwardOrder): void
   (event: 'retry', order: AwardOrder): void
   (event: 'refresh'): void
   (event: 'unlock'): void
 }
-
+const COLUMNS = ['订单号', '账号', '付款', '时间', '状态', ''] as const
 export function useAwardOrdersSectionLogic(
   props: Readonly<AwardOrdersSectionProps>,
   emit: AwardOrdersSectionEmitFn,
 ) {
   const titleId = `${useId()}-orders-title`
   const hasAnyBusyAction = computed(() => props.actionBusy !== null)
-
-  const scrollBodyElement = useTemplateRef<HTMLElement>('scrollBody')
-  const {
-    overflowing: isScrollOverflowing,
-    canScrollUp,
-    canScrollDown,
-    thumbStyle: scrollThumbStyle,
-  } = useScrollCue(scrollBodyElement)
-
   function getOrderBusyKind(orderId: number): AwardActionKind | null {
     const busyState = props.actionBusy
     return busyState && busyState.orderId === orderId ? busyState.kind : null
   }
-
-  function handleCancel(order: AwardOrder): void {
-    emit('cancel', order)
-  }
-
-  function handleRetry(order: AwardOrder): void {
-    emit('retry', order)
-  }
-
-  function handleRefresh(): void {
-    emit('refresh')
-  }
-
-  function handleUnlock(): void {
-    emit('unlock')
-  }
-
   return {
     titleId,
+    columns: COLUMNS,
     hasAnyBusyAction,
-    isScrollOverflowing,
-    canScrollUp,
-    canScrollDown,
-    scrollThumbStyle,
     getOrderBusyKind,
-    handleCancel,
-    handleRetry,
-    handleRefresh,
-    handleUnlock,
+    handleCancel: (order: AwardOrder) => emit('cancel', order),
+    handleRetry: (order: AwardOrder) => emit('retry', order),
+    handleRefresh: () => emit('refresh'),
+    handleUnlock: () => emit('unlock'),
   }
 }

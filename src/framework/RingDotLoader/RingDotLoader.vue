@@ -5,7 +5,6 @@ const props = withDefaults(defineProps<RingDotLoaderProps>(), {
   size: 28,
   dotSize: 5,
 })
-
 const { dotIndices, containerStyle } = useRingDotLoaderLogic(props)
 </script>
 

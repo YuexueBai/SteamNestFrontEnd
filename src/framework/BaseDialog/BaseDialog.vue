@@ -7,12 +7,10 @@ const props = withDefaults(defineProps<BaseDialogProps>(), {
   ariaLabelledby: undefined,
   dialogClass: '',
 })
-
 const emit = defineEmits<{
   close: []
   opened: []
 }>()
-
 const { handleDismissRequest } = useBaseDialogLogic(props, {
   onClose: () => emit('close'),
   onOpened: () => emit('opened'),

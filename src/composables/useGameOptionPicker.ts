@@ -3,21 +3,8 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { fetchGameOptions, quoteGameOption, resolveStoreInput } from '@/api/games'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
-import type {
-  GameGiftQuote,
-  GamePrice,
-  GamePurchaseOption,
-  GameStorePageOptions,
-  GameSummary,
-  ListStatus,
-} from '@/types/games'
-import {
-  createBlockedQuote,
-  isQuoteFresh,
-  optionRequiresLiveQuote,
-  resolveOptionBlockMessage,
-  safeImageUrl,
-} from '@/utils/games'
+import type { GameGiftQuote, GamePurchaseOption, GameStorePageOptions, GameSummary, ListStatus } from '@/types/games'
+import { createBlockedQuote, isQuoteFresh, optionRequiresLiveQuote, resolveOptionBlockMessage, safeImageUrl } from '@/utils/games'
 
 export interface UseGameOptionPickerOptions {
   providerId: () => string | null
@@ -25,13 +12,9 @@ export interface UseGameOptionPickerOptions {
   onUnauthorized: () => void
   onForbidden?: () => void
 }
-
-/**
- * 商店页多购买项发现、URL 解析直达与按收礼人库实时试算状态管理。
- */
+/** 商店页多购买项发现、URL 解析直达与按收礼人库实时试算状态管理。 */
 export function useGameOptionPicker(options: UseGameOptionPickerOptions) {
   const auth = useAuthStore()
-
   const activeStorePage = ref<GameStorePageOptions | null>(null)
   const activeCoverUrl = ref<string | null>(null)
   const storePageStatus = ref<ListStatus>('idle')
@@ -39,72 +22,33 @@ export function useGameOptionPicker(options: UseGameOptionPickerOptions) {
   const inspectingAppId = ref<number | null>(null)
   const resolvedFromUrl = ref(false)
   const lastResolvedInput = ref<string | null>(null)
-
   const selectedOptionKey = ref<string | null>(null)
   const rawQuote = ref<GameGiftQuote | null>(null)
   const quoteKey = ref<string | null>(null)
   const quoteStatus = ref<ListStatus>('idle')
   const quoteError = ref('')
-
   let pageSequence = 0
   let quoteSequence = 0
   let disposed = false
-
   function buildQuoteKey(providerId: string | null, optionKey: string | null): string | null {
-    if (!optionKey) return null
-    return `${providerId ?? ''}:${optionKey}`
+    return optionKey ? `${providerId ?? ''}:${optionKey}` : null
   }
-
-  const expectedQuoteKey = computed(() =>
-    buildQuoteKey(options.providerId(), selectedOptionKey.value),
-  )
-
-  /** 仅返回与当前服务账号 + 选中购买项精确匹配的报价，避免切换后串台。 */
-  const quote = computed<GameGiftQuote | null>(() => {
-    if (!rawQuote.value || !expectedQuoteKey.value) return null
-    return quoteKey.value === expectedQuoteKey.value ? rawQuote.value : null
+  const expectedQuoteKey = computed(() => buildQuoteKey(options.providerId(), selectedOptionKey.value))
+  const quote = computed(() => rawQuote.value && expectedQuoteKey.value && quoteKey.value === expectedQuoteKey.value ? rawQuote.value : null)
+  const allOptions = computed<GamePurchaseOption[]>(() => {
+    const page = activeStorePage.value
+    return page ? [...page.groups.editions, ...page.groups.bundles, ...page.groups.dlcs] : []
   })
-
+  const selectedOption = computed(() => selectedOptionKey.value ? (allOptions.value.find((item) => item.option_key === selectedOptionKey.value) ?? null) : null)
+  const isInOptionsView = computed(() => Boolean(activeStorePage.value))
+  const effectivePrice = computed(() => quote.value?.giftable && quote.value.price ? quote.value.price : (selectedOption.value?.price ?? null))
+  const optionBlockMessage = computed(() => resolveOptionBlockMessage(selectedOption.value, quote.value))
+  const isOptionBlocked = computed(() => Boolean(optionBlockMessage.value))
   onBeforeUnmount(() => {
     disposed = true
     pageSequence += 1
     quoteSequence += 1
   })
-
-  const allOptions = computed<GamePurchaseOption[]>(() => {
-    const page = activeStorePage.value
-    if (!page) return []
-    return [
-      ...page.groups.editions,
-      ...page.groups.bundles,
-      ...page.groups.dlcs,
-    ]
-  })
-
-  const selectedOption = computed<GamePurchaseOption | null>(() => {
-    if (!selectedOptionKey.value) return null
-    return (
-      allOptions.value.find((item) => item.option_key === selectedOptionKey.value) ?? null
-    )
-  })
-
-  const isInOptionsView = computed(() => Boolean(activeStorePage.value))
-
-  /** 当前有效展示价：若已有针对当前选项的有效试算价，优先用试算价。 */
-  const effectivePrice = computed<GamePrice | null>(() => {
-    if (quote.value?.giftable && quote.value.price) {
-      return quote.value.price
-    }
-    return selectedOption.value?.price ?? null
-  })
-
-  /** 当前选中项的综合余额/可赠阻断原因（空串表示可继续）。 */
-  const optionBlockMessage = computed(() =>
-    resolveOptionBlockMessage(selectedOption.value, quote.value),
-  )
-
-  const isOptionBlocked = computed(() => Boolean(optionBlockMessage.value))
-
   function clearQuote(): void {
     quoteSequence += 1
     rawQuote.value = null
@@ -112,234 +56,150 @@ export function useGameOptionPicker(options: UseGameOptionPickerOptions) {
     quoteStatus.value = 'idle'
     quoteError.value = ''
   }
-
-  function pickDefaultOption(
-    page: GameStorePageOptions,
-    preferredKey?: string | null,
-  ): GamePurchaseOption | null {
-    const list = [
-      ...page.groups.editions,
-      ...page.groups.bundles,
-      ...page.groups.dlcs,
-    ]
-    if (preferredKey) {
-      const matched = list.find((item) => item.option_key === preferredKey)
-      if (matched) return matched
-    }
-    const presetKey = page.preselected_option_key || page.default_option_key
-    if (presetKey) {
-      const matched = list.find((item) => item.option_key === presetKey)
-      if (matched) return matched
-    }
-    return list[0] ?? null
+  function applyQuote(result: GameGiftQuote, targetKey: string): GameGiftQuote {
+    rawQuote.value = result
+    quoteKey.value = targetKey
+    quoteStatus.value = 'ready'
+    quoteError.value = ''
+    return result
   }
-
-  async function runQuote(
-    targetOption?: GamePurchaseOption | null,
-    refresh = false,
-  ): Promise<GameGiftQuote | null> {
+  function isStale(sequence: number, kind: 'quote' | 'page'): boolean { return disposed || (kind === 'quote' ? sequence !== quoteSequence : sequence !== pageSequence) }
+  function authError(caught: unknown): boolean {
+    if (!(caught instanceof ApiError) || (caught.status !== 401 && caught.status !== 403)) return false
+    if (caught.status === 401) options.onUnauthorized()
+    else options.onForbidden?.()
+    return true
+  }
+  async function runQuote(targetOption?: GamePurchaseOption | null, refresh = false): Promise<GameGiftQuote | null> {
     const option = targetOption ?? selectedOption.value
     const token = auth.session?.accessToken
     if (!option || !token) return null
     const providerSteamId = options.providerId()
-    const targetKey = buildQuoteKey(providerSteamId, option.option_key)
-    if (!option.is_giftable) {
-      const blocked = createBlockedQuote(option)
-      rawQuote.value = blocked
-      quoteKey.value = targetKey
-      quoteStatus.value = 'ready'
-      quoteError.value = ''
-      return blocked
-    }
-
+    const targetKey = `${providerSteamId ?? ''}:${option.option_key}`
+    if (!option.is_giftable) return applyQuote(createBlockedQuote(option), targetKey)
     const mySequence = ++quoteSequence
     quoteStatus.value = 'loading'
     quoteError.value = ''
-
     try {
       const result = await quoteGameOption(token, {
-        itemType: option.item_type,
-        packageId: option.package_id,
-        bundleId: option.bundle_id,
+        itemType: option.item_type, packageId: option.package_id, bundleId: option.bundle_id,
         appId: activeStorePage.value?.app_id ?? option.parent_app_id ?? option.target_app_id,
-        targetAppId: option.target_app_id,
-        optionName: option.name,
-        listPriceCents: option.price?.final_cents ?? null,
-        providerSteamId,
-        refresh,
+        targetAppId: option.target_app_id, optionName: option.name,
+        listPriceCents: option.price?.final_cents ?? null, providerSteamId, refresh,
       })
-      if (disposed || mySequence !== quoteSequence) return null
-      rawQuote.value = result
-      quoteKey.value = targetKey
-      quoteStatus.value = 'ready'
-      return result
+      if (isStale(mySequence, 'quote')) return null
+      return applyQuote(result, targetKey)
     } catch (caught) {
-      if (disposed || mySequence !== quoteSequence) return null
-      if (caught instanceof ApiError && caught.status === 401) {
+      if (isStale(mySequence, 'quote')) return null
+      if (authError(caught)) {
         quoteStatus.value = 'idle'
-        options.onUnauthorized()
         return null
       }
-      if (caught instanceof ApiError && caught.status === 403) {
-        quoteStatus.value = 'idle'
-        options.onForbidden?.()
-        return null
-      }
-      quoteError.value =
-        caught instanceof ApiError ? caught.message : '核算实时价格失败，请稍后重试。'
+      quoteError.value = caught instanceof ApiError ? caught.message : '核算实时价格失败，请稍后重试。'
       quoteStatus.value = 'error'
       return null
     }
   }
-
-  /** 确保当前选中项具备未过期且与当前服务账号匹配的权威报价（单一报价事实来源）。 */
   function ensureFreshQuote(forceRefresh = false): Promise<GameGiftQuote | null> {
     const option = selectedOption.value
     if (!option) return Promise.resolve(null)
-    if (!forceRefresh && quoteStatus.value === 'ready' && isQuoteFresh(quote.value)) {
-      return Promise.resolve(quote.value)
-    }
+    if (!forceRefresh && quoteStatus.value === 'ready' && isQuoteFresh(quote.value)) return Promise.resolve(quote.value)
     return runQuote(option, forceRefresh)
   }
-
-  function applyLoadedPage(
-    page: GameStorePageOptions,
-    {
-      fromUrl,
-      preserveKey,
-      coverUrl,
-    }: { fromUrl: boolean; preserveKey?: string | null; coverUrl?: string | null },
-  ): void {
-    resolvedFromUrl.value = fromUrl
+  function pickDefaultOption(page: GameStorePageOptions, preferredKey?: string | null): GamePurchaseOption | null {
+    const list = [...page.groups.editions, ...page.groups.bundles, ...page.groups.dlcs]
+    const find = (key: string | null | undefined) => (key ? (list.find((item) => item.option_key === key) ?? null) : null)
+    return find(preferredKey) ?? find(page.preselected_option_key || page.default_option_key) ?? list[0] ?? null
+  }
+  function applyLoadedPage(page: GameStorePageOptions, config: { fromUrl: boolean; preserveKey?: string | null; coverUrl?: string | null }): void {
+    resolvedFromUrl.value = config.fromUrl
     activeStorePage.value = page
-    if (coverUrl !== undefined) {
-      activeCoverUrl.value = safeImageUrl(coverUrl) || null
-    }
+    if (config.coverUrl !== undefined) activeCoverUrl.value = safeImageUrl(config.coverUrl) || null
     storePageStatus.value = 'ready'
     storePageError.value = ''
-
-    const chosen = pickDefaultOption(page, preserveKey)
+    const chosen = pickDefaultOption(page, config.preserveKey)
     selectedOptionKey.value = chosen?.option_key ?? null
     clearQuote()
-
-    if (chosen && optionRequiresLiveQuote(chosen) && options.canQuote()) {
-      void runQuote(chosen, false)
-    }
+    if (chosen && optionRequiresLiveQuote(chosen) && options.canQuote()) void runQuote(chosen, false)
   }
-
-  async function inspectGame(game: GameSummary): Promise<GameStorePageOptions | null> {
+  async function loadStorePage(
+    loader: (token: string | null) => Promise<GameStorePageOptions>,
+    config: { fromUrl: boolean; coverUrl?: string | null; fallback: string },
+    prepare: () => void,
+  ): Promise<GameStorePageOptions | null> {
     const token = auth.session?.accessToken ?? null
-
     const mySequence = ++pageSequence
-    inspectingAppId.value = game.app_id
+    prepare()
     storePageStatus.value = 'loading'
     storePageError.value = ''
-    lastResolvedInput.value = null
-
     try {
-      const page = await fetchGameOptions(token, game.app_id, options.providerId())
-      if (disposed || mySequence !== pageSequence) return null
+      const page = await loader(token)
+      if (isStale(mySequence, 'page')) return null
       inspectingAppId.value = null
-      applyLoadedPage(page, { fromUrl: false, coverUrl: game.image_url ?? null })
+      applyLoadedPage(page, config)
       return page
     } catch (caught) {
-      if (disposed || mySequence !== pageSequence) return null
+      if (isStale(mySequence, 'page')) return null
       inspectingAppId.value = null
-      if (caught instanceof ApiError && caught.status === 401) {
+      if (authError(caught)) {
         storePageStatus.value = 'idle'
-        options.onUnauthorized()
         return null
       }
-      if (caught instanceof ApiError && caught.status === 403) {
-        storePageStatus.value = 'idle'
-        options.onForbidden?.()
-        return null
-      }
-      storePageError.value =
-        caught instanceof ApiError ? caught.message : '读取游戏购买选项失败，请稍后重试。'
+      storePageError.value = caught instanceof ApiError ? caught.message : config.fallback
       storePageStatus.value = 'error'
       return null
     }
   }
-
-  async function resolveUrl(input: string): Promise<GameStorePageOptions | null> {
-    const token = auth.session?.accessToken ?? null
+  function inspectGame(game: GameSummary): Promise<GameStorePageOptions | null> {
+    return loadStorePage(
+      (token) => fetchGameOptions(token, game.app_id, options.providerId()),
+      { fromUrl: false, coverUrl: game.image_url ?? null, fallback: '读取游戏购买选项失败，请稍后重试。' },
+      () => {
+        inspectingAppId.value = game.app_id
+        lastResolvedInput.value = null
+      },
+    )
+  }
+  function resolveUrl(input: string): Promise<GameStorePageOptions | null> {
     const trimmed = input.trim()
-    if (!trimmed) return null
-
-    const mySequence = ++pageSequence
-    inspectingAppId.value = null
-    storePageStatus.value = 'loading'
-    storePageError.value = ''
-    lastResolvedInput.value = trimmed
-
-    try {
-      const page = await resolveStoreInput(token, trimmed, options.providerId())
-      if (disposed || mySequence !== pageSequence) return null
-      applyLoadedPage(page, { fromUrl: true, coverUrl: null })
-      return page
-    } catch (caught) {
-      if (disposed || mySequence !== pageSequence) return null
-      if (caught instanceof ApiError && caught.status === 401) {
-        storePageStatus.value = 'idle'
-        options.onUnauthorized()
-        return null
-      }
-      if (caught instanceof ApiError && caught.status === 403) {
-        storePageStatus.value = 'idle'
-        options.onForbidden?.()
-        return null
-      }
-      storePageError.value =
-        caught instanceof ApiError ? caught.message : '解析商店链接失败，请检查链接格式。'
-      storePageStatus.value = 'error'
-      return null
-    }
+    if (!trimmed) return Promise.resolve(null)
+    return loadStorePage(
+      (token) => resolveStoreInput(token, trimmed, options.providerId()),
+      { fromUrl: true, coverUrl: null, fallback: '解析商店链接失败，请检查链接格式。' },
+      () => {
+        inspectingAppId.value = null
+        lastResolvedInput.value = trimmed
+      },
+    )
   }
-
   function selectOption(option: GamePurchaseOption): void {
     if (selectedOptionKey.value === option.option_key) {
-      if (optionRequiresLiveQuote(option) && options.canQuote() && quoteStatus.value === 'error') {
-        void runQuote(option, true)
-      }
+      if (optionRequiresLiveQuote(option) && options.canQuote() && quoteStatus.value === 'error') void runQuote(option, true)
       return
     }
     selectedOptionKey.value = option.option_key
     clearQuote()
-    if (optionRequiresLiveQuote(option) && options.canQuote()) {
-      void runQuote(option, false)
-    }
+    if (optionRequiresLiveQuote(option) && options.canQuote()) void runQuote(option, false)
   }
-
-  /** 服务账号变更时，立即作废旧账号报价，静默刷新当前商店页各选项的余额状态，并重算绑定试算。 */
   async function refreshForProvider(): Promise<void> {
     const current = activeStorePage.value
     const token = auth.session?.accessToken ?? null
     clearQuote()
     if (!current) return
-
     const keepKey = selectedOptionKey.value
     const wasFromUrl = resolvedFromUrl.value
     const resolvedInput = lastResolvedInput.value
     const mySequence = ++pageSequence
-
     try {
-      const updated =
-        wasFromUrl && resolvedInput
-          ? await resolveStoreInput(token, resolvedInput, options.providerId())
-          : current.app_id > 0
-            ? await fetchGameOptions(token, current.app_id, options.providerId())
-            : null
-      if (!updated || disposed || mySequence !== pageSequence) return
+      const updated = wasFromUrl && resolvedInput
+        ? await resolveStoreInput(token, resolvedInput, options.providerId())
+        : current.app_id > 0 ? await fetchGameOptions(token, current.app_id, options.providerId()) : null
+      if (!updated || isStale(mySequence, 'page')) return
       applyLoadedPage(updated, { fromUrl: wasFromUrl, preserveKey: keepKey })
     } catch (caught) {
-      if (disposed || mySequence !== pageSequence) return
-      if (caught instanceof ApiError && caught.status === 401) {
-        options.onUnauthorized()
-      }
+      if (!isStale(mySequence, 'page') && caught instanceof ApiError && caught.status === 401) options.onUnauthorized()
     }
   }
-
   function exitOptionsView(): void {
     pageSequence += 1
     inspectingAppId.value = null
@@ -352,35 +212,9 @@ export function useGameOptionPicker(options: UseGameOptionPickerOptions) {
     selectedOptionKey.value = null
     clearQuote()
   }
-
-  function reset(): void {
-    exitOptionsView()
-  }
-
   return {
-    activeStorePage,
-    activeCoverUrl,
-    storePageStatus,
-    storePageError,
-    inspectingAppId,
-    isInOptionsView,
-    allOptions,
-    selectedOptionKey,
-    selectedOption,
-    quote,
-    quoteStatus,
-    quoteError,
-    effectivePrice,
-    optionBlockMessage,
-    isOptionBlocked,
-    inspectGame,
-    resolveUrl,
-    selectOption,
-    runQuote,
-    ensureFreshQuote,
-    clearQuote,
-    refreshForProvider,
-    exitOptionsView,
-    reset,
+    activeStorePage, activeCoverUrl, storePageStatus, storePageError, inspectingAppId, isInOptionsView, selectedOptionKey,
+    selectedOption, quote, quoteStatus, quoteError, effectivePrice, optionBlockMessage, isOptionBlocked, inspectGame,
+    resolveUrl, selectOption, runQuote, ensureFreshQuote, clearQuote, refreshForProvider, exitOptionsView,
   }
 }

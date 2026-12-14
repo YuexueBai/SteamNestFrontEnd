@@ -4,7 +4,6 @@ import { SmartImage } from '@/framework'
 import { useSteamBindPreviewLogic, type SteamBindPreviewProps } from './SteamBindPreview'
 
 const props = defineProps<SteamBindPreviewProps>()
-
 const { avatarSources, displayName, safeProfileUrl } = useSteamBindPreviewLogic(props)
 </script>
 
@@ -13,20 +12,10 @@ const { avatarSources, displayName, safeProfileUrl } = useSteamBindPreviewLogic(
     <span class="steam-bind-preview__avatar" aria-hidden="true">
       <SmartImage :sources="avatarSources" :fallback-text="displayName" />
     </span>
-
     <div class="steam-bind-preview__details">
       <strong class="steam-bind-preview__name">{{ displayName }}</strong>
       <span class="steam-bind-preview__steam-id">{{ props.preview.steam_id }}</span>
-      <a
-        v-if="safeProfileUrl"
-        class="steam-bind-preview__profile-link sn-focus"
-        :href="safeProfileUrl"
-        :title="safeProfileUrl"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        {{ safeProfileUrl }} ↗
-      </a>
+      <a v-if="safeProfileUrl" class="steam-bind-preview__profile-link sn-focus" :href="safeProfileUrl" :title="safeProfileUrl" target="_blank" rel="noopener noreferrer">{{ safeProfileUrl }} ↗</a>
     </div>
   </article>
 </template>

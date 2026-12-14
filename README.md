@@ -61,7 +61,7 @@ SteamNest 前端的 Vue 重构工程。当前页面与能力：
 - 余额与赠送资格随增强后的 `/steam/gift-providers` 一次返回（含 `available_formatted`、`reserved_cents`、`friend_request`）；可购状态由后端 `purchasable` / `purchase_block_reason` 决定，前端只展示与禁用，不做余额算术。
 - 实时试算与状态管理收敛在 `useGameOptionPicker`（按 `providerId:optionKey` 绑定），`GamePurchaseDialog` 保持纯展示，避免重复调用 `POST /steam/games/quote`。
 - 目录请求带代次号，快速切换推荐 / 搜索只接受最后一次响应并复位滚动条；游戏与奖励订单均复用 `useOrderCollection` 实现退避轮询与单动作互斥。
-- 订单统一放账号中心，用「游戏赠送 / 社区荣誉」切换复用两套订单组件；`/account?orders=game` 可直接打开游戏订单。
+- 订单统一放账号中心，用「游戏赠送 / 社区荣誉」切换复用两套订单组件；`/account?orders=game` 可直接打开游戏订单。奖励与游戏订单行/列表共享 `components/shared/` 外框与 `useOrderItemShell`；游戏工作台逻辑收敛在 `useGameWorkspace` / `useGameFriends`。
 - 当前 `main` 分支为纯净线下人工审批版：提交订单后进入「待审批」（`pending_payment`），不提前锁定服务账号余额或点数、永不自动过期，用户可随时主动撤单；管理员在线下核款后按时间顺序审批并触发发货。（完整的支付宝全自动收付款版独立保留在 `alipay-auto` 分支。）
 
 ## 媒体资源

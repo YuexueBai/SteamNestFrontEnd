@@ -4,16 +4,8 @@ import { fetchFeatures, type FeatureFlags } from '@/api/features'
 import { useAsyncResource } from '@/framework'
 
 export type FeatureKey = 'game_shop' | 'community_rewards'
-
-const DEFAULT_FLAGS: FeatureFlags = {
-  game_shop: false,
-  community_rewards: false,
-}
-
-/**
- * 公开功能开关的唯一来源（基于框架层 `useAsyncResource`）。
- * 默认关闭、读取失败按关闭处理；load() 自动并发合并。
- */
+const DEFAULT_FLAGS: FeatureFlags = { game_shop: false, community_rewards: false }
+/** 公开功能开关的唯一来源；默认关闭、读取失败按关闭处理；load() 自动并发合并。 */
 export const useFeaturesStore = defineStore('features', () => {
   const resource = useAsyncResource<FeatureFlags>({
     initialValue: { ...DEFAULT_FLAGS },
@@ -21,28 +13,16 @@ export const useFeaturesStore = defineStore('features', () => {
     fetcher: async () => {
       const data = await fetchFeatures()
       const next = data?.features
-      return {
-        game_shop: next?.game_shop === true,
-        community_rewards: next?.community_rewards === true,
-      }
+      return { game_shop: next?.game_shop === true, community_rewards: next?.community_rewards === true }
     },
     onError: () => {
       resource.data.value = { ...DEFAULT_FLAGS }
     },
   })
-
-  function enabled(key: FeatureKey): boolean {
-    return resource.data.value[key] === true
-  }
-
-  function load(force = false): Promise<void> {
-    return resource.load({ force }).then(() => undefined)
-  }
-
   return {
     status: resource.status,
     error: resource.error,
-    load,
-    enabled,
+    enabled: (key: FeatureKey) => resource.data.value[key] === true,
+    load: (force = false) => resource.load({ force }).then(() => undefined),
   }
 })

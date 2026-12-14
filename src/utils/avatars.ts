@@ -8,16 +8,12 @@
  *
  * 文件名带内容哈希，可以直接长缓存；manifest 只负责把 SteamID 映射到文件。
  */
-
 export const AVATAR_BASE = (import.meta.env.VITE_AVATAR_BASE ?? '/avatars').replace(/\/+$/, '')
-
 export interface AvatarEntry {
   name: string | null
   path: string
 }
-
 export type AvatarEntries = Record<string, AvatarEntry>
-
 export interface AvatarManifest {
   schema?: number
   version?: string
@@ -25,14 +21,12 @@ export interface AvatarManifest {
   users?: Record<string, unknown>
   providers?: Record<string, unknown>
 }
-
 function safePath(value: unknown): string {
   if (typeof value !== 'string') return ''
   const path = value.trim().replace(/^\/+/, '').replace(/\\/g, '/')
   if (!path || path.split('/').includes('..')) return ''
   return path
 }
-
 function toEntry(value: unknown): AvatarEntry | null {
   if (typeof value === 'string') {
     const path = safePath(value)
@@ -46,7 +40,6 @@ function toEntry(value: unknown): AvatarEntry | null {
   if (!path && !name) return null
   return { name, path }
 }
-
 /** manifest 里同一 SteamID 只保留一份；异常条目直接丢弃。 */
 export function normalizeAvatarEntries(value: unknown): AvatarEntries {
   if (!value || typeof value !== 'object') return {}
@@ -57,17 +50,14 @@ export function normalizeAvatarEntries(value: unknown): AvatarEntries {
   }
   return entries
 }
-
 export function avatarFileUrl(path: string | null | undefined): string {
   const relative = String(path ?? '').trim().replace(/^\/+/, '')
   return relative ? `${AVATAR_BASE}/${relative}` : ''
 }
-
 export function avatarUrlOf(entries: AvatarEntries, steamId: string | null | undefined): string {
   if (!steamId) return ''
   return avatarFileUrl(entries[steamId]?.path)
 }
-
 export function avatarNameOf(entries: AvatarEntries, steamId: string | null | undefined): string {
   if (!steamId) return ''
   return entries[steamId]?.name ?? ''

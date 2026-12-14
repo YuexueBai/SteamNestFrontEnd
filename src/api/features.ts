@@ -5,11 +5,9 @@ export interface FeatureFlags {
   game_shop: boolean
   community_rewards: boolean
 }
-
 export interface FeaturesResponse {
   features: FeatureFlags
 }
-
 export function fetchFeatures(): Promise<FeaturesResponse> {
   return apiRequest<FeaturesResponse>('/features')
 }

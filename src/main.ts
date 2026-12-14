@@ -14,15 +14,12 @@ import './styles/orders.css'
 
 const pinia = createPinia()
 const authStore = useAuthStore(pinia)
-
 // 挂载全局失焦定格与 30 FPS 动效治理。
 setupMotionBudget()
-
 // 在挂载任何组件与发起首个请求之前完成全局鉴权与 401 钩子装配。
 configureHttp({
   getToken: () => authStore.session?.accessToken ?? null,
   onUnauthorized: () => authStore.handleUnauthorizedSession(),
 })
 authStore.setupCrossTabSync()
-
 createApp(App).use(pinia).use(router).mount('#app')

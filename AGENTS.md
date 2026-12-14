@@ -17,8 +17,8 @@
 ## 分层
 
 - `src/framework/` 是底座：`BaseDialog`、`RingDotLoader`、`SmartImage`、`ToastHost`、`useAsyncResource`、`useBackoffPolling`、`useOrderCollection`、`useScrollLock`、`useToast`。新业务先复用，不要手写弹窗、轮询、图片回退或滚动锁。
-- `src/composables/` 放业务复用逻辑；`src/stores/` 放唯一状态源；`src/utils/` 放纯函数。
-- 组件按「同名目录 + `.vue` / `.ts` / `.css`」组织，逻辑放 `.ts`，模板只做绑定；跨组件共享样式放 `src/styles/shared.css` 与 `src/styles/orders.css`，组件 `.css` 只留特有布局。
+- `src/composables/` 放业务复用逻辑（如 `useOrderItemShell`、`useGameWorkspace`、`useGameFriends`）；`src/stores/` 放唯一状态源；`src/utils/` 放纯函数。
+- 组件按「同名目录 + `.vue` / `.ts` / `.css`」组织，逻辑放 `.ts`，模板只做绑定；订单列表/订单行共享外框放 `src/components/shared/`（`OrdersSectionShell`、`OrderItemShell`）；跨组件共享样式放 `src/styles/shared.css` 与 `src/styles/orders.css`，组件 `.css` 只留特有布局。
 
 ## 不可破坏的契约
 

@@ -9,7 +9,6 @@ const props = withDefaults(defineProps<SmartImageProps>(), {
   fit: 'cover',
   alt: '',
 })
-
 const {
   displayedUrl,
   pendingUrl,
@@ -29,7 +28,8 @@ const {
         :size="28"
         :dot-size="5"
       />
-      <template v-else>{{ fallbackInitial }}</template>
+      <template v-else>{{ fallbackInitial }}
+</template>
     </span>
     <img
       v-if="displayedUrl"

@@ -3,7 +3,7 @@ import {
   fetchAwardOrders,
   retryAwardOrder,
 } from '@/api/awards'
-import { useOrderCollection, type OrderActionResult } from '@/framework'
+import { useOrderCollection } from '@/framework'
 import { useAuthStore } from '@/stores/auth'
 import type { AwardActionKind, AwardOrder } from '@/types/awards'
 
@@ -11,13 +11,9 @@ export interface UseAwardOrdersOptions {
   /** 读取订单遇到 401：由宿主清会话并打开登录。 */
   onUnauthorized: () => void
 }
-
-export type AwardOrderActionResult = OrderActionResult<AwardOrder>
-
 /** 奖励订单列表与 cancel / retry（基于框架层 `useOrderCollection`）。 */
 export function useAwardOrders(options: UseAwardOrdersOptions) {
   const auth = useAuthStore()
-
   const collection = useOrderCollection<AwardOrder, AwardActionKind>({
     getToken: () => auth.session?.accessToken ?? null,
     fetchList: fetchAwardOrders,
@@ -32,7 +28,6 @@ export function useAwardOrders(options: UseAwardOrdersOptions) {
           item.status === 'refunding',
       ),
   })
-
   return {
     orders: collection.orders,
     loaded: collection.loaded,

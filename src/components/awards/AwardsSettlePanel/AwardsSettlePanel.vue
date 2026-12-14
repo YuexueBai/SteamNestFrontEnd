@@ -6,25 +6,11 @@ import { useAwardsSettlePanelLogic } from './AwardsSettlePanel'
 
 const props = defineProps<AwardsSettlePanelProps>()
 const emit = defineEmits<AwardsSettlePanelEmit>()
-
 const {
-  isInitialLoading,
-  visibleProviders,
-  remainingProviderCount,
-  hasMoreProviders,
-  overflowing,
-  canScrollUp,
-  canScrollDown,
-  thumbStyle,
-  getProviderDotState,
-  getProviderSubtitle,
-  getProviderTooltip,
-  getProviderDisabled,
-  getProviderFriendAction,
-  handleSelectProvider,
-  handleAddFriend,
-  handleCopyFriendCode,
-  handleLoadMoreProviders,
+  isInitialLoading, visibleProviders, remainingProviderCount, hasMoreProviders, overflowing, canScrollUp,
+  canScrollDown, thumbStyle, getProviderDotState, getProviderSubtitle, getProviderTooltip,
+  getProviderDisabled, getProviderFriendAction, handleSelectProvider, handleAddFriend,
+  handleCopyFriendCode, handleLoadMoreProviders,
 } = useAwardsSettlePanelLogic(props, emit)
 </script>
 
@@ -34,87 +20,35 @@ const {
       <header class="awards-settle-panel__label-row">
         <div class="awards-settle-panel__label-group">
           <h3 class="awards-settle-panel__label">服务账号</h3>
-          <span v-if="overflowing || hasMoreProviders" class="awards-settle-panel__count">
-            {{ props.providers.length }}
-          </span>
+          <span v-if="overflowing || hasMoreProviders" class="awards-settle-panel__count">{{ props.providers.length }}</span>
         </div>
         <slot name="providers-actions" />
       </header>
-
-      <div
-        class="sn-scroll-frame awards-settle-panel__provider-scroll"
-        :class="{ 'can-up': canScrollUp, 'can-down': canScrollDown }"
-        :aria-busy="isInitialLoading"
-      >
-        <div
-          v-if="isInitialLoading"
-          class="sn-scroll-list awards-settle-panel__provider-list"
-          aria-hidden="true"
-        >
+      <div class="sn-scroll-frame awards-settle-panel__provider-scroll" :class="{ 'can-up': canScrollUp, 'can-down': canScrollDown }" :aria-busy="isInitialLoading">
+        <div v-if="isInitialLoading" class="sn-scroll-list awards-settle-panel__provider-list" aria-hidden="true">
           <span v-for="index in 5" :key="index" class="awards-settle-panel__skeleton" />
         </div>
-
-        <p v-else-if="props.providers.length === 0" class="awards-settle-panel__empty">
-          暂无可用服务账号
-        </p>
-
-        <div
-          v-else
-          ref="providerListRef"
-          class="sn-scroll-list awards-settle-panel__provider-list"
-        >
-          <div
-            class="awards-settle-panel__provider-items"
-            role="radiogroup"
-            aria-label="服务账号"
-          >
-            <AwardProviderRow
-              v-for="provider in visibleProviders"
-              :key="provider.steam_id"
-              :provider="provider"
-              :selected="provider.steam_id === props.providerId"
-              :dot-state="getProviderDotState(provider.steam_id)"
-              :subtitle-override="getProviderSubtitle(provider.steam_id)"
-              :tooltip-override="getProviderTooltip(provider.steam_id)"
-              :disabled-override="getProviderDisabled(provider.steam_id)"
-              :friend-action="getProviderFriendAction(provider.steam_id)"
-              :announcement-kind="props.announcementKind ?? 'awards'"
-              @select="handleSelectProvider"
-              @add-friend="handleAddFriend"
-              @copy-friend-code="handleCopyFriendCode"
-            />
+        <p v-else-if="props.providers.length === 0" class="awards-settle-panel__empty">暂无可用服务账号</p>
+        <div v-else ref="providerListRef" class="sn-scroll-list awards-settle-panel__provider-list">
+          <div class="awards-settle-panel__provider-items" role="radiogroup" aria-label="服务账号">
+            <AwardProviderRow v-for="provider in visibleProviders" :key="provider.steam_id" :provider="provider" :selected="provider.steam_id === props.providerId" :dot-state="getProviderDotState(provider.steam_id)"
+              :subtitle-override="getProviderSubtitle(provider.steam_id)" :tooltip-override="getProviderTooltip(provider.steam_id)" :disabled-override="getProviderDisabled(provider.steam_id)"
+              :friend-action="getProviderFriendAction(provider.steam_id)" :announcement-kind="props.announcementKind ?? 'awards'" @select="handleSelectProvider" @add-friend="handleAddFriend"
+              @copy-friend-code="handleCopyFriendCode" />
           </div>
-
-          <button
-            v-if="hasMoreProviders"
-            class="awards-settle-panel__load-more sn-btn sn-focus"
-            type="button"
-            @click="handleLoadMoreProviders"
-          >
+          <button v-if="hasMoreProviders" class="awards-settle-panel__load-more sn-btn sn-focus" type="button" @click="handleLoadMoreProviders">
             下滑加载更多（剩余 {{ remainingProviderCount }} 个）
           </button>
         </div>
-
-        <span
-          class="sn-scroll-fade sn-scroll-fade--top"
-          aria-hidden="true"
-        />
-        <span
-          class="sn-scroll-fade sn-scroll-fade--bottom"
-          aria-hidden="true"
-        />
+        <span class="sn-scroll-fade sn-scroll-fade--top" aria-hidden="true" />
+        <span class="sn-scroll-fade sn-scroll-fade--bottom" aria-hidden="true" />
         <span v-if="overflowing" class="sn-scroll-rail" aria-hidden="true">
           <span class="sn-scroll-thumb" :style="thumbStyle" />
         </span>
       </div>
     </section>
-
     <div v-if="$slots.target" class="awards-settle-panel__divider" aria-hidden="true" />
-
-    <section
-      v-if="$slots.target"
-      class="awards-settle-panel__section awards-settle-panel__target-section"
-    >
+    <section v-if="$slots.target" class="awards-settle-panel__section awards-settle-panel__target-section">
       <h3 class="awards-settle-panel__label">收礼账号</h3>
       <slot name="target" />
     </section>
