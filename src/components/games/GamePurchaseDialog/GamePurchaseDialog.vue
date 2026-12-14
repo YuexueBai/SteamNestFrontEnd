@@ -13,6 +13,7 @@ const props = withDefaults(defineProps<GamePurchaseDialogProps>(), {
   quoteStatus: 'idle',
   quoteError: '',
   serviceName: '',
+  order: null,
 })
 
 const emit = defineEmits<{
@@ -23,6 +24,15 @@ const emit = defineEmits<{
 
 const {
   titleElementId,
+  offlineNoticeText,
+  isResultStep,
+  resultTitle,
+  resultStatusLabel,
+  resultText,
+  resultDetail,
+  orderDisplayTitle,
+  orderPriceText,
+  orderRecipientSteamId,
   detailErrorMessage,
   gameTitle,
   optionKindBadge,
@@ -53,7 +63,9 @@ const {
   >
     <div class="game-purchase-dialog__panel">
       <header class="game-purchase-dialog__header">
-        <h2 :id="titleElementId" class="game-purchase-dialog__title">确认赠送</h2>
+        <h2 :id="titleElementId" class="game-purchase-dialog__title">
+          {{ isResultStep ? resultTitle : '确认订购' }}
+        </h2>
         <button
           ref="closeButtonElement"
           class="game-purchase-dialog__close"
@@ -63,8 +75,8 @@ const {
           @click="handleRequestClose"
         >
           <svg
-            width="14"
-            height="14"
+            width="16"
+            height="16"
             viewBox="0 0 14 14"
             fill="none"
             stroke="currentColor"
@@ -77,7 +89,66 @@ const {
         </button>
       </header>
 
-      <div v-if="isLoadingDetail" class="game-purchase-dialog__body">
+      <template v-if="isResultStep && props.order">
+        <div class="game-purchase-dialog__body">
+          <div class="game-purchase-dialog__game">
+            <span class="game-purchase-dialog__cover" aria-hidden="true">
+              <SmartImage :sources="coverCandidates" :fallback-text="orderDisplayTitle" />
+            </span>
+            <span class="game-purchase-dialog__game-meta">
+              <span class="game-purchase-dialog__game-title-row">
+                <span class="game-purchase-dialog__game-name" :title="orderDisplayTitle">
+                  {{ orderDisplayTitle }}
+                </span>
+                <span v-if="optionKindBadge" class="game-purchase-dialog__kind-tag">
+                  {{ optionKindBadge }}
+                </span>
+              </span>
+              <span v-if="orderPriceText" class="game-purchase-dialog__game-price">
+                <span class="game-purchase-dialog__game-price-current">{{ orderPriceText }}</span>
+              </span>
+            </span>
+          </div>
+
+          <p class="game-purchase-dialog__result-text">{{ resultText }}</p>
+          <p v-if="resultDetail" class="game-purchase-dialog__result-detail">
+            {{ resultDetail }}
+          </p>
+
+          <dl class="game-purchase-dialog__details">
+            <div class="game-purchase-dialog__detail-row">
+              <dt class="game-purchase-dialog__detail-label">订单编号</dt>
+              <dd class="game-purchase-dialog__detail-value">#{{ props.order.id }}</dd>
+            </div>
+            <div v-if="resultStatusLabel" class="game-purchase-dialog__detail-row">
+              <dt class="game-purchase-dialog__detail-label">当前状态</dt>
+              <dd class="game-purchase-dialog__detail-value">{{ resultStatusLabel }}</dd>
+            </div>
+            <div class="game-purchase-dialog__detail-row">
+              <dt class="game-purchase-dialog__detail-label">收礼账号</dt>
+              <dd class="game-purchase-dialog__detail-value">{{ orderRecipientSteamId }}</dd>
+            </div>
+            <div v-if="props.serviceName" class="game-purchase-dialog__detail-row">
+              <dt class="game-purchase-dialog__detail-label">服务账号</dt>
+              <dd class="game-purchase-dialog__detail-value">{{ props.serviceName }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <footer class="game-purchase-dialog__actions">
+          <button
+            ref="resultCloseButtonElement"
+            class="game-purchase-dialog__button is-paper"
+            type="button"
+            @click="handleRequestClose"
+          >
+            关闭
+          </button>
+        </footer>
+      </template>
+
+      <template v-else>
+        <div v-if="isLoadingDetail" class="game-purchase-dialog__body">
         <p class="game-purchase-dialog__loading-text" role="status">
           正在核验实时价格与收礼资格…
         </p>
@@ -142,7 +213,7 @@ const {
             <dd class="game-purchase-dialog__detail-value">{{ bundleDeductionText }}</dd>
           </div>
           <div v-if="hasSiteDiscount && !quoteBlockedMessage" class="game-purchase-dialog__detail-row">
-            <dt class="game-purchase-dialog__detail-label">实付金额</dt>
+            <dt class="game-purchase-dialog__detail-label">应付金额</dt>
             <dd class="game-purchase-dialog__detail-value">
               {{ currentPriceText }}（Steam 价 {{ steamPriceText }} · {{ discountRateLabel }}）
             </dd>
@@ -155,6 +226,10 @@ const {
             <dt class="game-purchase-dialog__detail-label">服务账号</dt>
             <dd class="game-purchase-dialog__detail-value">{{ props.serviceName }}</dd>
           </div>
+          <div v-if="offlineNoticeText" class="game-purchase-dialog__detail-row">
+            <dt class="game-purchase-dialog__detail-label">交易方式</dt>
+            <dd class="game-purchase-dialog__detail-value">{{ offlineNoticeText }}</dd>
+          </div>
         </dl>
 
         <p v-if="props.error" class="game-purchase-dialog__alert" role="alert">
@@ -163,25 +238,26 @@ const {
         </p>
       </div>
 
-      <footer class="game-purchase-dialog__actions">
-        <button
-          class="game-purchase-dialog__button is-secondary"
-          type="button"
-          :disabled="props.submitting"
-          @click="handleRequestClose"
-        >
-          取消
-        </button>
-        <button
-          class="game-purchase-dialog__button is-paper"
-          type="button"
-          :disabled="!canConfirmPurchase"
-          :aria-busy="props.submitting"
-          @click="handleConfirmPurchase"
-        >
-          {{ props.submitting ? '下单中…' : '确认下单' }}
-        </button>
-      </footer>
+        <footer class="game-purchase-dialog__actions">
+          <button
+            class="game-purchase-dialog__button is-secondary"
+            type="button"
+            :disabled="props.submitting"
+            @click="handleRequestClose"
+          >
+            取消
+          </button>
+          <button
+            class="game-purchase-dialog__button is-paper"
+            type="button"
+            :disabled="!canConfirmPurchase"
+            :aria-busy="props.submitting"
+            @click="handleConfirmPurchase"
+          >
+            {{ props.submitting ? '订购中…' : '确认订购' }}
+          </button>
+        </footer>
+      </template>
     </div>
   </BaseDialog>
 </template>

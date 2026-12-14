@@ -223,11 +223,11 @@
     transform 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 
-.community-awards-page__buy-button:hover:not(:disabled) {
+.community-awards-page__buy-button:hover:not(:disabled):not([aria-disabled='true']) {
   background: #5fd39a;
 }
 
-.community-awards-page__buy-button:active:not(:disabled) {
+.community-awards-page__buy-button:active:not(:disabled):not([aria-disabled='true']) {
   transform: translateY(1px);
 }
 
@@ -236,10 +236,11 @@
   outline-offset: 3px;
 }
 
-.community-awards-page__buy-button:disabled {
+.community-awards-page__buy-button:disabled,
+.community-awards-page__buy-button[aria-disabled='true'] {
   background: var(--sn-step-2, #232325);
   color: var(--sn-text-3, #85858b);
-  cursor: not-allowed;
+  cursor: default;
 }
 
 /* 页面级状态：固定悬浮，增删不改变内容区高度。 */

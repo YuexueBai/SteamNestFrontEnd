@@ -7,8 +7,11 @@ import type {
   GameStorePageOptions,
   ListStatus,
 } from '@/types/games'
+import type { GameOrder } from '@/types/orders'
 import { formatCents } from '@/utils/awards'
 import {
+  blockingGameOrderTag,
+  findBlockingGameOrder,
   gameDiscountText,
   gameOriginalPriceText,
   gamePriceText,
@@ -28,6 +31,8 @@ export interface GameOptionsViewProps {
   quote: GameGiftQuote | null
   quoteStatus: ListStatus
   quoteError: string
+  orders?: readonly GameOrder[]
+  recipientSteamId?: string | null
 }
 
 export interface GameOptionsViewEmits {
@@ -141,7 +146,13 @@ export function useGameOptionsViewLogic(
     return gameDiscountText(option.price)
   }
 
+  function blockingOrderFor(option: GamePurchaseOption): GameOrder | null {
+    return findBlockingGameOrder(props.orders ?? [], option, props.recipientSteamId)
+  }
+
   function optionDisabledReason(option: GamePurchaseOption): string {
+    const blockingOrder = blockingOrderFor(option)
+    if (blockingOrder) return blockingGameOrderTag(blockingOrder)
     if (!option.is_giftable) return '不可赠送'
     if (option.purchasable === false) {
       return option.purchase_block_reason === 'insufficient_balance' ? '余额不足' : '暂不可购'
@@ -150,7 +161,7 @@ export function useGameOptionsViewLogic(
   }
 
   function isOptionMuted(option: GamePurchaseOption): boolean {
-    return !option.is_giftable || option.purchasable === false
+    return !option.is_giftable || option.purchasable === false || Boolean(blockingOrderFor(option))
   }
 
   function isBundleExpanded(optionKey: string): boolean {

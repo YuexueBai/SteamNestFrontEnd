@@ -65,9 +65,9 @@ const { handleDialogOpened, requestClose, requestConfirm } =
         </p>
         <ul class="unbind-steam-dialog__consequences">
           <li>服务账号尚未处理的好友请求会被撤回；</li>
-          <li>未支付的游戏与社区荣誉订单会被取消，预扣余额与点数会释放；</li>
+          <li>待审批的游戏与社区荣誉订单会被自动取消；</li>
           <li>已同步的 Steam 好友缓存会被清除；</li>
-          <li>已支付与历史订单会保留并可继续查看。</li>
+          <li>已审批与历史订单会保留并可继续查看。</li>
         </ul>
 
         <output v-if="props.error" class="unbind-steam-dialog__alert" role="alert">

@@ -19,6 +19,8 @@ const props = withDefaults(defineProps<GameSelectionPanelProps>(), {
   quote: null,
   quoteStatus: 'idle',
   quoteError: '',
+  orders: () => [],
+  recipientSteamId: null,
   embedded: false,
   requiresAuth: false,
   shopPending: false,
@@ -221,6 +223,8 @@ const {
           :quote="props.quote"
           :quote-status="props.quoteStatus"
           :quote-error="props.quoteError"
+          :orders="props.orders"
+          :recipient-steam-id="props.recipientSteamId"
           @back="handleExitOptions"
           @select-option="handleSelectOption"
           @retry-quote="handleRetryQuote"

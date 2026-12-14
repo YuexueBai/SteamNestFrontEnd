@@ -27,6 +27,22 @@ describe('formatStructuredError', () => {
     expect(formatStructuredError('target_is_provider', null)).toContain('收礼账号不能同时作为服务账号')
     expect(formatStructuredError('purchase_unconfirmed', null)).toContain('核对 Steam 账单')
     expect(formatStructuredError('mail_daily_quota_exceeded', null)).toContain('今日邮件发送额度')
+    expect(formatStructuredError('too_many_pending_orders', { max_pending: 3 })).toContain('最多 3 笔')
+    expect(
+      formatStructuredError('too_many_pending_orders', { limit: 3, order_type: 'game' }),
+    ).toContain('游戏待审批订单已达上限（最多 3 笔）')
+    expect(
+      formatStructuredError('too_many_pending_orders', { limit: 3, order_type: 'award' }),
+    ).toContain('社区荣誉待审批订单已达上限（最多 3 笔）')
+    expect(formatStructuredError('game_already_ordered', { order_status: 'pending_payment' })).toContain(
+      '待审批订单',
+    )
+    expect(formatStructuredError('game_already_ordered', { order_status: 'gifted' })).toContain(
+      '已赠送',
+    )
+    expect(formatStructuredError('award_already_ordered', { reactionids: ['1'] })).toContain(
+      '同一账号不可重复下单',
+    )
     expect(formatStructuredError('unknown_unmapped_code', null)).toBeNull()
   })
 })

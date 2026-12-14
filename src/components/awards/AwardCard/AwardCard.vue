@@ -19,6 +19,7 @@ const {
   isSelected,
   isObtained,
   isGifted,
+  isOrdered,
   unavailableReason,
   formattedPoints,
   cardAriaLabel,
@@ -36,6 +37,7 @@ const {
       'award-card--disabled': isDisabled,
       'award-card--obtained': isObtained,
       'award-card--gifted': isGifted,
+      'award-card--ordered': isOrdered,
     }"
     type="button"
     role="option"
@@ -51,8 +53,8 @@ const {
       :reactionid="props.award.reactionid"
       :label="awardLabel"
       :size="48"
-      :muted="isDisabled && !isGifted"
-      :veiled="isGifted"
+      :muted="isDisabled && !isGifted && !isOrdered"
+      :veiled="isGifted || isOrdered"
       :hovered="isHovered"
     />
 
@@ -73,9 +75,9 @@ const {
     </span>
 
     <span
-      v-if="!isDisabled || isGifted"
+      v-if="!isDisabled || isGifted || isOrdered"
       class="award-card__check"
-      :class="{ 'sn-tick': isSelected || isGifted }"
+      :class="{ 'sn-tick': isSelected || isGifted || isOrdered }"
       aria-hidden="true"
     />
   </button>

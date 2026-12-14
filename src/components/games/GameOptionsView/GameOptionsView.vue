@@ -6,6 +6,8 @@ import { type GameOptionsViewProps, useGameOptionsViewLogic } from './GameOption
 
 const props = withDefaults(defineProps<GameOptionsViewProps>(), {
   preferredCoverUrl: null,
+  orders: () => [],
+  recipientSteamId: null,
 })
 
 const emit = defineEmits<{

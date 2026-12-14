@@ -10,6 +10,7 @@ import type {
   ListStatus,
   ShopMode,
 } from '@/types/games'
+import type { GameOrder } from '@/types/orders'
 import { safeImageUrl } from '@/utils/games'
 
 const INITIAL_GAME_COUNT = 6
@@ -36,6 +37,8 @@ export interface GameSelectionPanelProps {
   quote?: GameGiftQuote | null
   quoteStatus?: ListStatus
   quoteError?: string
+  orders?: readonly GameOrder[]
+  recipientSteamId?: string | null
   /** 嵌入社区荣誉工作台时隐藏重复标题。 */
   embedded?: boolean
   /** 未登录时在列表区内提示登录。 */

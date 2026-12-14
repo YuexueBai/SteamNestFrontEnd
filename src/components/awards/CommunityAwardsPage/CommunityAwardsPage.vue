@@ -106,6 +106,7 @@ const {
   isInOptionsView,
   selectedOptionKey,
   selectedGameOption,
+  gameOrders,
   gameQuote,
   gameQuoteStatus,
   gameQuoteError,
@@ -113,6 +114,7 @@ const {
   isPurchaseDialogOpen,
   isPurchaseSubmitting,
   purchaseErrorMessage,
+  lastCreatedGameOrder,
   shopMode,
   shopQuery,
   shopItems,
@@ -223,6 +225,8 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
               :quote="gameQuote"
               :quote-status="gameQuoteStatus"
               :quote-error="gameQuoteError"
+              :orders="boundSteamId ? gameOrders : []"
+              :recipient-steam-id="boundSteamId"
               :shop-pending="shouldShowShopPending"
               :shop-closed="shouldShowShopClosed"
               @search="handleShopSearch"
@@ -299,8 +303,9 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
                       <button
                         class="community-awards-page__buy-button"
                         type="button"
-                        :disabled="isBuyButtonDisabled"
+                        :aria-disabled="isBuyButtonDisabled || undefined"
                         :aria-busy="isBuyButtonBusy || undefined"
+                        :title="buyButtonTooltip"
                         @click="handleBuyClick"
                       >
                         {{ buyButtonLabel }}
@@ -380,6 +385,7 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
       :service-name="selectedGameProviderName"
       :submitting="isPurchaseSubmitting"
       :error="purchaseErrorMessage"
+      :order="lastCreatedGameOrder"
       @close="handleClosePurchaseDialog"
       @submit="handlePurchaseSubmit"
       @retry-quote="handleRetryQuote"

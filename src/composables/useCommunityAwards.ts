@@ -8,11 +8,6 @@ import {
 } from '@/api/awards'
 import { ApiError } from '@/api/http'
 import { useBackoffPolling } from '@/framework/useBackoffPolling'
-import {
-  closePreopenedAlipayTab,
-  preopenAlipayTabIfNeeded,
-  useAlipayPaymentStore,
-} from '@/stores/alipayPayment'
 import { useAwardAssetsStore } from '@/stores/awardAssets'
 import { useAuthStore } from '@/stores/auth'
 import { useSteamBindingStore } from '@/stores/steamBinding'
@@ -279,6 +274,13 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     return new Set(provider.gifted_reactionids)
   })
 
+  /** 当前收礼账号在未取消、未退款订单中已占用的荣誉集合。 */
+  const orderedIds = computed<ReadonlySet<string>>(() => {
+    const ids = offer.value?.ordered_reactionids
+    if (!ids?.length) return EMPTY_IDS
+    return new Set(ids)
+  })
+
   /**
    * 当前服务账号的可赠送集合。
    * - 有 offer：完全使用后端 giftable_reactionids。
@@ -289,7 +291,8 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     const provider = currentProvider.value
     if (!provider) return EMPTY_IDS
     if (provider.giftable_reactionids !== null) {
-      return new Set(provider.giftable_reactionids)
+      const ordered = orderedIds.value
+      return new Set(provider.giftable_reactionids.filter((id) => !ordered.has(id)))
     }
     if (providerHardBlocked(provider) || provider.available_points === null) {
       return EMPTY_IDS
@@ -341,6 +344,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     const provider = currentProvider.value
     const sel = selected.value
     const gifted = giftedIds.value
+    const ordered = orderedIds.value
     const giftable = giftableIds.value
     const remaining = remainingBudget.value
 
@@ -350,6 +354,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
         provider,
         selected: sel,
         giftedIds: gifted,
+        orderedIds: ordered,
         giftableIds: giftable,
         remaining,
       })
@@ -476,7 +481,11 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
 
   function seedSelection(): void {
     if (restoredSelection) {
-      const availableIds = new Set(available.value.map((award) => award.reactionid))
+      const availableIds = new Set(
+        available.value
+          .filter((award) => !orderedIds.value.has(award.reactionid))
+          .map((award) => award.reactionid),
+      )
       selected.value = new Set([...restoredSelection].filter((id) => availableIds.has(id)))
       restoredSelection = null
       selectionInitialized = true
@@ -802,7 +811,10 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     if (order.status === 'delivered') {
       setNotice('success', '社区奖励已全部赠送，可重新查询剩余奖励。')
     } else if (order.status === 'pending_payment') {
-      setNotice('success', '奖励订单已创建，请到账号中心完成支付。')
+      setNotice(
+        'success',
+        `荣誉订购 #${order.id} 已提交，请线下付款并等待管理员按顺序审批发货（可在账号中心随时撤单）。`,
+      )
     } else if (order.status === 'paid' || order.status === 'delivering') {
       setNotice('info', '订单已提交，正在后台赠送社区荣誉，状态将自动更新…')
     } else {
@@ -842,10 +854,6 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     dialogError.value = ''
     clearNotice()
 
-    // 在异步建单之前同步预开收银台标签页，保留点击用户手势避免被浏览器拦截。
-    const preopenedTab = preopenAlipayTabIfNeeded()
-    let tabConsumed = false
-
     try {
       const order = await createAwardOrder(
         tokenValue,
@@ -854,40 +862,27 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       )
       if (disposed) return
 
+      if (order.status !== 'cancelled' && order.status !== 'refunded' && offer.value) {
+        const orderedSet = new Set(offer.value.ordered_reactionids ?? [])
+        for (const item of order.items) orderedSet.add(item.reactionid)
+        for (const id of reactionids) orderedSet.add(id)
+        offer.value = {
+          ...offer.value,
+          ordered_reactionids: [...orderedSet],
+          providers: offer.value.providers.map((provider) => ({
+            ...provider,
+            giftable_reactionids: provider.giftable_reactionids.filter(
+              (id) => !orderedSet.has(id),
+            ),
+          })),
+        }
+        selected.value = new Set([...selected.value].filter((id) => !orderedSet.has(id)))
+      }
       pruneSelection(false)
 
       lastOrder.value = order
       successAwards.value = awardsToOrder
       options.onOrderCreated?.(order)
-
-      if (order.status === 'pending_payment') {
-        const alipayPaymentStore = useAlipayPaymentStore()
-        tabConsumed = true
-        const opened = await alipayPaymentStore.startCheckout({
-          orderType: 'award',
-          orderId: order.id,
-          preopenedTab,
-          onPaid: (syncResult) => {
-            setNotice(
-              'info',
-              syncResult.message || '支付宝支付成功，正在后台赠送社区荣誉，状态将自动更新…',
-            )
-            pollOrderUntilSettled(order.id)
-          },
-          onTerminal: () => {
-            void refreshOffer({ silent: true })
-          },
-          onUnauthorized: () => options.onRequireAuth(),
-        })
-        if (disposed) return
-        if (opened.opened) {
-          dialogStep.value = 'closed'
-          void refreshOffer({ silent: true })
-          return
-        }
-      } else {
-        closePreopenedAlipayTab(preopenedTab)
-      }
 
       dialogStep.value = 'success'
       applyOrderStatusNotice(order)
@@ -897,14 +892,15 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
         await refreshOffer({ silent: true })
       }
     } catch (error) {
-      if (!tabConsumed) closePreopenedAlipayTab(preopenedTab)
       if (disposed) return
       if (handleUnauthorized(error)) return
       const message = errorMessage(error)
       dialogError.value = message
       setNotice('error', message)
+      if (error instanceof ApiError && error.status === 409) {
+        void refreshOffer({ silent: true })
+      }
     } finally {
-      if (!tabConsumed && disposed) closePreopenedAlipayTab(preopenedTab)
       if (!disposed) submitting.value = false
     }
   }
@@ -922,7 +918,9 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   const successText = computed(() => {
     const status = lastOrder.value?.status
     if (status === 'delivered') return '已成功给予荣誉。'
-    if (status === 'pending_payment') return '奖励订单已创建，请到账号中心完成支付。'
+    if (status === 'pending_payment') {
+      return '荣誉订购已提交，请通过线下交易付款；管理员确认后将按顺序审批发货，你也可在账号中心随时撤单。'
+    }
     if (status === 'paid' || status === 'delivering') {
       return '正在后台为您送出荣誉，状态将自动更新；您也可以关闭弹窗继续浏览。'
     }

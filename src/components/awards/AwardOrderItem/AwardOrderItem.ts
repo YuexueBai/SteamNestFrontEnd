@@ -33,13 +33,11 @@ export interface AwardOrderItemProps {
 }
 
 export type AwardOrderItemEmit = {
-  pay: [order: AwardOrder]
   cancel: [order: AwardOrder]
   retry: [order: AwardOrder]
 }
 
 type AwardOrderItemEmitFn = {
-  (event: 'pay', order: AwardOrder): void
   (event: 'cancel', order: AwardOrder): void
   (event: 'retry', order: AwardOrder): void
 }
@@ -59,6 +57,11 @@ export function useAwardOrderItemLogic(
   const detailId = `${useId()}-award-order-detail`
 
   const orderNumberText = computed(() => `#${props.order.id}`)
+  const offlinePendingHint = computed(() =>
+    props.order.status === 'pending_payment'
+      ? '线下交易中：请完成线下付款并等待管理员按时间顺序审批发货，审批前可主动取消订单。'
+      : '',
+  )
   const statusLabel = computed(
     () => AWARD_ORDER_STATUS_LABELS[props.order.status] || props.order.status,
   )
@@ -137,10 +140,6 @@ export function useAwardOrderItemLogic(
     }
   }
 
-  function handlePay(): void {
-    emit('pay', props.order)
-  }
-
   function handleCancel(): void {
     emit('cancel', props.order)
   }
@@ -170,6 +169,7 @@ export function useAwardOrderItemLogic(
     formattedPrice,
     formattedRequiredPoints,
     orderErrorMessage,
+    offlinePendingHint,
     isActionBusy,
     canRetryDelivery,
     entries,
@@ -177,7 +177,6 @@ export function useAwardOrderItemLogic(
     toggleExpanded,
     handleEntryMouseEnter,
     handleEntryMouseLeave,
-    handlePay,
     handleCancel,
     handleRetry,
   }

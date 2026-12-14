@@ -17,7 +17,6 @@ export interface GameOrderItemProps {
 }
 
 export interface GameOrderItemEmits {
-  (event: 'pay', order: GameOrder): void
   (event: 'cancel', order: GameOrder): void
   (event: 'retry', order: GameOrder): void
 }
@@ -69,8 +68,11 @@ export function useGameOrderItemLogic(
   })
   const purchaseStatus = computed(() => props.order.purchase_status ?? 'none')
   const purchaseStatusHint = computed(() => {
+    if (props.order.status === 'pending_payment') {
+      return '线下交易中：请完成线下付款并等待管理员按时间顺序审批发货，审批前可主动取消订单。'
+    }
     if (props.order.status === 'refunding') {
-      return '正在原路退回支付宝款项，状态将自动更新…'
+      return '正在处理退款，状态将自动更新…'
     }
     if (props.order.status !== 'paid') return ''
     if (purchaseStatus.value === 'purchasing') {
@@ -99,10 +101,6 @@ export function useGameOrderItemLogic(
 
   function toggleExpanded(): void {
     isExpanded.value = !isExpanded.value
-  }
-
-  function handlePay(): void {
-    emit('pay', props.order)
   }
 
   function handleCancel(): void {
@@ -135,7 +133,6 @@ export function useGameOrderItemLogic(
     isBusy,
     shouldShowActions,
     toggleExpanded,
-    handlePay,
     handleCancel,
     handleRetry,
   }

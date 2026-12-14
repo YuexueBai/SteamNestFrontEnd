@@ -3,7 +3,7 @@
 ## 形态
 
 - Vue 3 SPA（Composition API + `<script setup>`）、Vite 8、TypeScript `strict`、Vue Router 5、Pinia 4。
-- 后端为同级仓库 `../SteamNest`（FastAPI）。生产同源部署：前端只发 `/auth`、`/steam`、`/features`、`/payments` 同源请求；`VITE_API_BASE` 仅用于跨域场景。
+- 后端为同级仓库 `../SteamNest`（FastAPI）。生产同源部署：前端只发 `/auth`、`/steam`、`/features` 同源请求；`VITE_API_BASE` 仅用于跨域场景。当前 `main` 分支为纯净线下人工审批版，支付宝全自动支付版独立保留在 `alipay-auto` 分支。
 - 门禁：`npm run build`（`vue-tsc --noEmit && vite build`）必须通过。
 
 ## 命令
@@ -38,5 +38,5 @@
 ## 文档纪律
 
 - Code over prose：能用类型、Lint 或测试约束的规则不要写进文档。
-- 注释只写 Why（业务边界、浏览器 / Steam / 支付宝怪癖、时序前提、性能权衡），不写 What；禁止注释掉的代码。
+- 注释只写 Why（业务边界、浏览器 / Steam 怪癖、时序前提、性能权衡），不写 What；禁止注释掉的代码。
 - 改架构、命令或契约时同步 `README.md` 与 `AGENTS.md`；`design/` 只放历史留档，不作为现状依据。

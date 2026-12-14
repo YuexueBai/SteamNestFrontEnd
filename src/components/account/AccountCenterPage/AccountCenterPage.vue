@@ -43,10 +43,8 @@ const {
   handleOrdersUnlock,
   handleRefreshAwardOrders,
   handleRefreshGameOrders,
-  handlePayGameOrder,
   handleCancelGameOrder,
   handleRetryGameOrder,
-  handlePayAwardOrder,
   handleCancelAwardOrder,
   handleRetryAwardOrder,
   handleBindSteam,
@@ -210,7 +208,6 @@ const {
               :busy="gameOrdersBusy"
               :loaded="gameOrdersLoaded"
               @refresh="handleRefreshGameOrders"
-              @pay="handlePayGameOrder"
               @cancel="handleCancelGameOrder"
               @retry="handleRetryGameOrder"
             />
@@ -225,7 +222,6 @@ const {
               :loading="awardOrdersLoading"
               :action-busy="awardOrdersBusy"
               @refresh="handleRefreshAwardOrders"
-              @pay="handlePayAwardOrder"
               @cancel="handleCancelAwardOrder"
               @retry="handleRetryAwardOrder"
               @unlock="handleOrdersUnlock"

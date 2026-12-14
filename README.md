@@ -5,7 +5,7 @@ SteamNest 前端的 Vue 重构工程。当前页面与能力：
 - **社区荣誉 `/rewards`**：公开目录浏览、点数选择、结算与确认；
 - **游戏赠送 `/games`**：基于服务账号钱包余额的购买赠送工作台；
 - **账号中心 `/account`**：账号卡、Steam 绑定、奖励订单与游戏订单；
-- **可嵌入组件**：`LoginCard` / `LoginDialog`，以及全局 `AppShell`（导航、登录/绑定/支付宝收银台弹层、Toast）；
+- **可嵌入组件**：`LoginCard` / `LoginDialog`，以及全局 `AppShell`（导航、登录/绑定弹层、Toast）；
 - **本地化媒体**：`/awards-media/` 荣誉图标、`/avatars/` 用户与服务账号头像。
 
 技术栈：Vue 3（Composition API + `<script setup>`）、Vite 8、TypeScript（`strict`）、Vue Router 5、Pinia 4。版本与依赖以 `package.json` 为准。
@@ -13,7 +13,7 @@ SteamNest 前端的 Vue 重构工程。当前页面与能力：
 ## 路由与启动
 
 - HTML5 History 路由：`/` 重定向 `/rewards`（兼容历史 `/?tab=games` → `/games`，并自动清理 `/#/...` 书签）；生产由 `SteamNest/deploy/nginx-allinone.conf` 的 `try_files $uri $uri/ /index.html` 保障刷新不 404。
-- `App.vue` 挂载 `AppShell`；`AppShell` 负责顶部导航、唯一 `LoginDialog` / `SteamBindDialog` / `AlipayCheckoutDialog` / `ToastHost`，并 `provideIdentityGate()`。
+- `App.vue` 挂载 `AppShell`；`AppShell` 负责顶部导航、唯一 `LoginDialog` / `SteamBindDialog` / `ToastHost`，并 `provideIdentityGate()`。
 - 启动顺序：同步水合本地会话 → 公开开关 / 头像清单 / 绑定状态并行读取 → 各页面独立请求自己的数据。页面框架先渲染，loading / error 属于具体面板；已有数据时刷新不阻塞输入。
 - `auth.isAuthenticated` 变 false 时，`steamBinding.clear()` 并关闭绑定遮罩。
 
@@ -44,7 +44,7 @@ SteamNest 前端的 Vue 重构工程。当前页面与能力：
 | 本地选择荣誉 | 可以 | 可以 | 可以 |
 | “已获得”标记 | 不显示 | 不显示 | 显示 |
 | 收礼账号 | 引导登录 | 引导绑定 | 显示 |
-| 送出 / 支付 | 引导登录 | 引导绑定 | 可用 |
+| 送出 / 提交 | 引导登录 | 引导绑定 | 可用 |
 
 - 主按钮拆两层：数据无效用原生 `disabled`；身份缺失仍可点击，文案为“登录后送出”“绑定 Steam 后送出”，点击只记录 `pendingCheckout` 并触发登录/绑定。
 - 登录/绑定成功后宿主调用 `resumeAfterAuth()`：重读绑定 → 拉个人化 offer → 若仍有下单意图且选择有效，打开确认弹层。
@@ -61,8 +61,8 @@ SteamNest 前端的 Vue 重构工程。当前页面与能力：
 - 余额与赠送资格随增强后的 `/steam/gift-providers` 一次返回（含 `available_formatted`、`reserved_cents`、`friend_request`）；可购状态由后端 `purchasable` / `purchase_block_reason` 决定，前端只展示与禁用，不做余额算术。
 - 实时试算与状态管理收敛在 `useGameOptionPicker`（按 `providerId:optionKey` 绑定），`GamePurchaseDialog` 保持纯展示，避免重复调用 `POST /steam/games/quote`。
 - 目录请求带代次号，快速切换推荐 / 搜索只接受最后一次响应并复位滚动条；游戏与奖励订单均复用 `useOrderCollection` 实现退避轮询与单动作互斥。
-- 订单统一放账号中心，用「游戏赠送 / 社区荣誉」切换复用两套订单组件；`/account?orders=game` 可直接打开游戏订单，支付宝同步回跳核验封装在 `useAlipayReturnSync`。
-- 支付流程采用显式 `AlipayPhase` 状态机，PC redirect 模式在用户点击同步栈预开标签页，倒计时归零以服务端查单状态为准。
+- 订单统一放账号中心，用「游戏赠送 / 社区荣誉」切换复用两套订单组件；`/account?orders=game` 可直接打开游戏订单。
+- 当前 `main` 分支为纯净线下人工审批版：提交订单后进入「待审批」（`pending_payment`），不提前锁定服务账号余额或点数、永不自动过期，用户可随时主动撤单；管理员在线下核款后按时间顺序审批并触发发货。（完整的支付宝全自动收付款版独立保留在 `alipay-auto` 分支。）
 
 ## 媒体资源
 

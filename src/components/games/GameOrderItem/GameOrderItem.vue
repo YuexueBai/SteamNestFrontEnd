@@ -7,7 +7,6 @@ import { type GameOrderItemProps, useGameOrderItemLogic } from './GameOrderItem'
 const props = defineProps<GameOrderItemProps>()
 
 const emit = defineEmits<{
-  pay: [order: GameOrder]
   cancel: [order: GameOrder]
   retry: [order: GameOrder]
 }>()
@@ -34,7 +33,6 @@ const {
   isBusy,
   shouldShowActions,
   toggleExpanded,
-  handlePay,
   handleCancel,
   handleRetry,
 } = useGameOrderItemLogic(props, emit)
@@ -179,25 +177,16 @@ const {
       </p>
 
       <footer v-if="shouldShowActions" class="game-order-item__actions">
-        <template v-if="props.order.status === 'pending_payment'">
-          <button
-            class="game-order-item__action is-paper"
-            type="button"
-            :disabled="isBusy"
-            @click="handlePay"
-          >
-            支付
-          </button>
-          <button
-            class="game-order-item__action is-secondary"
-            type="button"
-            :disabled="isBusy"
-            :aria-busy="props.busyKind === 'cancel'"
-            @click="handleCancel"
-          >
-            {{ props.busyKind === 'cancel' ? '取消中…' : '取消订单' }}
-          </button>
-        </template>
+        <button
+          v-if="props.order.status === 'pending_payment'"
+          class="game-order-item__action is-secondary"
+          type="button"
+          :disabled="isBusy"
+          :aria-busy="props.busyKind === 'cancel'"
+          @click="handleCancel"
+        >
+          {{ props.busyKind === 'cancel' ? '取消中…' : '取消订单' }}
+        </button>
 
         <button
           v-else

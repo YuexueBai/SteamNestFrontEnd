@@ -11,7 +11,6 @@ const props = defineProps<GameOrdersSectionProps>()
 
 const emit = defineEmits<{
   refresh: []
-  pay: [order: GameOrder]
   cancel: [order: GameOrder]
   retry: [order: GameOrder]
 }>()
@@ -29,7 +28,6 @@ const {
   sectionAlertMessage,
   getOrderBusyKind,
   handleRefresh,
-  handlePayOrder,
   handleCancelOrder,
   handleRetryOrder,
 } = useGameOrdersSectionLogic(props, emit)
@@ -110,7 +108,6 @@ const {
               :order="order"
               :busy-kind="getOrderBusyKind(order.id)"
               :any-busy="isAnyOrderBusy"
-              @pay="handlePayOrder"
               @cancel="handleCancelOrder"
               @retry="handleRetryOrder"
             />

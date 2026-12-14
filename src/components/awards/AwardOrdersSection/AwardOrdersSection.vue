@@ -15,7 +15,6 @@ const {
   canScrollDown,
   scrollThumbStyle,
   getOrderBusyKind,
-  handlePay,
   handleCancel,
   handleRetry,
   handleRefresh,
@@ -74,7 +73,6 @@ const {
               :order="order"
               :busy-kind="getOrderBusyKind(order.id)"
               :any-busy="hasAnyBusyAction"
-              @pay="handlePay"
               @cancel="handleCancel"
               @retry="handleRetry"
             />

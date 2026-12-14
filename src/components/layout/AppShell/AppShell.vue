@@ -3,7 +3,6 @@ import { RouterLink, RouterView } from 'vue-router'
 
 import LoginDialog from '@/components/auth/LoginDialog/LoginDialog.vue'
 import VectorFieldBackground from '@/components/layout/VectorFieldBackground/VectorFieldBackground.vue'
-import AlipayCheckoutDialog from '@/components/payments/AlipayCheckoutDialog/AlipayCheckoutDialog.vue'
 import SteamBindDialog from '@/components/steam/SteamBindDialog/SteamBindDialog.vue'
 import { ToastHost } from '@/framework'
 
@@ -49,7 +48,6 @@ const {
       @unauthorized="handleSteamBindUnauthorized"
       @conflict="handleSteamBindConflict"
     />
-    <AlipayCheckoutDialog />
     <ToastHost />
   </div>
 </template>

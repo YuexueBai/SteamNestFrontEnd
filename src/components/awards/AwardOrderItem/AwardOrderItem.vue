@@ -29,6 +29,7 @@ const {
   formattedPrice,
   formattedRequiredPoints,
   orderErrorMessage,
+  offlinePendingHint,
   isActionBusy,
   canRetryDelivery,
   entries,
@@ -36,7 +37,6 @@ const {
   toggleExpanded,
   handleEntryMouseEnter,
   handleEntryMouseLeave,
-  handlePay,
   handleCancel,
   handleRetry,
 } = useAwardOrderItemLogic(props, emit)
@@ -211,19 +211,15 @@ const {
         </ul>
       </div>
 
+      <p v-if="offlinePendingHint" class="award-order-item__delivering" role="status">
+        {{ offlinePendingHint }}
+      </p>
+
       <p v-if="orderErrorMessage" class="award-order-item__error" role="alert">
         {{ orderErrorMessage }}
       </p>
 
       <footer v-if="props.order.status === 'pending_payment'" class="award-order-item__actions">
-        <button
-          class="award-order-item__button award-order-item__button--primary"
-          type="button"
-          :disabled="isActionBusy"
-          @click="handlePay"
-        >
-          支付
-        </button>
         <button
           class="award-order-item__button award-order-item__button--secondary"
           type="button"

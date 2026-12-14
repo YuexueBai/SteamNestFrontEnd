@@ -89,10 +89,12 @@ const CODE_MESSAGES: Record<string, string> = {
   balance_unavailable: '暂时无法读取服务账号的 Steam 钱包余额，请稍后重试。',
   wallet_balance_unavailable: '暂时无法读取服务账号的 Steam 钱包余额，请稍后重试。',
   balance_currency_mismatch: '服务账号钱包币种与游戏价格币种不一致，暂时无法下单。',
-  too_many_pending_orders: '您当前待支付的游戏订单过多，请先完成支付或取消旧订单后再下单。',
+  too_many_pending_orders: '您当前待审批订单已达上限，请等待管理员审批或取消旧订单后再下单。',
   quote_expired: '报价已过期，请重新核算价格后再下单。',
   quote_mismatch: '报价信息与当前所选商品不一致，请重新试算价格。',
   recipient_already_owns: '收礼账号已拥有该内容（或已拥有整套捆绑包中的部分项目），无法重复赠送。',
+  game_already_ordered: '该游戏已有待审批、发货中或已赠送的订单，不可重复下单。',
+  award_already_ordered: '所选社区荣誉中已有正在处理或已下单的项目，同一账号不可重复下单。',
   missing_base_game: '收礼账号尚未拥有该 DLC 所需的主游戏本体，无法赠送。',
   not_giftable: 'Steam 商店限制该项暂不支持作为礼物赠送。',
   steam_purchase_rate_limited:
@@ -126,35 +128,23 @@ const CODE_MESSAGES: Record<string, string> = {
   award_delivery_disabled: '当前已关闭社区荣誉最终交货开关，付款已确认，未执行 Steam 荣誉发放。',
   delivery_in_progress: '订单正在后台交付中，请稍候自动刷新。',
 
-  // 订单、支付与退款
+  // 订单与退款
   order_not_found: '订单不存在。',
-  order_not_awaiting_payment: '当前订单不处于待支付状态。',
+  order_not_awaiting_payment: '当前订单不处于待审批状态。',
   order_not_deliverable: '订单当前状态不可重试交付。',
   order_cancelled: '订单已取消。',
-  order_expired: '订单已超过支付期限，已自动取消。',
-  order_refunded: '该订单已原路退款。',
-  order_not_paid: '当前订单尚未支付，无需退款。',
+  order_refunded: '该订单已退款。',
+  order_not_paid: '当前订单尚未审批付款，无需退款。',
   order_already_delivered: '订单已完成交付，无法退款。',
   order_delivering: '订单正在交付中，请稍候核对后再操作。',
   refund_conflict: '订单退款状态已变化，请刷新查看最新结果。',
   refund_delivery_conflict: '订单正在交付或退款中，请稍后刷新查看状态。',
-  refund_in_progress: '订单正在自动退款中，请稍后刷新查看结果。',
+  refund_in_progress: '订单正在处理退款，请稍后刷新查看结果。',
   purchase_not_refundable: '订单采购状态尚不可直接退款，请先核对 Steam 钱包扣款记录。',
-  alipay_cny_only: '支付宝仅支持人民币（CNY）订单。',
-  alipay_zero_amount: '当前订单无需支付宝付款。',
-  alipay_already_paid: '该订单已在支付宝完成付款，正在刷新订单状态。',
-  alipay_not_enabled: '当前未启用支付宝在线模式。',
-  alipay_not_active: '当前未启用支付宝在线支付模式。',
-  alipay_refund_error: '支付宝退款接口返回失败，请稍后重试。',
-  alipay_refund_unconfirmed: '支付宝退款请求已受理但尚未确认到账，请稍后复核。',
-  alipay_refund_amount_mismatch: '支付宝实退金额与请求金额不一致，已转人工复核。',
-  alipay_refund_trade_mismatch: '支付宝退款交易号核对不一致，已转人工复核。',
-  offline_refund_missing_payment_proof: '线下退款需要有效的付款记录，未支付订单不可登记退款。',
+  offline_refund_missing_payment_proof: '线下退款需要有效的收款审批记录，未审批订单不可登记退款。',
   partial_delivery_refund_exceeds_undelivered: '部分交付订单默认仅可退未送达部分金额，超额需强制退款并说明原因。',
   refund_reason_required: '强制退款必须填写明确的退款原因。',
   invalid_refund_amount: '退款金额无效，请检查后重试。',
-  payment_callback_not_configured: '服务器未配置支付回调。',
-  payment_callback_secret_invalid: '支付回调密钥无效。',
   payload_too_large: '请求内容过大，请精简后重试。',
   rate_limited: '操作过于频繁，请稍后再试。',
 }
@@ -190,9 +180,12 @@ export function formatStructuredError(
   }
 
   if (code === 'too_many_pending_orders') {
-    const limit = Number(params?.limit)
+    const limit = Number(params?.limit ?? params?.max_pending)
     if (Number.isFinite(limit) && limit > 0) {
-      return `您当前已有 ${Math.floor(limit)} 笔待支付的游戏订单，请先完成支付或取消旧订单后再下单。`
+      const orderType = params?.order_type
+      const scope =
+        orderType === 'game' ? '游戏' : orderType === 'award' ? '社区荣誉' : '当前类型'
+      return `${scope}待审批订单已达上限（最多 ${Math.floor(limit)} 笔），请等待管理员审批或取消旧订单后再下单。`
     }
     return CODE_MESSAGES.too_many_pending_orders
   }
@@ -211,6 +204,23 @@ export function formatStructuredError(
       return `验证码不正确，还可尝试 ${Math.floor(remaining)} 次。`
     }
     return '验证码不正确，请检查后重试。'
+  }
+
+  if (code === 'game_already_ordered') {
+    const orderStatus = String(params?.order_status ?? '')
+    if (orderStatus === 'pending_payment') {
+      return '该游戏已有待审批订单，请等待管理员审批或取消后再下单。'
+    }
+    if (orderStatus === 'paid') {
+      return '该游戏已有订单正在审批发货中，请勿重复下单。'
+    }
+    if (orderStatus === 'gifted') {
+      return '该游戏已赠送至当前绑定的 Steam 账号，不可重复下单。'
+    }
+    if (orderStatus === 'refunding') {
+      return '该游戏已有订单正在退款处理中，请稍后再试。'
+    }
+    return CODE_MESSAGES.game_already_ordered
   }
 
   return CODE_MESSAGES[code] ?? null

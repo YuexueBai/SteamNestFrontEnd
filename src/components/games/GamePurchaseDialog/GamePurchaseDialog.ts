@@ -1,4 +1,4 @@
-import { computed, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 
 import type {
   GameGiftQuote,
@@ -7,8 +7,10 @@ import type {
   GameSummary,
   ListStatus,
 } from '@/types/games'
+import type { GameOrder } from '@/types/orders'
 import { formatCents } from '@/utils/awards'
 import {
+  GAME_ORDER_STATUS_LABELS,
   formatGameDiscountRate,
   gamePayablePriceText,
   gamePriceText,
@@ -29,6 +31,7 @@ export interface GamePurchaseDialogProps {
   serviceName?: string
   submitting: boolean
   error: string
+  order?: GameOrder | null
 }
 
 export interface GamePurchaseDialogEmits {
@@ -47,8 +50,69 @@ export function useGamePurchaseDialogLogic(
 ) {
   const uniquePrefix = useId()
   const titleElementId = `${uniquePrefix}-game-purchase-title`
+  const offlineNoticeText =
+    '线下交易模式：订购不提前锁定余额，游戏与荣誉各自最多同时保留 3 笔待审批订单，永不自动过期，确认收款后由管理员按顺序发货。'
 
   const closeButtonElement = useTemplateRef<HTMLButtonElement>('closeButtonElement')
+  const resultCloseButtonElement = useTemplateRef<HTMLButtonElement>('resultCloseButtonElement')
+
+  const isResultStep = computed(() => Boolean(props.order))
+
+  const resultTitle = computed(() => {
+    const status = props.order?.status
+    if (status === 'pending_payment') return '订购已提交'
+    if (status === 'paid') return '正在赠送'
+    if (status === 'gifted') return '已赠送'
+    return '订购已更新'
+  })
+
+  const resultStatusLabel = computed(() => {
+    const status = props.order?.status
+    return status ? GAME_ORDER_STATUS_LABELS[status] : ''
+  })
+
+  const resultText = computed(() => {
+    const status = props.order?.status
+    if (status === 'pending_payment') {
+      return '游戏订购已提交，请通过线下交易付款；管理员确认后将按顺序审批发货。'
+    }
+    if (status === 'paid') {
+      return '订单已审批通过，正在后台为您赠送游戏，您也可以关闭弹窗继续浏览。'
+    }
+    if (status === 'gifted') {
+      return '游戏已通过 Steam 礼物发送，请留意 Steam 客户端的收礼通知。'
+    }
+    return '订单已创建，请在账号中心查看最新状态。'
+  })
+
+  const resultDetail = computed(() => {
+    const status = props.order?.status
+    if (status === 'pending_payment') {
+      return '待审批订单永不过期，你也可以前往账号中心查看进度或随时取消订单。'
+    }
+    if (status === 'paid') {
+      return '可在账号中心查看最新赠送进度。'
+    }
+    return ''
+  })
+
+  const orderDisplayTitle = computed(
+    () =>
+      props.order?.option_name?.trim() ||
+      props.order?.game_name?.trim() ||
+      gameTitle.value,
+  )
+
+  const orderPriceText = computed(() => {
+    const order = props.order
+    if (!order) return ''
+    if (order.price_formatted?.trim()) return order.price_formatted
+    return formatCents(order.price_cents, order.currency)
+  })
+
+  const orderRecipientSteamId = computed(
+    () => props.order?.recipient_steam_id || props.recipientSteamId,
+  )
 
   const activeQuote = computed<GameGiftQuote | null>(() => props.quote ?? null)
   const detailStatus = computed<ListStatus>(() => props.quoteStatus ?? 'idle')
@@ -138,7 +202,17 @@ export function useGamePurchaseDialogLogic(
     )
   })
 
+  watch(isResultStep, async (inResult) => {
+    if (!props.open || !inResult) return
+    await nextTick()
+    resultCloseButtonElement.value?.focus()
+  })
+
   function handleDialogOpened(): void {
+    if (isResultStep.value) {
+      resultCloseButtonElement.value?.focus()
+      return
+    }
     closeButtonElement.value?.focus()
   }
 
@@ -158,6 +232,15 @@ export function useGamePurchaseDialogLogic(
 
   return {
     titleElementId,
+    offlineNoticeText,
+    isResultStep,
+    resultTitle,
+    resultStatusLabel,
+    resultText,
+    resultDetail,
+    orderDisplayTitle,
+    orderPriceText,
+    orderRecipientSteamId,
     detailErrorMessage,
     gameTitle,
     optionKindBadge,

@@ -183,10 +183,9 @@ export default defineConfig(({ mode }) => {
       changeOrigin: true,
     }
   }
-  // 开发时同源调用 /auth/*、/steam/*、/payments/*、/features/*，与生产 Nginx 反代保持一致。
+  // 开发时同源调用 /auth/*、/steam/*、/features/*，与生产 Nginx 反代保持一致。
   proxy['/auth'] = { target: apiTarget, changeOrigin: true }
   proxy['/steam'] = { target: apiTarget, changeOrigin: true }
-  proxy['/payments'] = { target: apiTarget, changeOrigin: true }
   proxy['/features'] = { target: apiTarget, changeOrigin: true }
 
   return {

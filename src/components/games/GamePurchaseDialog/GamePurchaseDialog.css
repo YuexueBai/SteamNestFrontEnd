@@ -1,9 +1,9 @@
 .game-purchase-dialog__panel {
   box-sizing: border-box;
-  width: min(460px, calc(100vw - 24px));
-  max-height: calc(100vh - 24px);
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
   overflow-y: auto;
-  padding: 20px;
+  padding: 26px 28px;
   border-radius: var(--sn-r-card, 14px);
   background: linear-gradient(
     180deg,
@@ -23,15 +23,15 @@
 
 .game-purchase-dialog__header {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: center;
+  gap: 14px;
 }
 
 .game-purchase-dialog__title {
   flex: 1;
   margin: 0;
   color: var(--sn-text, #ededed);
-  font-size: 19px;
+  font-size: 22px;
   font-weight: var(--sn-w-medium, 460);
   letter-spacing: -0.005em;
   line-height: 1.35;
@@ -41,11 +41,11 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--sn-step-1, #0f0f10);
   color: var(--sn-text-2, #a1a1a6);
   cursor: pointer;
@@ -70,24 +70,25 @@
 }
 
 .game-purchase-dialog__body {
-  margin-top: 14px;
+  margin-top: 18px;
 }
 
 .game-purchase-dialog__loading-text {
-  margin: 0 0 12px;
-  color: var(--sn-text-3, #85858b);
-  font-size: 12.5px;
+  margin: 0 0 14px;
+  color: var(--sn-text-2, #a1a1a6);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .game-purchase-dialog__skeleton {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .game-purchase-dialog__skeleton-line {
-  height: 12px;
-  border-radius: 4px;
+  height: 14px;
+  border-radius: 5px;
   background: var(--sn-step-2, #232325);
   animation: game-purchase-pulse 1.4s var(--sn-step-pulse, steps(42, end)) infinite alternate;
 }
@@ -107,9 +108,9 @@
 .game-purchase-dialog__game {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 10px;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 12px;
   background: var(--sn-step-1, #0f0f10);
 }
 
@@ -117,13 +118,13 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 56px;
-  height: 42px;
+  width: 84px;
+  height: 52px;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 7px;
   background: var(--sn-step-3, #2a2a2d);
   color: var(--sn-text-3, #85858b);
-  font-size: 20px;
+  font-size: 22px;
   font-weight: var(--sn-w-strong, 520);
 }
 
@@ -144,25 +145,25 @@
 .game-purchase-dialog__game-title-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
 .game-purchase-dialog__kind-tag {
   flex: none;
-  padding: 1px 6px;
-  border-radius: 4px;
+  padding: 2px 8px;
+  border-radius: 5px;
   background: rgba(226, 96, 60, 0.14);
   color: #f29d84;
-  font-size: 10.5px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
 .game-purchase-dialog__game-name {
   overflow: hidden;
   color: var(--sn-text, #ededed);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: var(--sn-w-medium, 460);
   line-height: 1.4;
   text-overflow: ellipsis;
@@ -172,15 +173,15 @@
 .game-purchase-dialog__game-price {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 2px;
+  gap: 8px;
+  margin-top: 5px;
   color: var(--sn-text-2, #a1a1a6);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .game-purchase-dialog__game-price-original {
   color: var(--sn-text-3, #85858b);
-  font-size: 12px;
+  font-size: 13px;
   text-decoration: line-through;
 }
 
@@ -192,66 +193,82 @@
 .game-purchase-dialog__game-discount {
   display: inline-flex;
   align-items: center;
-  padding: 1px 5px;
-  border-radius: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
   background: var(--sn-success-soft, rgba(76, 195, 138, 0.12));
   color: var(--sn-success, #4cc38a);
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: var(--sn-w-medium, 460);
   line-height: 1.4;
 }
 
 .game-purchase-dialog__description {
   display: -webkit-box;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   overflow: hidden;
-  color: var(--sn-text-3, #85858b);
-  font-size: 12px;
+  color: var(--sn-text-2, #a1a1a6);
+  font-size: 14px;
   line-height: 1.55;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
+.game-purchase-dialog__result-text {
+  margin: 16px 0 0;
+  color: var(--sn-text, #ededed);
+  font-size: 15px;
+  font-weight: var(--sn-w-medium, 460);
+  line-height: 1.55;
+}
+
+.game-purchase-dialog__result-detail {
+  margin: 8px 0 0;
+  color: var(--sn-text-2, #a1a1a6);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
 .game-purchase-dialog__details {
-  margin: 12px 0 0;
+  margin: 16px 0 0;
 }
 
 .game-purchase-dialog__detail-row {
   display: flex;
   align-items: baseline;
-  gap: 16px;
-  padding: 9px 0;
-  font-size: 13px;
+  gap: 18px;
+  padding: 11px 0;
+  font-size: 14px;
 }
 
 .game-purchase-dialog__detail-label {
   flex: none;
-  width: 72px;
-  color: var(--sn-text-3, #85858b);
-  font-size: 12px;
+  width: 84px;
+  color: var(--sn-text-2, #a1a1a6);
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 .game-purchase-dialog__detail-value {
   min-width: 0;
   margin: 0;
   color: var(--sn-text, #ededed);
-  font-family: var(--sn-mono, ui-monospace, Consolas, monospace);
-  font-size: 11px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
+  line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
 .game-purchase-dialog__alert {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin: 12px 0 0;
-  padding: 10px 12px;
-  border-radius: 8px;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 9px;
   background: var(--sn-danger-soft, rgba(229, 72, 77, 0.14));
   color: var(--sn-danger-text, #f0a3a6);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 .game-purchase-dialog__body > .game-purchase-dialog__alert:first-child {
@@ -262,13 +279,13 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 15px;
-  height: 15px;
-  margin-top: 1px;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
   border: 1px solid currentColor;
-  border-radius: 3px;
+  border-radius: 4px;
   font-family: var(--sn-mono, ui-monospace, Consolas, monospace);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1;
 }
@@ -276,27 +293,27 @@
 .game-purchase-dialog__retry {
   display: flex;
   justify-content: flex-end;
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
 .game-purchase-dialog__actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
+  gap: 10px;
+  margin-top: 22px;
 }
 
 .game-purchase-dialog__button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 40px;
-  padding: 0 16px;
+  height: 44px;
+  padding: 0 20px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: var(--sn-w-medium, 460);
   line-height: 1;
   white-space: nowrap;
@@ -350,7 +367,7 @@
 
 @media (max-width: 480px) {
   .game-purchase-dialog__panel {
-    padding: 18px;
+    padding: 20px;
   }
 
   .game-purchase-dialog__actions .game-purchase-dialog__button {

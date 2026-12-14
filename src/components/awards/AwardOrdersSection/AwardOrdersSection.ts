@@ -13,7 +13,6 @@ export interface AwardOrdersSectionProps {
 }
 
 export type AwardOrdersSectionEmit = {
-  pay: [order: AwardOrder]
   cancel: [order: AwardOrder]
   retry: [order: AwardOrder]
   refresh: []
@@ -21,7 +20,6 @@ export type AwardOrdersSectionEmit = {
 }
 
 type AwardOrdersSectionEmitFn = {
-  (event: 'pay', order: AwardOrder): void
   (event: 'cancel', order: AwardOrder): void
   (event: 'retry', order: AwardOrder): void
   (event: 'refresh'): void
@@ -48,10 +46,6 @@ export function useAwardOrdersSectionLogic(
     return busyState && busyState.orderId === orderId ? busyState.kind : null
   }
 
-  function handlePay(order: AwardOrder): void {
-    emit('pay', order)
-  }
-
   function handleCancel(order: AwardOrder): void {
     emit('cancel', order)
   }
@@ -76,7 +70,6 @@ export function useAwardOrdersSectionLogic(
     canScrollDown,
     scrollThumbStyle,
     getOrderBusyKind,
-    handlePay,
     handleCancel,
     handleRetry,
     handleRefresh,

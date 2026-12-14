@@ -2,20 +2,13 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { ApiError } from '@/api/http'
-import type { PaymentOrderType } from '@/api/payments'
 import type LoginCard from '@/components/auth/LoginCard/LoginCard.vue'
 import type AwardsTargetBar from '@/components/awards/AwardsTargetBar/AwardsTargetBar.vue'
-import { useAlipayReturnSync } from '@/composables/useAlipayReturnSync'
 import { useAwardOrders } from '@/composables/useAwardOrders'
 import type { AwardOrderActionResult } from '@/composables/useAwardOrders'
 import { useGameOrders } from '@/composables/useGameOrders'
 import { useIdentityGate } from '@/composables/useIdentityGate'
 import { useToast } from '@/framework'
-import {
-  closePreopenedAlipayTab,
-  preopenAlipayTabIfNeeded,
-  useAlipayPaymentStore,
-} from '@/stores/alipayPayment'
 import { useAuthStore } from '@/stores/auth'
 import { useSteamBindingStore } from '@/stores/steamBinding'
 import type { AwardAccessState, AwardOrder } from '@/types/awards'
@@ -27,7 +20,6 @@ type AwardOrderFailure = Extract<AwardOrderActionResult, { ok: false }>
 
 export function useAccountCenterPageLogic() {
   const authStore = useAuthStore()
-  const alipayPaymentStore = useAlipayPaymentStore()
   const steamBindingStore = useSteamBindingStore()
   const identityGate = useIdentityGate()
   const toast = useToast()
@@ -72,49 +64,6 @@ export function useAccountCenterPageLogic() {
   const isUnbindPending = ref(false)
   const unbindErrorMessage = ref('')
   const isLogoutPending = ref(false)
-
-  const { ensurePaymentConfig, handleAlipayReturnQuery, syncPendingAlipayOrders } =
-    useAlipayReturnSync({
-      activeOrderTab,
-      getPendingOrderIds: (orderType) =>
-        (orderType === 'game' ? gameOrders.value : awardOrders.value)
-          .filter((item) => item.status === 'pending_payment')
-          .map((item) => item.id),
-      reloadOrders: (orderType) => {
-        if (orderType === 'game') void loadGameOrders()
-        else void loadAwardOrders()
-      },
-      onNotify: (message, variant) => showNotification(message, variant),
-      onUnauthorized: () => identityGate.handleUnauthorized(),
-    })
-
-  async function startAlipayPayment(
-    orderType: PaymentOrderType,
-    orderId: number,
-    preopenedTab: Window | null,
-  ): Promise<boolean> {
-    const result = await alipayPaymentStore.startCheckout({
-      orderType,
-      orderId,
-      preopenedTab,
-      onPaid: (syncResult) => {
-        showNotification(
-          syncResult.message || `订单 #${orderId} 支付宝支付成功，正在处理交付。`,
-        )
-        if (orderType === 'game') void loadGameOrders()
-        else void loadAwardOrders()
-      },
-      onTerminal: () => {
-        if (orderType === 'game') void loadGameOrders()
-        else void loadAwardOrders()
-      },
-      onUnauthorized: () => identityGate.handleUnauthorized(),
-    })
-    if (!result.opened) {
-      closePreopenedAlipayTab(preopenedTab)
-    }
-    return result.opened
-  }
 
   const isAuthenticated = computed(() => authStore.isAuthenticated)
   const accountEmail = computed(() => authStore.session?.email?.trim() || '')
@@ -191,21 +140,10 @@ export function useAccountCenterPageLogic() {
   })
 
   onMounted(() => {
-    void ensurePaymentConfig()
-    void handleAlipayReturnQuery()
     if (authStore.isAuthenticated && steamBindingStore.status === 'idle') {
       void steamBindingStore.load()
     }
   })
-
-  watch(
-    () => route.query.payment,
-    (paymentState) => {
-      if (typeof paymentState === 'string' && paymentState) {
-        void handleAlipayReturnQuery()
-      }
-    },
-  )
 
   function handleBack(): void {
     const historyState = window.history.state as { back?: string | null } | null
@@ -226,12 +164,8 @@ export function useAccountCenterPageLogic() {
     }
   }
 
-  async function handleRefreshAwardOrders(): Promise<void> {
+  function handleRefreshAwardOrders(): void {
     if (!authStore.isAuthenticated) return
-    const confirmed = await syncPendingAlipayOrders('award')
-    if (confirmed) {
-      showNotification('已同步支付宝付款结果，订单正在交付。')
-    }
     void loadAwardOrders()
   }
 
@@ -244,12 +178,8 @@ export function useAccountCenterPageLogic() {
     void router.replace({ query: nextQuery })
   }
 
-  async function handleRefreshGameOrders(): Promise<void> {
+  function handleRefreshGameOrders(): void {
     if (activeOrderTab.value !== 'game') return
-    const confirmed = await syncPendingAlipayOrders('game')
-    if (confirmed) {
-      showNotification('已同步支付宝付款结果，订单正在交付。')
-    }
     void loadGameOrders()
   }
 
@@ -261,19 +191,13 @@ export function useAccountCenterPageLogic() {
     if (result.message) showNotification(result.message, 'error')
   }
 
-  async function handlePayGameOrder(order: GameOrder): Promise<void> {
-    const preopenedTab = preopenAlipayTabIfNeeded()
-    if (await startAlipayPayment('game', order.id, preopenedTab)) return
-    showNotification('支付宝支付暂不可用，请稍后再试或联系管理员。', 'error')
-  }
-
   async function handleCancelGameOrder(order: GameOrder): Promise<void> {
     const result = await cancelGameOrder(order)
     if (!result.ok) {
       handleGameOrderFailure(result)
       return
     }
-    showNotification('订单已取消，已释放预扣余额。')
+    showNotification('订单已取消。')
   }
 
   async function handleRetryGameOrder(order: GameOrder): Promise<void> {
@@ -295,19 +219,13 @@ export function useAccountCenterPageLogic() {
     if (result.message) showNotification(result.message, 'error')
   }
 
-  async function handlePayAwardOrder(order: AwardOrder): Promise<void> {
-    const preopenedTab = preopenAlipayTabIfNeeded()
-    if (await startAlipayPayment('award', order.id, preopenedTab)) return
-    showNotification('支付宝支付暂不可用，请稍后再试或联系管理员。', 'error')
-  }
-
   async function handleCancelAwardOrder(order: AwardOrder): Promise<void> {
     const result = await cancelAwardOrder(order)
     if (!result.ok) {
       handleAwardOrderFailure(result)
       return
     }
-    showNotification('奖励订单已取消，占用的点数已释放。')
+    showNotification('奖励订单已取消。')
   }
 
   async function handleRetryAwardOrder(order: AwardOrder): Promise<void> {
@@ -423,10 +341,8 @@ export function useAccountCenterPageLogic() {
     handleOrdersUnlock,
     handleRefreshAwardOrders,
     handleRefreshGameOrders,
-    handlePayGameOrder,
     handleCancelGameOrder,
     handleRetryGameOrder,
-    handlePayAwardOrder,
     handleCancelAwardOrder,
     handleRetryAwardOrder,
     handleBindSteam,

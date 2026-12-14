@@ -1,13 +1,11 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 
-import { fetchPaymentConfig } from '@/api/payments'
 import {
   provideIdentityGate,
   type IdentityGate,
   type PromptBindOptions,
 } from '@/composables/useIdentityGate'
 import { useToast } from '@/framework'
-import { useAlipayPaymentStore } from '@/stores/alipayPayment'
 import { useAuthStore } from '@/stores/auth'
 import { useAwardAssetsStore } from '@/stores/awardAssets'
 import { useFeaturesStore } from '@/stores/features'
@@ -18,11 +16,10 @@ type SteamBindingProbeResult = 'bound' | 'unbound' | 'error' | 'unknown'
 
 /**
  * 应用外壳执行逻辑：
- * 响应全局 401 信号与登录/Steam 绑定门控，预热功能开关、支付模式与媒资清单。
+ * 响应全局 401 信号与登录/Steam 绑定门控，预热功能开关与媒资清单。
  */
 export function useAppShellLogic() {
   const authStore = useAuthStore()
-  const alipayPaymentStore = useAlipayPaymentStore()
   const steamBindingStore = useSteamBindingStore()
   const awardAssetsStore = useAwardAssetsStore()
   const featuresStore = useFeaturesStore()
@@ -55,8 +52,6 @@ export function useAppShellLogic() {
   onMounted(() => {
     void featuresStore.load()
     void awardAssetsStore.ensureLoaded()
-    // 预热支付模式配置，使 PC 端点击确认下单时可直接判断是否同步预开支付宝新标签页。
-    void fetchPaymentConfig().catch(() => undefined)
     void authStore.restore().then(() => {
       if (authStore.isAuthenticated && steamBindingStore.status === 'idle') {
         void steamBindingStore.load()
@@ -68,7 +63,6 @@ export function useAppShellLogic() {
     () => authStore.isAuthenticated,
     (authenticated) => {
       if (authenticated) return
-      alipayPaymentStore.close()
       steamBindingStore.clear()
       settleSteamBindDialog(null)
     },
@@ -77,7 +71,6 @@ export function useAppShellLogic() {
   watch(
     () => authStore.unauthorizedSignal,
     () => {
-      alipayPaymentStore.close()
       steamBindingStore.clear()
       settleSteamBindDialog(null)
       void nextTick(() => {

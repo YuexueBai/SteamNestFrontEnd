@@ -29,12 +29,13 @@
   cursor: default;
 }
 
-/* 已获得保留原来的透明灰；已赠送保留柔和石墨卡片底色，避免发黑也避免栅格错位；其余禁用态稍微再淡一点。 */
-.award-card--disabled:not(.award-card--obtained):not(.award-card--gifted) {
+/* 已获得保留原来的透明灰；已赠送与已下单复用柔和石墨卡片底色，避免发黑也避免栅格错位；其余禁用态稍微再淡一点。 */
+.award-card--disabled:not(.award-card--obtained):not(.award-card--gifted):not(.award-card--ordered) {
   opacity: 0.55;
 }
 
-.award-card--gifted {
+.award-card--gifted,
+.award-card--ordered {
   background: var(--sn-bg, #141415);
   color: var(--sn-text-2, #a1a1a6);
 }
@@ -77,7 +78,8 @@
   color: #5c5c60;
 }
 
-.award-card--gifted .award-card__cost {
+.award-card--gifted .award-card__cost,
+.award-card--ordered .award-card__cost {
   color: var(--sn-text-3, #85858b);
 }
 
@@ -92,8 +94,9 @@
   filter: grayscale(1);
 }
 
-/* 已赠送保留轻度点数图标色彩，与覆灰蒙版的荣誉图标层级保持一致。 */
-.award-card--gifted .award-card__coin {
+/* 已赠送与已下单保留轻度点数图标色彩，与覆灰蒙版的荣誉图标层级保持一致。 */
+.award-card--gifted .award-card__coin,
+.award-card--ordered .award-card__coin {
   filter: saturate(0.55);
   opacity: 0.78;
 }
@@ -112,7 +115,8 @@
   transition: background-color 160ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 
-.award-card--selected .award-card__check {
+.award-card--selected .award-card__check,
+.award-card--ordered .award-card__check {
   background: var(--sn-success, #4cc38a);
 }
 

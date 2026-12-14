@@ -18,6 +18,8 @@ const {
   titleId,
   confirmSummaryText,
   priceSummaryLine,
+  offlineNoticeText,
+  confirmButtonLabel,
   confirmArtSize,
   confirmAwardRows,
   resultTitle,
@@ -39,7 +41,7 @@ const {
     <article ref="dialogCardRef" tabindex="-1" class="award-confirm-dialog">
       <template v-if="props.step === 'confirm'">
         <header>
-          <h2 :id="titleId" class="award-confirm-dialog__title">确认送出</h2>
+          <h2 :id="titleId" class="award-confirm-dialog__title">确认订购</h2>
           <p class="award-confirm-dialog__description">{{ confirmSummaryText }}</p>
         </header>
 
@@ -63,6 +65,7 @@ const {
         </div>
 
         <p class="award-confirm-dialog__price">{{ priceSummaryLine }}</p>
+        <p v-if="offlineNoticeText" class="award-confirm-dialog__price">{{ offlineNoticeText }}</p>
         <p
           class="award-confirm-dialog__error"
           role="alert"
@@ -102,7 +105,7 @@ const {
                 stroke-linecap="round"
               />
             </svg>
-            {{ props.submitting ? '赠送中…' : '送出荣誉' }}
+            {{ confirmButtonLabel }}
           </button>
         </footer>
       </template>

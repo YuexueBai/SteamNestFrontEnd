@@ -88,7 +88,13 @@ export interface AwardShowcase {
 export type AwardAccessState = 'anonymous' | 'loading' | 'error' | 'unbound' | 'ready'
 
 /** 当前服务账号下，单张荣誉卡的可点状态。 */
-export type AwardAvailability = 'enabled' | 'obtained' | 'gifted' | 'insufficient' | 'blocked'
+export type AwardAvailability =
+  | 'enabled'
+  | 'obtained'
+  | 'gifted'
+  | 'ordered'
+  | 'insufficient'
+  | 'blocked'
 
 /** 服务账号行圆点：常态展示可赠送状态，未登录/未绑定等未知态为 `unknown`。 */
 export type ProviderDotState = 'pending' | 'available' | 'unavailable' | 'unknown'
@@ -97,6 +103,7 @@ export interface AwardOffer {
   product_key: string
   target: AwardTarget
   obtained_reactionids: string[]
+  ordered_reactionids?: string[]
   awards: Award[]
   award_catalog: AwardCatalogItem[]
   total_points: number

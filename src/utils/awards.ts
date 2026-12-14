@@ -44,8 +44,8 @@ export function providerAvatarUrl(
 }
 
 export const AWARD_ORDER_STATUS_LABELS: Record<AwardOrderStatus, string> = {
-  pending_payment: '待支付',
-  paid: '已支付 · 排队交付',
+  pending_payment: '待线下审批',
+  paid: '已审批 · 排队交付',
   delivering: '交付中…',
   delivered: '已交付',
   partially_delivered: '部分交付',
@@ -117,6 +117,7 @@ export interface AwardAvailabilityInput {
   provider: AwardProviderView | null
   selected: ReadonlySet<string>
   giftedIds: ReadonlySet<string>
+  orderedIds?: ReadonlySet<string>
   giftableIds: ReadonlySet<string>
   /** 当前账号剩余点数；null 表示没有预算约束（未选中服务账号）。 */
   remaining: number | null
@@ -124,17 +125,18 @@ export interface AwardAvailabilityInput {
 
 /**
  * 卡片可点状态的优先级：
- * 已赠送 → 已获得 → 已选（永远可取消）→ 账号不可用 → 买不起 → 可点。
+ * 已赠送 → 已获得 → 已下单 → 已选（永远可取消）→ 账号不可用 → 买不起 → 可点。
  * 没有当前服务账号时按“账号不可用”处理，避免无可用账号时仍能勾选。
  */
 export function awardAvailability(input: AwardAvailabilityInput): AwardAvailability {
-  const { award, provider, selected, giftedIds, giftableIds, remaining } = input
+  const { award, provider, selected, giftedIds, orderedIds, giftableIds, remaining } = input
   // 本站记录优先于 Steam 的 obtained：同一项既已赠送又已获得时显示“已赠送”。
   if (giftedIds.has(award.reactionid)) return 'gifted'
   if (award.obtained) return 'obtained'
+  if (orderedIds?.has(award.reactionid)) return 'ordered'
   if (selected.has(award.reactionid)) return 'enabled'
   if (!provider || providerHardBlocked(provider)) return 'blocked'
-  // 不在后端权威集合里：已获得/已赠送已在上面处理，这里只可能是买不起。
+  // 不在后端权威集合里：已获得/已赠送/已下单已在上面处理，这里只可能是买不起。
   if (!giftableIds.has(award.reactionid)) return 'insufficient'
   if (remaining !== null && award.points_cost > remaining) return 'insufficient'
   return 'enabled'

@@ -20,7 +20,6 @@ export interface GameOrdersSectionProps {
 
 export interface GameOrdersSectionEmits {
   (event: 'refresh'): void
-  (event: 'pay', order: GameOrder): void
   (event: 'cancel', order: GameOrder): void
   (event: 'retry', order: GameOrder): void
 }
@@ -65,10 +64,6 @@ export function useGameOrdersSectionLogic(
     emit('refresh')
   }
 
-  function handlePayOrder(order: GameOrder): void {
-    emit('pay', order)
-  }
-
   function handleCancelOrder(order: GameOrder): void {
     emit('cancel', order)
   }
@@ -90,7 +85,6 @@ export function useGameOrdersSectionLogic(
     sectionAlertMessage,
     getOrderBusyKind,
     handleRefresh,
-    handlePayOrder,
     handleCancelOrder,
     handleRetryOrder,
   }

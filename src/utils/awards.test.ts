@@ -46,6 +46,19 @@ describe('awardAvailability', () => {
     expect(result).toBe('gifted')
   })
 
+  it('已下单记录在未获得、未赠送时显示为 ordered，不可继续勾选', () => {
+    const result = awardAvailability({
+      award: award('1', 100),
+      provider: provider(),
+      selected: EMPTY,
+      giftedIds: EMPTY,
+      orderedIds: new Set(['1']),
+      giftableIds: new Set(['1']),
+      remaining: 5000,
+    })
+    expect(result).toBe('ordered')
+  })
+
   it('已选项永远可以取消，即使剩余点数不足', () => {
     const result = awardAvailability({
       award: award('1', 1000),

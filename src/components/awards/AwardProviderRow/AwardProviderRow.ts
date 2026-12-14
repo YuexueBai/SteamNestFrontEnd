@@ -150,7 +150,10 @@ export function useAwardProviderRowLogic(
     const base = `${displayName.value}：${pointsSummaryText.value}`
     const reservedPoints = props.provider.reserved_points
     const withReserved =
-      props.provider.personalized && reservedPoints !== null && !isHardBlocked.value
+      props.provider.personalized &&
+      reservedPoints !== null &&
+      reservedPoints > 0 &&
+      !isHardBlocked.value
         ? `${base}（已占用 ${formatPoints(reservedPoints)} 点）`
         : base
     return dotShortLabel.value ? `${withReserved}（${dotShortLabel.value}）` : withReserved

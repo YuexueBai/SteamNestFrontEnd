@@ -34,6 +34,9 @@ export function useAwardConfirmDialogLogic(
 ) {
   const dialogCardRef = useTemplateRef<HTMLElement>('dialogCardRef')
   const titleId = `${useId()}-dialog-title`
+  const offlineNoticeText =
+    '线下交易模式：订购不提前锁定点数，游戏与荣誉合计最多同时保留 3 笔待审批订单，永不自动过期，确认收款后由管理员按顺序发货。'
+  const confirmButtonLabel = computed(() => (props.submitting ? '订购中…' : '确认订购'))
 
   const targetDisplayName = computed(
     () => props.offer?.target.personaname || props.offer?.target.steam_id || '',
@@ -45,13 +48,13 @@ export function useAwardConfirmDialogLogic(
   const confirmSummaryText = computed(() => {
     const awardCount = props.confirmAwards.length
     if (!awardCount || !props.offer) return ''
-    return `向 ${targetDisplayName.value} 送出以下 ${awardCount} 个荣誉？`
+    return `为 ${targetDisplayName.value} 订购以下 ${awardCount} 个荣誉？`
   })
 
   const priceSummaryLine = computed(() => {
     if (!props.offer) return ''
     const totalCents = listPriceCents(props.selectedPoints, props.offer)
-    const amountText = `实付 ${formatCents(totalCents, props.offer.currency)}`
+    const amountText = `应付 ${formatCents(totalCents, props.offer.currency)}`
     return `共 ${formatPoints(props.selectedPoints)} 点 · ${amountText} · 服务账号 ${providerDisplayName.value}`
   })
 
@@ -68,7 +71,7 @@ export function useAwardConfirmDialogLogic(
   const resultTitle = computed(() => {
     const orderStatus = props.order?.status
     if (orderStatus === 'paid' || orderStatus === 'delivering') return '正在送出'
-    if (orderStatus === 'pending_payment') return '订单已创建'
+    if (orderStatus === 'pending_payment') return '订购已提交'
     if (orderStatus === 'partially_delivered' || orderStatus === 'failed') return '交付未完成'
     return '已送出'
   })
@@ -103,6 +106,8 @@ export function useAwardConfirmDialogLogic(
     titleId,
     confirmSummaryText,
     priceSummaryLine,
+    offlineNoticeText,
+    confirmButtonLabel,
     confirmArtSize,
     confirmAwardRows,
     resultTitle,
