@@ -24,14 +24,14 @@ const {
 
 <template>
   <section
-    class="awards-selection-panel"
+    class="awards-selection-panel sn-panel"
     aria-label="选择荣誉"
     :aria-busy="isInitialLoading"
   >
     <header class="awards-selection-panel__header">
       <div class="awards-selection-panel__toolbar">
         <button
-          class="awards-selection-panel__action-button"
+          class="awards-selection-panel__action-button sn-btn sn-btn--secondary sn-focus"
           type="button"
           :disabled="isToggleActionDisabled"
           @click="handleToggleAll"
@@ -43,7 +43,7 @@ const {
 
     <div
       v-if="isInitialLoading"
-      class="awards-selection-panel__scroll-body"
+      class="sn-scroll-body awards-selection-panel__scroll-body"
       aria-hidden="true"
     >
       <div class="awards-selection-panel__grid">
@@ -53,13 +53,10 @@ const {
 
     <div
       v-else-if="props.awards.length > 0"
-      class="awards-selection-panel__scroll-frame"
-      :class="{
-        'awards-selection-panel__scroll-frame--can-up': canScrollUp,
-        'awards-selection-panel__scroll-frame--can-down': canScrollDown,
-      }"
+      class="sn-scroll-frame awards-selection-panel__scroll-frame"
+      :class="{ 'can-up': canScrollUp, 'can-down': canScrollDown }"
     >
-      <div ref="scrollContainerRef" class="awards-selection-panel__scroll-body">
+      <div ref="scrollContainerRef" class="sn-scroll-body awards-selection-panel__scroll-body">
         <div
           class="awards-selection-panel__grid"
           role="listbox"
@@ -77,10 +74,10 @@ const {
         </div>
       </div>
 
-      <span class="awards-selection-panel__fade awards-selection-panel__fade--top" aria-hidden="true" />
-      <span class="awards-selection-panel__fade awards-selection-panel__fade--bottom" aria-hidden="true" />
-      <span v-if="overflowing" class="awards-selection-panel__scroll-rail" aria-hidden="true">
-        <span class="awards-selection-panel__scroll-thumb" :style="thumbStyle" />
+      <span class="sn-scroll-fade sn-scroll-fade--top sn-scroll-fade--inset" aria-hidden="true" />
+      <span class="sn-scroll-fade sn-scroll-fade--bottom sn-scroll-fade--inset" aria-hidden="true" />
+      <span v-if="overflowing" class="sn-scroll-rail" aria-hidden="true">
+        <span class="sn-scroll-thumb" :style="thumbStyle" />
       </span>
     </div>
 

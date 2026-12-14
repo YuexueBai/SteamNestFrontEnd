@@ -18,7 +18,7 @@
 
 - `src/framework/` 是底座：`BaseDialog`、`RingDotLoader`、`SmartImage`、`ToastHost`、`useAsyncResource`、`useBackoffPolling`、`useOrderCollection`、`useScrollLock`、`useToast`。新业务先复用，不要手写弹窗、轮询、图片回退或滚动锁。
 - `src/composables/` 放业务复用逻辑；`src/stores/` 放唯一状态源；`src/utils/` 放纯函数。
-- 组件按「同名目录 + `.vue` / `.ts` / `.css`」组织，逻辑放 `.ts`，模板只做绑定。
+- 组件按「同名目录 + `.vue` / `.ts` / `.css`」组织，逻辑放 `.ts`，模板只做绑定；跨组件共享样式放 `src/styles/shared.css` 与 `src/styles/orders.css`，组件 `.css` 只留特有布局。
 
 ## 不可破坏的契约
 
@@ -39,4 +39,4 @@
 
 - Code over prose：能用类型、Lint 或测试约束的规则不要写进文档。
 - 注释只写 Why（业务边界、浏览器 / Steam 怪癖、时序前提、性能权衡），不写 What；禁止注释掉的代码。
-- 改架构、命令或契约时同步 `README.md` 与 `AGENTS.md`；`design/` 只放历史留档，不作为现状依据。
+- 改架构、命令或契约时同步 `README.md` 与 `AGENTS.md`。

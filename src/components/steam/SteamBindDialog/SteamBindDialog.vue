@@ -44,7 +44,7 @@ const {
     @close="requestClose"
     @opened="handleDialogOpened"
   >
-    <div class="steam-bind-dialog__body">
+    <div class="steam-bind-dialog__body sn-dialog-surface">
       <SteamBindFlow
         v-if="props.open"
         ref="bindFlowRef"

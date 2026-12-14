@@ -29,7 +29,7 @@ const {
 </script>
 
 <template>
-  <aside class="awards-settle-panel" aria-label="结算">
+  <aside class="awards-settle-panel sn-panel" aria-label="结算">
     <section class="awards-settle-panel__section awards-settle-panel__providers-section">
       <header class="awards-settle-panel__label-row">
         <div class="awards-settle-panel__label-group">
@@ -42,16 +42,13 @@ const {
       </header>
 
       <div
-        class="awards-settle-panel__provider-scroll"
-        :class="{
-          'awards-settle-panel__provider-scroll--can-up': canScrollUp,
-          'awards-settle-panel__provider-scroll--can-down': canScrollDown,
-        }"
+        class="sn-scroll-frame awards-settle-panel__provider-scroll"
+        :class="{ 'can-up': canScrollUp, 'can-down': canScrollDown }"
         :aria-busy="isInitialLoading"
       >
         <div
           v-if="isInitialLoading"
-          class="awards-settle-panel__provider-list"
+          class="sn-scroll-list awards-settle-panel__provider-list"
           aria-hidden="true"
         >
           <span v-for="index in 5" :key="index" class="awards-settle-panel__skeleton" />
@@ -64,7 +61,7 @@ const {
         <div
           v-else
           ref="providerListRef"
-          class="awards-settle-panel__provider-list"
+          class="sn-scroll-list awards-settle-panel__provider-list"
         >
           <div
             class="awards-settle-panel__provider-items"
@@ -90,7 +87,7 @@ const {
 
           <button
             v-if="hasMoreProviders"
-            class="awards-settle-panel__load-more"
+            class="awards-settle-panel__load-more sn-btn sn-focus"
             type="button"
             @click="handleLoadMoreProviders"
           >
@@ -99,15 +96,15 @@ const {
         </div>
 
         <span
-          class="awards-settle-panel__scroll-fade awards-settle-panel__scroll-fade--top"
+          class="sn-scroll-fade sn-scroll-fade--top"
           aria-hidden="true"
         />
         <span
-          class="awards-settle-panel__scroll-fade awards-settle-panel__scroll-fade--bottom"
+          class="sn-scroll-fade sn-scroll-fade--bottom"
           aria-hidden="true"
         />
-        <span v-if="overflowing" class="awards-settle-panel__scroll-rail" aria-hidden="true">
-          <span class="awards-settle-panel__scroll-thumb" :style="thumbStyle" />
+        <span v-if="overflowing" class="sn-scroll-rail" aria-hidden="true">
+          <span class="sn-scroll-thumb" :style="thumbStyle" />
         </span>
       </div>
     </section>

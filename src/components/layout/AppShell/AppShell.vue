@@ -27,7 +27,7 @@ const {
     <VectorFieldBackground />
 
     <header class="app-header">
-      <RouterLink to="/rewards" class="app-brand">SteamNest</RouterLink>
+      <RouterLink to="/rewards" class="app-brand sn-focus sn-focus--3">SteamNest</RouterLink>
     </header>
 
     <main class="app-main">

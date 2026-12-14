@@ -1,157 +1,26 @@
-.award-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 84px;
-  padding: 14px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--sn-step-1, #0f0f10);
-  color: var(--sn-text, #ededed);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
-}
-
-.award-card:hover:not(.award-card--disabled) {
-  background: #151517;
-}
-
-.award-card--selected {
-  background: var(--sn-step-2, #232325);
-}
-
-.award-card--disabled {
-  background: transparent;
-  color: #5c5c60;
-  cursor: default;
-}
-
+.award-card { display:flex; align-items:center; gap:10px; min-height:84px; padding:14px; border-radius:12px; }
+.award-card--selected { background:var(--sn-step-2, #232325); }
+.award-card--disabled { background:transparent; color:#5c5c60; cursor:default; }
 /* 已获得保留原来的透明灰；已赠送与已下单复用柔和石墨卡片底色，避免发黑也避免栅格错位；其余禁用态稍微再淡一点。 */
-.award-card--disabled:not(.award-card--obtained):not(.award-card--gifted):not(.award-card--ordered) {
-  opacity: 0.55;
-}
-
-.award-card--gifted,
-.award-card--ordered {
-  background: var(--sn-bg, #141415);
-  color: var(--sn-text-2, #a1a1a6);
-}
-
-.award-card:focus-visible {
-  outline: 2px solid var(--sn-accent, #e2603c);
-  outline-offset: 2px;
-}
-
-.award-card--disabled:focus-visible {
-  outline: none;
-}
-
-.award-card__info {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-  flex: 1;
-}
-
-.award-card__title {
-  font-size: 14px;
-  font-weight: var(--sn-w-medium, 460);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.award-card__cost {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: var(--sn-w-body, 380);
-  color: var(--sn-text-3, #85858b);
-  font-variant-numeric: tabular-nums;
-}
-
-.award-card--disabled .award-card__cost {
-  color: #5c5c60;
-}
-
-.award-card--gifted .award-card__cost,
-.award-card--ordered .award-card__cost {
-  color: var(--sn-text-3, #85858b);
-}
-
-.award-card__coin {
-  flex: none;
-  width: 13px;
-  height: 13px;
-}
-
+.award-card--disabled:not(.award-card--obtained):not(.award-card--gifted):not(.award-card--ordered) { opacity:0.55; }
+.award-card--gifted, .award-card--ordered { background:var(--sn-bg, #141415); color:var(--sn-text-2, #a1a1a6); }
+.award-card--disabled:focus-visible { outline:none; }
+.award-card__info { display:flex; flex-direction:column; gap:5px; min-width:0; flex:1; }
+.award-card__title { font-size:14px; font-weight:var(--sn-w-medium, 460); line-height:1.35; overflow-wrap:anywhere; }
+.award-card__cost { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:var(--sn-w-body, 380); color:var(--sn-text-3, #85858b); font-variant-numeric:tabular-nums; }
+.award-card--disabled .award-card__cost { color:#5c5c60; }
+.award-card--gifted .award-card__cost, .award-card--ordered .award-card__cost { color:var(--sn-text-3, #85858b); }
+.award-card__coin { flex:none; width:13px; height:13px; }
 /* 禁用/已获得时把官方彩色点数图标压成中性灰，保持原有的弱化层级。 */
-.award-card--disabled .award-card__coin {
-  filter: grayscale(1);
-}
-
+.award-card--disabled .award-card__coin { filter:grayscale(1); }
 /* 已赠送与已下单保留轻度点数图标色彩，与覆灰蒙版的荣誉图标层级保持一致。 */
-.award-card--gifted .award-card__coin,
-.award-card--ordered .award-card__coin {
-  filter: saturate(0.55);
-  opacity: 0.78;
-}
-
-.award-card__reason {
-  font-size: 12px;
-  color: var(--sn-text-3, #85858b);
-}
-
-.award-card__check {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  background: var(--sn-step-3, #2a2a2d);
-  transition: background-color 160ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
-}
-
-.award-card--selected .award-card__check,
-.award-card--ordered .award-card__check {
-  background: var(--sn-success, #4cc38a);
-}
-
-.award-card--gifted .award-card__check {
-  background: var(--sn-accent, #e2603c);
-}
-
-.award-card--selected .award-card__check::after {
-  animation: award-card-tick 300ms var(--sn-step-enter, steps(9, end)) both;
-}
-
-@keyframes award-card-tick {
-  0% {
-    animation-timing-function: steps(6, end);
-    transform: rotate(42deg) scale(0.45);
-    opacity: 0.35;
-  }
-  67% {
-    animation-timing-function: steps(3, end);
-    transform: rotate(42deg) scale(1.12);
-    opacity: 1;
-  }
-  100% {
-    transform: rotate(42deg) scale(1);
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .award-card,
-  .award-card__check {
-    transition: none;
-  }
-
-  .award-card--selected .award-card__check::after {
-    animation: none;
-  }
+.award-card--gifted .award-card__coin, .award-card--ordered .award-card__coin { filter:saturate(0.55); opacity:0.78; }
+.award-card__reason { font-size:12px; color:var(--sn-text-3, #85858b); }
+.award-card__check { flex:none; width:18px; height:18px; border-radius:5px; background:var(--sn-step-3, #2a2a2d); transition:background-color 160ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
+.award-card--selected .award-card__check, .award-card--ordered .award-card__check { background:var(--sn-success, #4cc38a); }
+.award-card--gifted .award-card__check { background:var(--sn-accent, #e2603c); }
+.award-card--selected .award-card__check::after { animation:sn-tick-pop 300ms var(--sn-step-enter, steps(9, end)) both; }
+@media (prefers-reduced-motion:reduce) {
+  .award-card__check { transition:none; }
+  .award-card--selected .award-card__check::after { animation:none; }
 }

@@ -27,7 +27,7 @@ const {
 
 <template>
   <button
-    class="game-card"
+    class="game-card sn-card"
     :class="{
       'is-low-balance': isDefaultBalanceInsufficient,
       'is-loading': loading,

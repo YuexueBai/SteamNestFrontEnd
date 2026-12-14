@@ -38,7 +38,7 @@ const {
 
 <template>
   <div
-    class="award-provider-row"
+    class="award-provider-row sn-focus"
     :class="{
       'award-provider-row--selected': props.selected,
       'award-provider-row--disabled': isHardBlocked,
@@ -81,7 +81,7 @@ const {
 
     <button
       v-if="props.friendAction && isFriendActionButton"
-      class="award-provider-row__friend-btn"
+      class="award-provider-row__friend-btn sn-btn sn-focus"
       :class="friendButtonToneClass"
       type="button"
       :disabled="isHardBlocked || props.friendAction.kind === 'sending'"
@@ -106,7 +106,7 @@ const {
   <!-- 放在 button 外，role="status" 才能作为独立 live region 播报。 -->
   <span
     v-if="props.selected && dotStatusAnnouncement"
-    class="award-provider-row__sr-status"
+    class="sn-sr-only"
     role="status"
     aria-live="polite"
   >

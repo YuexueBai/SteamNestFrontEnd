@@ -248,4 +248,3 @@ const {
   </li>
 </template>
 
-<style scoped src="./AwardOrderItem.css"></style>

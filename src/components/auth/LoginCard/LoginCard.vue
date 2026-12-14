@@ -76,7 +76,7 @@ defineExpose({ focus, reset })
 
 <template>
   <section
-    class="login-card"
+    class="login-card sn-dialog-surface"
     :class="{
       'login-card--flat': props.flat,
       'login-card--embedded': props.embedded,
@@ -88,7 +88,7 @@ defineExpose({ focus, reset })
     <Transition name="login-card-back-fade">
       <button
         v-if="isEmailStep"
-        class="login-card__back-button"
+        class="login-card__back-button sn-icon-btn sn-focus"
         type="button"
         aria-label="返回上一步"
         title="返回上一步"
@@ -123,7 +123,7 @@ defineExpose({ focus, reset })
           <button
             :id="loginTabId"
             ref="loginTabButtonRef"
-            class="login-card__tab"
+            class="login-card__tab sn-focus"
             :class="{ 'login-card__tab--active': !isRegisterMode }"
             type="button"
             role="tab"
@@ -139,7 +139,7 @@ defineExpose({ focus, reset })
           <button
             :id="registerTabId"
             ref="registerTabButtonRef"
-            class="login-card__tab"
+            class="login-card__tab sn-focus"
             :class="{ 'login-card__tab--active': isRegisterMode }"
             type="button"
             role="tab"
@@ -168,8 +168,8 @@ defineExpose({ focus, reset })
                 :id="loginUsernameId"
                 ref="loginUsernameInputRef"
                 v-model="loginForm.username"
-                class="login-card__input"
-                :class="{ 'login-card__input--invalid': isFieldInvalid('username') }"
+                class="login-card__input sn-input"
+                :class="{ 'sn-input--invalid': isFieldInvalid('username') }"
                 type="text"
                 name="username"
                 placeholder="输入用户名"
@@ -196,7 +196,7 @@ defineExpose({ focus, reset })
             />
 
             <label class="login-card__remember">
-              <input v-model="rememberMe" class="sn-tick" type="checkbox" :disabled="isBusy" />
+              <input v-model="rememberMe" class="sn-tick sn-focus" type="checkbox" :disabled="isBusy" />
               <span>记住我</span>
             </label>
 
@@ -215,7 +215,7 @@ defineExpose({ focus, reset })
               <span>{{ alertMessage }}</span>
             </output>
 
-            <button class="login-card__submit" type="submit" :disabled="isBusy">
+            <button class="login-card__submit sn-btn sn-btn--paper sn-focus sn-focus--3" type="submit" :disabled="isBusy">
               <svg
                 v-if="isSubmitting"
                 class="login-card__spinner"
@@ -261,8 +261,8 @@ defineExpose({ focus, reset })
                 :id="registerUsernameId"
                 ref="registerUsernameInputRef"
                 v-model="registerForm.username"
-                class="login-card__input"
-                :class="{ 'login-card__input--invalid': isFieldInvalid('username') }"
+                class="login-card__input sn-input"
+                :class="{ 'sn-input--invalid': isFieldInvalid('username') }"
                 type="text"
                 name="username"
                 placeholder="3-32 位字母、数字、_ . -"
@@ -317,7 +317,7 @@ defineExpose({ focus, reset })
               <span>{{ alertMessage }}</span>
             </output>
 
-            <button class="login-card__submit" type="submit" :disabled="isBusy">
+            <button class="login-card__submit sn-btn sn-btn--paper sn-focus sn-focus--3" type="submit" :disabled="isBusy">
               <svg
                 v-if="isSubmitting"
                 class="login-card__spinner"
@@ -372,8 +372,8 @@ defineExpose({ focus, reset })
                 :id="registerEmailId"
                 ref="registerEmailInputRef"
                 v-model="registerForm.email"
-                class="login-card__input"
-                :class="{ 'login-card__input--invalid': isFieldInvalid('email') }"
+                class="login-card__input sn-input"
+                :class="{ 'sn-input--invalid': isFieldInvalid('email') }"
                 type="email"
                 name="email"
                 inputmode="email"
@@ -393,8 +393,8 @@ defineExpose({ focus, reset })
                   :id="registerCodeId"
                   ref="registerCodeInputRef"
                   v-model="registerForm.verificationCode"
-                  class="login-card__input login-card__code-input"
-                  :class="{ 'login-card__input--invalid': isFieldInvalid('verificationCode') }"
+                  class="login-card__input login-card__code-input sn-input"
+                  :class="{ 'sn-input--invalid': isFieldInvalid('verificationCode') }"
                   type="text"
                   name="verification_code"
                   inputmode="numeric"
@@ -407,7 +407,7 @@ defineExpose({ focus, reset })
                   @input="clearAlert"
                 />
                 <button
-                  class="login-card__code-button"
+                  class="login-card__code-button sn-btn sn-btn--secondary sn-focus"
                   type="button"
                   :disabled="isBusy || cooldownRemaining > 0"
                   @click="requestEmailCode"
@@ -458,7 +458,7 @@ defineExpose({ focus, reset })
               <span>{{ alertMessage }}</span>
             </output>
 
-            <button class="login-card__submit" type="submit" :disabled="isBusy">
+            <button class="login-card__submit sn-btn sn-btn--paper sn-focus sn-focus--3" type="submit" :disabled="isBusy">
               <svg
                 v-if="isSubmitting"
                 class="login-card__spinner"

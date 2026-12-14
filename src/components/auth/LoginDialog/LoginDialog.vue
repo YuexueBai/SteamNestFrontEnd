@@ -37,7 +37,7 @@ const {
   >
     <div class="login-dialog__shell">
       <button
-        class="login-dialog__close-button"
+        class="login-dialog__close-button sn-icon-btn sn-focus"
         type="button"
         aria-label="关闭登录"
         @click="handleClose"

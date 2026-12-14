@@ -67,12 +67,12 @@ const {
         <div class="account-center__workbench">
           <section
             v-if="isAuthenticated"
-            class="account-card"
+            class="account-card sn-panel sn-panel--solid"
             aria-labelledby="steam-account-heading"
           >
             <header class="account-card__header">
               <button
-                class="account-card__back"
+                class="account-card__back sn-btn sn-btn--secondary sn-focus"
                 type="button"
                 aria-label="返回上一页"
                 title="返回"
@@ -122,14 +122,14 @@ const {
               <footer class="account-card__actions">
                 <button
                   v-if="steamBindingStatus === 'bound'"
-                  class="action-button action-button--danger"
+                  class="action-button action-button--danger sn-btn sn-btn--danger sn-focus sn-focus--3"
                   type="button"
                   @click="openUnbindDialog"
                 >
                   解绑 Steam 账号
                 </button>
                 <button
-                  class="action-button action-button--secondary"
+                  class="action-button action-button--secondary sn-btn sn-btn--secondary sn-focus sn-focus--3"
                   type="button"
                   :disabled="isLogoutPending"
                   @click="handleLogout"
@@ -140,10 +140,10 @@ const {
             </div>
           </section>
 
-          <section v-else class="account-card" aria-labelledby="guest-account-heading">
+          <section v-else class="account-card sn-panel sn-panel--solid" aria-labelledby="guest-account-heading">
             <header class="account-card__header">
               <button
-                class="account-card__back"
+                class="account-card__back sn-btn sn-btn--secondary sn-focus"
                 type="button"
                 aria-label="返回上一页"
                 title="返回"
@@ -171,7 +171,7 @@ const {
             </div>
           </section>
 
-          <section class="orders-section" aria-label="订单">
+          <section class="orders-section sn-panel sn-panel--solid" aria-label="订单">
             <nav
               v-if="isAuthenticated"
               class="orders-tabs"
@@ -179,7 +179,7 @@ const {
               aria-label="订单类型"
             >
               <button
-                class="orders-tabs__item"
+                class="orders-tabs__item sn-focus sn-focus--3"
                 type="button"
                 role="tab"
                 :aria-selected="activeOrderTab === 'game'"
@@ -188,7 +188,7 @@ const {
                 游戏赠送
               </button>
               <button
-                class="orders-tabs__item"
+                class="orders-tabs__item sn-focus sn-focus--3"
                 type="button"
                 role="tab"
                 :aria-selected="activeOrderTab === 'award'"

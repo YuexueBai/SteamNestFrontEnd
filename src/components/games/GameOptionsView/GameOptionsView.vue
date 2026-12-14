@@ -57,7 +57,7 @@ const {
 
       <div class="game-options-view__hero-bar">
         <button
-          class="game-options-view__hero-pill game-options-view__back"
+          class="game-options-view__hero-pill game-options-view__back sn-focus"
           type="button"
           aria-label="返回列表"
           title="返回列表 (Esc)"
@@ -69,7 +69,7 @@ const {
 
         <a
           v-if="storeHref"
-          class="game-options-view__hero-pill game-options-view__store-link"
+          class="game-options-view__hero-pill game-options-view__store-link sn-focus"
           :href="storeHref"
           target="_blank"
           rel="noopener noreferrer"
@@ -107,7 +107,7 @@ const {
           <button
             v-for="option in editions"
             :key="option.option_key"
-            class="game-options-view__row"
+            class="game-options-view__row sn-focus"
             :class="{
               'is-selected': isSelected(option),
               'is-muted': isOptionMuted(option),
@@ -155,7 +155,7 @@ const {
             }"
           >
             <button
-              class="game-options-view__row game-options-view__row--bundle"
+              class="game-options-view__row game-options-view__row--bundle sn-focus"
               :class="{ 'is-selected': isSelected(option) }"
               type="button"
               role="radio"
@@ -189,7 +189,7 @@ const {
               <span>{{ bundleQuoteSummary(option).text }}</span>
               <button
                 v-if="bundleQuoteSummary(option).tone === 'error'"
-                class="game-options-view__inline-action"
+                class="game-options-view__inline-action sn-focus"
                 type="button"
                 @click.stop="handleRetryQuote"
               >
@@ -202,7 +202,7 @@ const {
               class="game-options-view__bundle-footer"
             >
               <button
-                class="game-options-view__expand-toggle"
+                class="game-options-view__expand-toggle sn-focus"
                 :class="{ 'is-loading': isQuoteLoadingFor(option) }"
                 type="button"
                 :aria-busy="isQuoteLoadingFor(option)"
@@ -231,7 +231,7 @@ const {
                   <span class="game-options-view__included-name">{{ item.name }}</span>
                   <span
                     v-if="bundleItemOwnershipText(bundleItemOwnership(option, item))"
-                    class="game-options-view__sr-only"
+                    class="sn-sr-only"
                   >
                     （{{ bundleItemOwnershipText(bundleItemOwnership(option, item)) }}）
                   </span>
@@ -273,7 +273,7 @@ const {
           <button
             v-for="option in visibleDlcs"
             :key="option.option_key"
-            class="game-options-view__row"
+            class="game-options-view__row sn-focus"
             :class="{
               'is-selected': isSelected(option),
               'is-muted': isOptionMuted(option),
@@ -306,7 +306,7 @@ const {
 
         <button
           v-if="hasHiddenDlcs"
-          class="game-options-view__show-all"
+          class="game-options-view__show-all sn-focus"
           type="button"
           @click="handleExpandDlcs"
         >

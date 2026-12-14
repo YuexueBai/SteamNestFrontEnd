@@ -19,7 +19,7 @@ const { avatarSources, displayName, safeProfileUrl } = useSteamBindPreviewLogic(
       <span class="steam-bind-preview__steam-id">{{ props.preview.steam_id }}</span>
       <a
         v-if="safeProfileUrl"
-        class="steam-bind-preview__profile-link"
+        class="steam-bind-preview__profile-link sn-focus"
         :href="safeProfileUrl"
         :title="safeProfileUrl"
         target="_blank"

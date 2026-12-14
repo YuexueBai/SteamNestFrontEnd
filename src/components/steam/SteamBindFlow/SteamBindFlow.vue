@@ -64,7 +64,7 @@ defineExpose({ focusInput })
           :id="steamInputId"
           ref="steamInputRef"
           v-model="steamIdentifierInput"
-          class="steam-bind-flow__input"
+          class="steam-bind-flow__input sn-input"
           type="text"
           maxlength="256"
           aria-label="SteamID64 或资料链接"
@@ -82,15 +82,15 @@ defineExpose({ focusInput })
         <p v-if="isBinding" class="steam-bind-flow__busy-note">正在写入绑定，请稍候。</p>
       </div>
 
-      <output v-if="errorMessage" class="steam-bind-flow__alert" role="alert">
-        <span class="steam-bind-flow__alert-mark" aria-hidden="true">!</span>
+      <output v-if="errorMessage" class="steam-bind-flow__alert sn-alert" role="alert">
+        <span class="steam-bind-flow__alert-mark sn-alert-mark" aria-hidden="true">!</span>
         <span>{{ errorMessage }}</span>
       </output>
 
       <footer class="steam-bind-flow__actions">
         <button
           v-if="canReturnToInput"
-          class="steam-bind-flow__button steam-bind-flow__button--ghost steam-bind-flow__back-button"
+          class="steam-bind-flow__button steam-bind-flow__button--ghost steam-bind-flow__back-button sn-btn sn-btn--ghost sn-focus sn-focus--3"
           type="button"
           @click="returnToInput"
         >
@@ -98,7 +98,7 @@ defineExpose({ focusInput })
         </button>
         <button
           v-if="!isPreviewVisible"
-          class="steam-bind-flow__button steam-bind-flow__button--primary"
+          class="steam-bind-flow__button steam-bind-flow__button--primary sn-btn sn-btn--paper sn-focus sn-focus--3"
           type="button"
           :disabled="!canQueryAccount || isRequestBusy"
           :aria-busy="isPreviewing"
@@ -109,7 +109,7 @@ defineExpose({ focusInput })
         <button
           v-else
           ref="confirmButtonRef"
-          class="steam-bind-flow__button steam-bind-flow__button--primary"
+          class="steam-bind-flow__button steam-bind-flow__button--primary sn-btn sn-btn--paper sn-focus sn-focus--3"
           type="button"
           :disabled="isBinding"
           :aria-busy="isBinding"

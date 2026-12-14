@@ -150,7 +150,7 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
             <button
               type="button"
               role="tab"
-              class="community-awards-page__mode-tab"
+              class="community-awards-page__mode-tab sn-focus sn-focus--4"
               :class="{ 'community-awards-page__mode-tab--active': activeTab === 'awards' }"
               :aria-selected="activeTab === 'awards'"
               @click="setActiveTab('awards')"
@@ -160,7 +160,7 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
             <button
               type="button"
               role="tab"
-              class="community-awards-page__mode-tab"
+              class="community-awards-page__mode-tab sn-focus sn-focus--4"
               :class="{ 'community-awards-page__mode-tab--active': activeTab === 'games' }"
               :aria-selected="activeTab === 'games'"
               @click="setActiveTab('games')"
@@ -172,17 +172,17 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
       </header>
 
       <div class="community-awards-page__body">
-        <div v-if="!props.enabled && !isGamesTab" class="community-awards-page__empty-panel">
+        <div v-if="!props.enabled && !isGamesTab" class="community-awards-page__empty-panel sn-panel">
           <p class="community-awards-page__empty-message">社区荣誉暂未开放</p>
         </div>
 
         <template v-else>
-          <div v-if="hasWorkspaceError" class="community-awards-page__empty-panel">
+          <div v-if="hasWorkspaceError" class="community-awards-page__empty-panel sn-panel">
             <p class="community-awards-page__empty-message" role="alert">
               {{ initialErrorMessage }}
             </p>
             <button
-              class="community-awards-page__button community-awards-page__button--primary"
+              class="community-awards-page__button community-awards-page__button--primary sn-btn sn-btn--paper sn-focus sn-focus--3"
               type="button"
               @click="refresh"
             >
@@ -190,7 +190,7 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
             </button>
           </div>
 
-          <div v-else-if="isCatalogEmpty" class="community-awards-page__empty-panel">
+          <div v-else-if="isCatalogEmpty" class="community-awards-page__empty-panel sn-panel">
             <p class="community-awards-page__empty-message">暂无可赠送的荣誉。</p>
           </div>
 
@@ -257,7 +257,7 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
             >
               <template v-if="showGameRefreshEligibilityAction" #providers-actions>
                 <button
-                  class="community-awards-page__friend-action"
+                  class="community-awards-page__friend-action sn-btn sn-btn--secondary sn-focus"
                   type="button"
                   :disabled="isGameEligibilityRefreshing"
                   :aria-busy="isGameEligibilityRefreshing || undefined"
@@ -328,7 +328,7 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
         role="alert"
       >
         {{ showcaseError }}
-        <button class="community-awards-page__inline-retry" type="button" @click="refresh">
+        <button class="community-awards-page__inline-retry sn-focus sn-focus--3" type="button" @click="refresh">
           重试
         </button>
       </p>
@@ -338,7 +338,7 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
         role="alert"
       >
         {{ offerError }}
-        <button class="community-awards-page__inline-retry" type="button" @click="handleRetryOffer">
+        <button class="community-awards-page__inline-retry sn-focus sn-focus--3" type="button" @click="handleRetryOffer">
           重试
         </button>
       </p>

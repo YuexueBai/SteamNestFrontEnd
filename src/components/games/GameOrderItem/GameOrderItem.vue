@@ -203,4 +203,3 @@ const {
   </li>
 </template>
 
-<style scoped src="./GameOrderItem.css"></style>

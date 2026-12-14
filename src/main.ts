@@ -9,6 +9,8 @@ import { useAuthStore } from './stores/auth'
 
 import './styles/graphite.css'
 import './styles/index.css'
+import './styles/shared.css'
+import './styles/orders.css'
 
 const pinia = createPinia()
 const authStore = useAuthStore(pinia)

@@ -9,5 +9,3 @@ const { statusLabel, statusTone } = useGiftStatusPillLogic(props)
 <template>
   <span class="gift-status-pill" :class="`is-${statusTone}`">{{ statusLabel }}</span>
 </template>
-
-<style scoped src="./GiftStatusPill.css"></style>

@@ -31,7 +31,7 @@ const {
 
 <template>
   <button
-    class="award-card"
+    class="award-card sn-card"
     :class="{
       'award-card--selected': isSelected,
       'award-card--disabled': isDisabled,

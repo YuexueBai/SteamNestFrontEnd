@@ -61,14 +61,14 @@ const {
     @close="handleRequestClose"
     @opened="handleDialogOpened"
   >
-    <div class="game-purchase-dialog__panel">
+    <div class="game-purchase-dialog__panel sn-dialog-surface">
       <header class="game-purchase-dialog__header">
         <h2 :id="titleElementId" class="game-purchase-dialog__title">
           {{ isResultStep ? resultTitle : '确认订购' }}
         </h2>
         <button
           ref="closeButtonElement"
-          class="game-purchase-dialog__close"
+          class="game-purchase-dialog__close sn-icon-btn sn-focus"
           type="button"
           aria-label="关闭"
           :disabled="props.submitting"
@@ -138,7 +138,7 @@ const {
         <footer class="game-purchase-dialog__actions">
           <button
             ref="resultCloseButtonElement"
-            class="game-purchase-dialog__button is-paper"
+            class="game-purchase-dialog__button is-paper sn-btn sn-btn--paper sn-focus sn-focus--3"
             type="button"
             @click="handleRequestClose"
           >
@@ -160,13 +160,13 @@ const {
       </div>
 
       <div v-else-if="hasDetailError" class="game-purchase-dialog__body">
-        <p class="game-purchase-dialog__alert" role="alert">
-          <span class="game-purchase-dialog__alert-mark" aria-hidden="true">!</span>
+        <p class="game-purchase-dialog__alert sn-alert" role="alert">
+          <span class="game-purchase-dialog__alert-mark sn-alert-mark" aria-hidden="true">!</span>
           <span>{{ detailErrorMessage }}</span>
         </p>
         <div class="game-purchase-dialog__retry">
           <button
-            class="game-purchase-dialog__button is-secondary"
+            class="game-purchase-dialog__button is-secondary sn-btn sn-btn--secondary sn-focus sn-focus--3"
             type="button"
             @click="handleRetryLoad"
           >
@@ -202,8 +202,8 @@ const {
           </span>
         </div>
 
-        <p v-if="quoteBlockedMessage" class="game-purchase-dialog__alert" role="alert">
-          <span class="game-purchase-dialog__alert-mark" aria-hidden="true">!</span>
+        <p v-if="quoteBlockedMessage" class="game-purchase-dialog__alert sn-alert" role="alert">
+          <span class="game-purchase-dialog__alert-mark sn-alert-mark" aria-hidden="true">!</span>
           <span>{{ quoteBlockedMessage }}</span>
         </p>
 
@@ -232,15 +232,15 @@ const {
           </div>
         </dl>
 
-        <p v-if="props.error" class="game-purchase-dialog__alert" role="alert">
-          <span class="game-purchase-dialog__alert-mark" aria-hidden="true">!</span>
+        <p v-if="props.error" class="game-purchase-dialog__alert sn-alert" role="alert">
+          <span class="game-purchase-dialog__alert-mark sn-alert-mark" aria-hidden="true">!</span>
           <span>{{ props.error }}</span>
         </p>
       </div>
 
         <footer class="game-purchase-dialog__actions">
           <button
-            class="game-purchase-dialog__button is-secondary"
+            class="game-purchase-dialog__button is-secondary sn-btn sn-btn--secondary sn-focus sn-focus--3"
             type="button"
             :disabled="props.submitting"
             @click="handleRequestClose"
@@ -248,7 +248,7 @@ const {
             取消
           </button>
           <button
-            class="game-purchase-dialog__button is-paper"
+            class="game-purchase-dialog__button is-paper sn-btn sn-btn--paper sn-focus sn-focus--3"
             type="button"
             :disabled="!canConfirmPurchase"
             :aria-busy="props.submitting"

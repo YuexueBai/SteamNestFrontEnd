@@ -94,13 +94,10 @@ const {
       </div>
 
       <div
-        class="game-orders-section__scroll-frame"
-        :class="{
-          'game-orders-section__scroll-frame--can-up': canScrollUp,
-          'game-orders-section__scroll-frame--can-down': canScrollDown,
-        }"
+        class="sn-scroll-frame game-orders-section__scroll-frame"
+        :class="{ 'can-up': canScrollUp, 'can-down': canScrollDown }"
       >
-        <div ref="scrollBody" class="game-orders-section__scroll-body">
+        <div ref="scrollBody" class="sn-scroll-body game-orders-section__scroll-body">
           <ul class="game-orders-section__list">
             <GameOrderItem
               v-for="order in props.items"
@@ -114,10 +111,10 @@ const {
           </ul>
         </div>
 
-        <span class="game-orders-section__fade game-orders-section__fade--top" aria-hidden="true" />
-        <span class="game-orders-section__fade game-orders-section__fade--bottom" aria-hidden="true" />
-        <span v-if="isScrollOverflowing" class="game-orders-section__rail" aria-hidden="true">
-          <span class="game-orders-section__thumb" :style="scrollThumbStyle" />
+        <span class="sn-scroll-fade sn-scroll-fade--top" aria-hidden="true" />
+        <span class="sn-scroll-fade sn-scroll-fade--bottom" aria-hidden="true" />
+        <span v-if="isScrollOverflowing" class="sn-scroll-rail" aria-hidden="true">
+          <span class="sn-scroll-thumb" :style="scrollThumbStyle" />
         </span>
       </div>
     </template>
@@ -126,4 +123,3 @@ const {
   </section>
 </template>
 
-<style scoped src="./GameOrdersSection.css"></style>

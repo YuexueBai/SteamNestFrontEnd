@@ -102,4 +102,5 @@ npm run dev:joint    # 同时拉起 Python 后端、Rust 商店读核心与前�
 - 勾选/选中标记统一用全局 `.sn-tick`：组件只负责底色、尺寸与动效，勾号由 `::after` 自动居中，不要手写 `left/top` 偏移。
 - 原生 `<dialog>` 必须写 `width: fit-content`（不能用 `width: auto`）：fixed 定位下 `auto` 会撑满视口，`margin: auto` 失效导致面板贴左。
 - 渐进式可用：页面框架先渲染；loading / error 下沉到面板；已有数据时刷新不阻塞输入；图片先占位后替换。
-- `design/` 下为历史设计与交互留档（均带 `Status` 标注），不参与构建；`docs/` 只保留现行运维与规则文档。
+- 共享样式（面板、滚动指示、订单、按钮、输入框等）集中在 `src/styles/shared.css` 与 `src/styles/orders.css`；组件 `.css` 只保留组件特有布局。
+- `docs/` 只保留现行运维与规则文档。

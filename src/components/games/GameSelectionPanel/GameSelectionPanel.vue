@@ -78,7 +78,7 @@ const {
 
 <template>
   <section
-    class="game-selection-panel"
+    class="game-selection-panel sn-panel"
     :class="{ 'game-selection-panel--embedded': props.embedded }"
     :aria-labelledby="props.embedded ? undefined : headingId"
     :aria-label="props.embedded ? '选择游戏' : undefined"
@@ -132,7 +132,7 @@ const {
           />
           <button
             v-if="hasSearchInput"
-            class="game-selection-panel__clear-button"
+            class="game-selection-panel__clear-button sn-icon-btn sn-focus"
             type="button"
             aria-label="清空输入"
             title="清空输入"
@@ -152,13 +152,13 @@ const {
               <path d="m6 6 12 12" />
             </svg>
           </button>
-          <button class="game-selection-panel__search-submit" type="submit">搜索</button>
+          <button class="game-selection-panel__search-submit sn-btn sn-btn--secondary sn-focus" type="submit">搜索</button>
         </form>
 
         <Transition name="game-selection-cancel">
           <button
             v-if="props.mode === 'search'"
-            class="game-selection-panel__reset-button"
+            class="game-selection-panel__reset-button sn-btn sn-focus"
             type="button"
             aria-label="退出搜索并返回推荐"
             @click="handleShowFeatured"
@@ -175,23 +175,23 @@ const {
 
     <p v-if="hasIncrementalError && !props.requiresAuth && !props.shopClosed && !props.isInOptionsView" class="game-selection-panel__alert" role="alert">
       <span>{{ props.error }}</span>
-      <button class="game-selection-panel__inline-retry" type="button" @click="handleRetry">
+      <button class="game-selection-panel__inline-retry sn-focus sn-focus--3" type="button" @click="handleRetry">
         重试
       </button>
     </p>
 
     <div
-      class="game-selection-panel__scroll-frame"
+      class="sn-scroll-frame game-selection-panel__scroll-frame"
       :class="{ 'can-up': canScrollUp, 'can-down': canScrollDown }"
       :aria-busy="isInitialLoading || props.shopPending"
     >
       <div
         ref="scrollBodyElement"
-        class="game-selection-panel__scroll-body"
+        class="sn-scroll-body game-selection-panel__scroll-body"
       >
         <div v-if="props.requiresAuth" class="game-selection-panel__empty">
           <p class="game-selection-panel__empty-text">登录后浏览可赠送的游戏。</p>
-          <button class="game-selection-panel__empty-retry" type="button" @click="handleLogin">
+          <button class="game-selection-panel__empty-retry sn-btn sn-btn--paper sn-focus sn-focus--3" type="button" @click="handleLogin">
             登录
           </button>
         </div>
@@ -199,7 +199,7 @@ const {
         <div v-else-if="props.shopClosed" class="game-selection-panel__empty">
           <p class="game-selection-panel__empty-text">游戏出售服务暂未开放。</p>
           <button
-            class="game-selection-panel__empty-retry"
+            class="game-selection-panel__empty-retry sn-btn sn-btn--paper sn-focus sn-focus--3"
             type="button"
             @click="handleRecheckFeatures"
           >
@@ -232,7 +232,7 @@ const {
 
         <div v-else-if="isEmptyError" class="game-selection-panel__empty">
           <p class="game-selection-panel__empty-text" role="alert">{{ props.error }}</p>
-          <button class="game-selection-panel__empty-retry" type="button" @click="handleRetry">
+          <button class="game-selection-panel__empty-retry sn-btn sn-btn--paper sn-focus sn-focus--3" type="button" @click="handleRetry">
             重试
           </button>
         </div>
@@ -250,7 +250,7 @@ const {
 
           <div v-if="hasMoreGames" class="game-selection-panel__load-more">
             <button
-              class="game-selection-panel__load-more-button"
+              class="game-selection-panel__load-more-button sn-btn sn-focus"
               type="button"
               @click="handleLoadMoreGames"
             >
@@ -264,10 +264,10 @@ const {
         </div>
       </div>
 
-      <span class="game-selection-panel__fade is-top" aria-hidden="true" />
-      <span class="game-selection-panel__fade is-bottom" aria-hidden="true" />
-      <span v-if="isScrollOverflowing" class="game-selection-panel__rail" aria-hidden="true">
-        <span class="game-selection-panel__thumb" :style="scrollThumbStyle" />
+      <span class="sn-scroll-fade sn-scroll-fade--top sn-scroll-fade--inset" aria-hidden="true" />
+      <span class="sn-scroll-fade sn-scroll-fade--bottom sn-scroll-fade--inset" aria-hidden="true" />
+      <span v-if="isScrollOverflowing" class="sn-scroll-rail" aria-hidden="true">
+        <span class="sn-scroll-thumb" :style="scrollThumbStyle" />
       </span>
     </div>
   </section>

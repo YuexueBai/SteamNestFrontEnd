@@ -76,7 +76,7 @@ const {
 
         <footer class="award-confirm-dialog__actions">
           <button
-            class="award-confirm-dialog__button award-confirm-dialog__button--primary"
+            class="award-confirm-dialog__button award-confirm-dialog__button--primary sn-btn sn-btn--paper sn-focus sn-focus--3"
             type="button"
             :disabled="props.submitting"
             @click="handleConfirmClick"
@@ -131,7 +131,7 @@ const {
 
         <footer class="award-confirm-dialog__actions award-confirm-dialog__actions--end">
           <button
-            class="award-confirm-dialog__button award-confirm-dialog__button--primary"
+            class="award-confirm-dialog__button award-confirm-dialog__button--primary sn-btn sn-btn--paper sn-focus sn-focus--3"
             type="button"
             @click="handleCloseRequest"
           >

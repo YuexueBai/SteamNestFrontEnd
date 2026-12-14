@@ -35,8 +35,8 @@ defineExpose({ focus })
       <input
         :id="props.id"
         ref="passwordInputRef"
-        class="password-field__input"
-        :class="{ 'password-field__input--invalid': props.invalid }"
+        class="password-field__input sn-input"
+        :class="{ 'sn-input--invalid': props.invalid }"
         :type="isPasswordVisible ? 'text' : 'password'"
         :value="props.modelValue"
         :name="props.name"
@@ -48,7 +48,7 @@ defineExpose({ focus })
         @input="handlePasswordInput"
       />
       <button
-        class="password-field__toggle-button"
+        class="password-field__toggle-button sn-focus"
         type="button"
         :aria-label="isPasswordVisible ? '隐藏密码' : '显示密码'"
         :aria-pressed="isPasswordVisible"

@@ -38,7 +38,7 @@ defineExpose({ focusBind })
 <template>
   <section
     ref="containerRef"
-    class="awards-target-bar"
+    class="awards-target-bar sn-focus"
     :class="{ 'awards-target-bar--link': isProfileLink }"
     :role="isProfileLink ? 'link' : undefined"
     :tabindex="isProfileLink ? 0 : undefined"
@@ -54,7 +54,7 @@ defineExpose({ focusBind })
     <div v-else-if="props.mode === 'anonymous'" class="awards-target-bar__row">
       <span class="awards-target-bar__dot awards-target-bar__dot--accent" aria-hidden="true" />
       <span class="awards-target-bar__actions">
-        <button class="awards-target-bar__button" type="button" @click="handleLoginClick">
+        <button class="awards-target-bar__button sn-btn sn-btn--paper sn-focus sn-focus--3" type="button" @click="handleLoginClick">
           登录
         </button>
       </span>
@@ -64,7 +64,7 @@ defineExpose({ focusBind })
       <RouterLink
         v-if="props.avatarTo"
         :to="props.avatarTo"
-        class="awards-target-bar__avatar-link"
+        class="awards-target-bar__avatar-link sn-focus"
         aria-label="前往账号中心"
         title="前往账号中心"
       >
@@ -99,7 +99,7 @@ defineExpose({ focusBind })
       <span class="awards-target-bar__actions">
         <button
           v-if="isError"
-          class="awards-target-bar__button awards-target-bar__button--quiet"
+          class="awards-target-bar__button awards-target-bar__button--quiet sn-btn sn-btn--secondary sn-focus sn-focus--3"
           type="button"
           @click="handleRetryClick"
         >
@@ -108,7 +108,7 @@ defineExpose({ focusBind })
         <template v-else-if="isUnbound">
           <button
             v-if="errorMessage"
-            class="awards-target-bar__button awards-target-bar__button--quiet"
+            class="awards-target-bar__button awards-target-bar__button--quiet sn-btn sn-btn--secondary sn-focus sn-focus--3"
             type="button"
             @click="handleRetryClick"
           >
@@ -116,7 +116,7 @@ defineExpose({ focusBind })
           </button>
           <button
             ref="bindButtonRef"
-            class="awards-target-bar__button"
+            class="awards-target-bar__button sn-btn sn-btn--paper sn-focus sn-focus--3"
             type="button"
             @click="handleBindClick"
           >
