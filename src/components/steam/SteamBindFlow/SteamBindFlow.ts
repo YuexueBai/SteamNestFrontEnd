@@ -42,7 +42,7 @@ export function useSteamBindFlowLogic(props: Readonly<Required<SteamBindFlowProp
   const canReturnToInput = computed(() => currentStep.value === 'preview')
   const trimmedIdentifier = computed(() => steamIdentifierInput.value.trim())
   const canQueryAccount = computed(() => currentStep.value === 'input' && trimmedIdentifier.value.length > 0)
-  function focusInput(): void { void nextTick(() => steamInputRef.value?.focus()) }
+  function focusInput(): void { void nextTick().then(() => steamInputRef.value?.focus()) }
   watch(isBinding, (busy) => callbacks.onBusyChange(busy))
   onMounted(() => {
     if (props.autofocus) focusInput()
@@ -83,7 +83,7 @@ export function useSteamBindFlowLogic(props: Readonly<Required<SteamBindFlowProp
       }
       errorMessage.value = errorMessageOf(caught)
       currentStep.value = 'input'
-      void nextTick(() => steamInputRef.value?.focus())
+      void nextTick().then(() => steamInputRef.value?.focus())
     }
   }
   async function confirmBind(): Promise<void> {
@@ -109,7 +109,7 @@ export function useSteamBindFlowLogic(props: Readonly<Required<SteamBindFlowProp
       }
       errorMessage.value = errorMessageOf(caught)
       currentStep.value = 'preview'
-      void nextTick(() => confirmButtonRef.value?.focus())
+      void nextTick().then(() => confirmButtonRef.value?.focus())
     }
   }
   function returnToInput(): void {
@@ -117,7 +117,7 @@ export function useSteamBindFlowLogic(props: Readonly<Required<SteamBindFlowProp
     currentStep.value = 'input'
     previewAccount.value = null
     errorMessage.value = ''
-    void nextTick(() => steamInputRef.value?.focus())
+    void nextTick().then(() => steamInputRef.value?.focus())
   }
   const requestCancel = (): void => {
     if (!isBinding.value) callbacks.onCancel()

@@ -119,7 +119,7 @@ export function useAccountCenterPageLogic() {
     const wasBound = steamBindingStore.status === 'bound'
     const account = await identityGate.promptBind({ context: 'account' })
     if (account && !wasBound) showNotification('Steam 账号绑定成功。')
-    if (account || authStore.isAuthenticated) void nextTick(() => targetBarRef.value?.focusBind())
+    if (account || authStore.isAuthenticated) void nextTick().then(() => targetBarRef.value?.focusBind())
   }
   function openUnbindDialog(): void {
     unbindErrorMessage.value = ''

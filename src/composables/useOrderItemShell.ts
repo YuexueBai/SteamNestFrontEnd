@@ -16,7 +16,7 @@ export function appendOrderTimeRow(rows: OrderDetailRow[], label: string, value:
 export function formatRefundReason(rawValue: string | null | undefined): string {
   const raw = rawValue?.trim()
   if (!raw) return ''
-  return backendMessage(raw) ?? (/[一-鿿]/.test(raw) ? raw : '已按订单规则原路退款')
+  return backendMessage(raw) ?? (/[\u4e00-\u9fff]/.test(raw) ? raw : '已按订单规则原路退款')
 }
 export interface OrderItemShellCallbacks {
   onCancel: () => void

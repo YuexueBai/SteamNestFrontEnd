@@ -415,7 +415,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   function restoreFocus(): void {
     const target = lastFocused
     lastFocused = null
-    void nextTick(() => { if (target?.isConnected) target.focus() })
+    void nextTick().then(() => { if (target?.isConnected) target.focus() })
   }
   function openConfirm(): void {
     if (!selectionValid.value || !offer.value || !currentProvider.value) return

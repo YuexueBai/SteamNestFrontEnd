@@ -46,7 +46,7 @@ export function useAppShellLogic() {
   watch(() => authStore.unauthorizedSignal, () => {
     steamBindingStore.clear()
     settleSteamBindDialog(null)
-    void nextTick(() => void openLogin())
+    void nextTick().then(() => { void openLogin() })
   })
   function settleLoginDialog(loginSucceeded: boolean): void {
     resolvePendingLogin?.(loginSucceeded)

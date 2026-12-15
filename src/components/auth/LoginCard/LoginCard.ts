@@ -116,7 +116,7 @@ export function useLoginCardLogic(props: Readonly<Required<LoginCardProps>>, cal
   }
   function scheduleFocus(fieldName: AuthFieldName, waitForStepTransition = false): void {
     pendingFocusField = fieldName
-    if (!waitForStepTransition || stepTransitionName.value === '') void nextTick(() => flushPendingFocus())
+    if (!waitForStepTransition || stepTransitionName.value === '') void nextTick().then(() => flushPendingFocus())
   }
   async function focusFirstField(): Promise<void> {
     await nextTick()
@@ -132,7 +132,7 @@ export function useLoginCardLogic(props: Readonly<Required<LoginCardProps>>, cal
       clearAlert()
       callbacks.onTabChange(targetTab)
     }
-    if (shouldMoveFocus) void nextTick(() => (targetTab === 'login' ? loginTabButtonRef.value : registerTabButtonRef.value)?.focus())
+    if (shouldMoveFocus) void nextTick().then(() => (targetTab === 'login' ? loginTabButtonRef.value : registerTabButtonRef.value)?.focus())
   }
   function handleTabKeydown(event: KeyboardEvent): void {
     if (!props.allowRegister || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
@@ -151,7 +151,7 @@ export function useLoginCardLogic(props: Readonly<Required<LoginCardProps>>, cal
     markInvalidFields(fields)
     const target = fields[0] ?? options.fallback ?? (isEmailStep.value ? 'email' : 'username')
     if (options.waitForStepTransition) scheduleFocus(target, true)
-    else void nextTick(() => focusField(target))
+    else void nextTick().then(() => focusField(target))
   }
   function failValidation(message: string, fieldNames: AuthFieldName[]): void {
     applyFieldError(message, fieldNames)
@@ -166,7 +166,7 @@ export function useLoginCardLogic(props: Readonly<Required<LoginCardProps>>, cal
       } else if (requestError.status === 401 || requestError.status === 409) matchedFields = fallbackFields
       setAlert(requestError.message, 'error')
       markInvalidFields(matchedFields)
-      if (matchedFields.length > 0) void nextTick(() => focusField(matchedFields[0] ?? 'username'))
+      if (matchedFields.length > 0) void nextTick().then(() => focusField(matchedFields[0] ?? 'username'))
       return
     }
     setAlert('请求失败，请稍后重试。', 'error')

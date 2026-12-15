@@ -81,7 +81,7 @@ export function useProgressiveList<T>(options: UseProgressiveListOptions<T>): Pr
   function scheduleUnderflowCheck(): void {
     fillTimer = clearTimer(fillTimer)
     if (disposed || !hasMore.value || autoFillSteps >= MAX_AUTO_FILL_STEPS) return
-    void nextTick(() => {
+    void nextTick().then(() => {
       if (disposed || !hasMore.value || !isUnderflowing()) return
       fillTimer = clearTimer(fillTimer)
       const elapsed = Date.now() - lastLoadAt
