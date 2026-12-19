@@ -17,5 +17,6 @@ export interface GameOrder {
 export interface CreateGameOrderPayload {
   appId?: number | null; itemType?: PurchaseItemType; packageId?: number | null; bundleId?: number | null
   targetAppId?: number | null; optionName?: string | null; quoteId?: string | null; providerSteamId?: string | null
+  ownedSnapshotId?: string | null
 }
 export type GameOrderActionKind = 'cancel' | 'retry'

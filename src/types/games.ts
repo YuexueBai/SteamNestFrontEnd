@@ -25,10 +25,12 @@ export interface GamePurchaseOption {
   purchasable: boolean | null; purchase_block_reason: string | null
 }
 export interface GameStorePageOptionGroups { editions: GamePurchaseOption[]; bundles: GamePurchaseOption[]; dlcs: GamePurchaseOption[] }
+export type HydrationState = 'ready' | 'pending' | 'error'
+export interface GameStorePageHydration { bundles: HydrationState; dlcs: HydrationState }
 export interface GameStorePageOptions {
   app_id: number; name: string; header_image: string | null; short_description: string | null
   store_url: string | null; is_multi_option: boolean; default_option_key: string | null
-  preselected_option_key?: string | null; groups: GameStorePageOptionGroups
+  preselected_option_key?: string | null; hydration?: GameStorePageHydration; groups: GameStorePageOptionGroups
 }
 export interface GameQuotedPackage { package_id: number; base_cents: number; discount_cents: number; final_cents: number }
 export interface GameGiftQuote {

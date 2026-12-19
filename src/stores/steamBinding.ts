@@ -18,27 +18,38 @@ export const useSteamBindingStore = defineStore('steamBinding', () => {
   const auth = useAuthStore()
   let loadPromise: Promise<void> | null = null
   let generation = 0
-  function accessToken(): string | null { return auth.session?.accessToken ?? null }
-  function setBound(next: SteamAccount): void {
+  function accessToken(): string | null { return auth.validatedSession?.accessToken ?? null }
+  /** 任何新状态写入都以代次作废在途请求，旧响应不得覆盖更新的绑定事实。 */
+  function invalidateInFlight(): number {
+    generation += 1
+    loadPromise = null
+    return generation
+  }
+  function applyBound(next: SteamAccount): void {
     account.value = next
     status.value = 'bound'
     error.value = ''
   }
-  function setUnbound(): void {
+  function applyUnbound(): void {
     account.value = null
     status.value = 'unbound'
     error.value = ''
   }
+  function setBound(next: SteamAccount): void {
+    invalidateInFlight()
+    applyBound(next)
+  }
+  function setUnbound(): void {
+    invalidateInFlight()
+    applyUnbound()
+  }
   function clear(): void {
-    generation += 1
-    loadPromise = null
+    invalidateInFlight()
     account.value = null
     status.value = 'idle'
     error.value = ''
   }
-  async function runLoad(myGeneration: number): Promise<void> {
-    const token = accessToken()
-    if (!token) return void (clear())
+  async function runLoad(token: string, myGeneration: number): Promise<void> {
     status.value = 'loading'
     error.value = ''
     try {
@@ -55,9 +66,14 @@ export const useSteamBindingStore = defineStore('steamBinding', () => {
     }
   }
   function load(force = false): Promise<void> {
+    const token = accessToken()
+    if (!token) {
+      clear()
+      return Promise.resolve()
+    }
     if (loadPromise && !force) return loadPromise
-    const myGeneration = ++generation
-    const task = runLoad(myGeneration)
+    const myGeneration = invalidateInFlight()
+    const task = runLoad(token, myGeneration)
     loadPromise = task
     void task.finally(() => {
       if (loadPromise === task) loadPromise = null
@@ -70,15 +86,18 @@ export const useSteamBindingStore = defineStore('steamBinding', () => {
       clear()
       throw new ApiError(SESSION_EXPIRED, 401)
     }
+    const myGeneration = invalidateInFlight()
     try {
       const next = await bindSteamAccount(token, steamId)
-      setBound(next)
+      if (myGeneration === generation) applyBound(next)
       return next
     } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 401) clear()
-      else if (caught instanceof ApiError && caught.status === 409) {
-        // 409「当前账号已绑定」时刷新真实状态，再把错误交给调用方。
-        await load(true)
+      if (myGeneration === generation) {
+        if (caught instanceof ApiError && caught.status === 401) clear()
+        else if (caught instanceof ApiError && caught.status === 409) {
+          // 409「当前账号已绑定」时刷新真实状态，再把错误交给调用方。
+          await load(true)
+        }
       }
       throw caught
     }
@@ -89,11 +108,12 @@ export const useSteamBindingStore = defineStore('steamBinding', () => {
       clear()
       throw new ApiError(SESSION_EXPIRED, 401)
     }
+    const myGeneration = invalidateInFlight()
     try {
       await unbindSteamAccount(token)
-      setUnbound()
+      if (myGeneration === generation) applyUnbound()
     } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 401) clear()
+      if (myGeneration === generation && caught instanceof ApiError && caught.status === 401) clear()
       throw caught
     }
   }

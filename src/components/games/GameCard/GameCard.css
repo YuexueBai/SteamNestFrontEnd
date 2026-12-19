@@ -1,6 +1,5 @@
 .game-card { display:flex; flex-direction:column; padding:0; border-radius:12px; overflow:hidden; font-variant-numeric:tabular-nums; transition:background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)), transform 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
 .game-card.is-low-balance .game-card__price-current { color:var(--sn-text-2, #a1a1a6); }
-.game-card.is-loading { cursor:progress; }
 /* 鼠标点选用 success 绿，键盘 Tab 焦点用设计的余烬橙。 */
 .game-card:focus { outline:2px solid var(--sn-success, #4cc38a); outline-offset:2px; }
 .game-card:focus-visible { outline:2px solid var(--sn-accent, #e2603c); outline-offset:2px; }
@@ -13,10 +12,6 @@
 .game-card__price-current { color:var(--sn-text, #ededed); font-weight:var(--sn-w-medium, 460); }
 .game-card__discount { padding:1px 5px; border-radius:4px; background:var(--sn-success-soft, rgba(76, 195, 138, 0.12)); color:var(--sn-success, #4cc38a); font-size:11px; line-height:1.4; }
 .game-card__block-reason { color:var(--sn-danger-text, #f0a3a6); font-size:12px; line-height:1.5; }
-.game-card__loading-overlay { position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border-radius:inherit; background:rgba(15, 15, 16, 0.78); pointer-events:none; }
-.game-card__loading-label { color:var(--sn-text-2, #a1a1a6); font-size:12px; line-height:1.4; letter-spacing:0.01em; }
-.game-card-loading-enter-active, .game-card-loading-leave-active { transition:opacity 180ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
-.game-card-loading-enter-from, .game-card-loading-leave-to { opacity:0; }
 @media (prefers-reduced-motion:reduce) {
-  .game-card, .game-card-loading-enter-active, .game-card-loading-leave-active { transition:none; }
+  .game-card { transition:none; }
 }

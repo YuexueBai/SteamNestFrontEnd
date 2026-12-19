@@ -5,7 +5,7 @@ import type { GameGiftQuote } from '@/types/games'
 import { type GamePurchaseDialogProps, useGamePurchaseDialogLogic } from './GamePurchaseDialog'
 
 const props = withDefaults(defineProps<GamePurchaseDialogProps>(), {
-  option: null, quote: null, quoteStatus: 'idle', quoteError: '', serviceName: '', order: null,
+  option: null, quote: null, quoteStatus: 'idle', quoteError: '', quoteRequired: true, serviceName: '', order: null,
 })
 const emit = defineEmits<{ close: []; submit: [quote: GameGiftQuote | null]; 'retry-quote': [] }>()
 const {

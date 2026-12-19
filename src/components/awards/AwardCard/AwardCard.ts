@@ -9,9 +9,11 @@ export interface AwardCardProps {
   state?: AwardAvailability
 }
 export type AwardCardEmit = { toggle: [reactionid: string] }
-const UNAVAILABLE_REASONS: Partial<Record<AwardAvailability, string>> = {
-  obtained: '已获得',
+const RIBBON_LABELS: Partial<Record<AwardAvailability, string>> = {
   ordered: '已下单',
+  gifted: '已赠送',
+}
+const UNAVAILABLE_REASONS: Partial<Record<AwardAvailability, string>> = {
   insufficient: '点数不足',
   blocked: '账号不可用',
 }
@@ -26,14 +28,15 @@ export function useAwardCardLogic(
   const isSelected = computed(() => props.selected && props.state === 'enabled')
   const isGifted = computed(() => props.state === 'gifted')
   const isOrdered = computed(() => props.state === 'ordered')
+  const ribbonLabel = computed(() => RIBBON_LABELS[props.state] ?? '')
   const unavailableReason = computed(() => UNAVAILABLE_REASONS[props.state] ?? '')
   const cardAriaLabel = computed(() => {
-    const reason = isGifted.value ? '已赠送' : unavailableReason.value
+    const reason = ribbonLabel.value || unavailableReason.value
     return `${awardLabel.value}，${props.award.points_cost} 点${reason ? `，${reason}` : ''}`
   })
   return {
-    awardLabel, isHovered, isDisabled, isSelected, isObtained: computed(() => props.state === 'obtained'),
-    isGifted, isOrdered, unavailableReason, formattedPoints: computed(() => formatPoints(props.award.points_cost)),
+    awardLabel, isHovered, isDisabled, isSelected,
+    isGifted, isOrdered, ribbonLabel, unavailableReason, formattedPoints: computed(() => formatPoints(props.award.points_cost)),
     cardAriaLabel,
     handleMouseEnter: () => {
       isHovered.value = true

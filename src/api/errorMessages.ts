@@ -26,7 +26,7 @@ const CODE_MESSAGES: Record<string, string> = {
   // 服务账号、社区荣誉与游戏商店
   service_account_disabled: '所选服务账号暂未启用，请重新选择。', provider_not_enabled: '所选服务账号暂未启用，请重新选择。', award_providers_not_configured: '服务器未配置服务账号，暂时无法使用该服务。',
   award_catalog_unavailable: '暂时无法读取社区荣誉目录，请稍后重试。', profile_not_found: '未找到该 Steam 资料，请检查绑定账号是否正确。', profile_private: '收礼的 Steam 资料必须设为公开，且社区资料可见性为公开。',
-  no_awards_remaining: '当前 Steam 账号已获得全部可赠送的社区奖励。', no_awards_selected: '请至少选择一个社区奖励。', award_unavailable: '部分所选社区奖励已不可赠送，请重新查询后再下单。',
+  no_awards_remaining: '当前没有可赠送的社区奖励。', no_awards_selected: '请至少选择一个社区奖励。', award_unavailable: '部分所选社区奖励已不可赠送，请重新查询后再下单。',
   unfinished_order: '已有未完成的社区奖励订单，请先完成、取消或等待超时。', insufficient_points: '所选服务账号的可用 Steam 点数不足。', points_unavailable: '暂时无法读取服务账号的 Steam 点数，请稍后重试。',
   cookie_expired: '服务账号 Cookie 已失效，请更新服务器配置。', missing_sessionid: '服务账号会话缺少 sessionid，请更新服务器配置。', token_unavailable: 'Steam 点数商店暂时不可用，请稍后重试。',
   service_session_missing: '服务器未配置服务账号的 Steam 商店会话。', service_session_mismatch: '服务账号商店会话归属不匹配，请检查配置。', service_session_invalid: '服务账号 Steam 商店会话已失效，请更新配置。',

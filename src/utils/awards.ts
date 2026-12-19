@@ -21,7 +21,7 @@ export const AWARD_ORDER_STATUS_LABELS: Record<AwardOrderStatus, string> = {
 export const AWARD_ITEM_STATUS_LABELS: Record<AwardItemStatus, string> = { pending: '待交付', sent: '已赠送', failed: '失败' }
 export const AWARD_PROVIDER_REASON_LABELS: Record<ProviderReason, string> = {
   ok: '点数充足', insufficient_points: '可用点数不足', target_is_provider: '收礼账号不能作为服务账号',
-  cookie_expired: '服务账号 Cookie 已失效', points_unavailable: '无法读取服务账号点数',
+  all_ordered: '已全部下单', cookie_expired: '服务账号 Cookie 已失效', points_unavailable: '无法读取服务账号点数',
 }
 const CURRENCY_SYMBOLS: Record<string, string> = { CNY: '¥', USD: '$', EUR: '€', GBP: '£', JPY: '¥' }
 export function formatCents(cents: number, currency: string): string {
@@ -47,12 +47,10 @@ export interface AwardAvailabilityInput {
   giftedIds: ReadonlySet<string>; orderedIds?: ReadonlySet<string>
   giftableIds: ReadonlySet<string>; remaining: number | null
 }
-/** 卡片可点优先级：已赠送 → 已获得 → 已下单 → 已选（永远可取消）→ 账号不可用 → 买不起 → 可点。 */
+/** 卡片可点优先级：已赠送 → 已下单 → 已选（永远可取消）→ 账号不可用 → 买不起 → 可点。 */
 export function awardAvailability(input: AwardAvailabilityInput): AwardAvailability {
   const { award, provider, selected, giftedIds, orderedIds, giftableIds, remaining } = input
-  // 本站记录优先于 Steam 的 obtained：同一项既已赠送又已获得时显示“已赠送”。
   if (giftedIds.has(award.reactionid)) return 'gifted'
-  if (award.obtained) return 'obtained'
   if (orderedIds?.has(award.reactionid)) return 'ordered'
   if (selected.has(award.reactionid)) return 'enabled'
   if (!provider || providerHardBlocked(provider)) return 'blocked'

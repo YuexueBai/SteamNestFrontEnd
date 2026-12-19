@@ -9,16 +9,17 @@ import { useAwardCardLogic } from './AwardCard'
 const props = withDefaults(defineProps<AwardCardProps>(), { state: 'enabled' })
 const emit = defineEmits<AwardCardEmit>()
 const {
-  awardLabel, isHovered, isDisabled, isSelected, isObtained, isGifted, isOrdered, unavailableReason,
+  awardLabel, isHovered, isDisabled, isSelected, isGifted, isOrdered, ribbonLabel, unavailableReason,
   formattedPoints, cardAriaLabel, handleMouseEnter, handleMouseLeave, handleCardClick,
 } = useAwardCardLogic(props, emit)
 </script>
 
 <template>
   <button class="award-card sn-card"
-    :class="{ 'award-card--selected': isSelected, 'award-card--disabled': isDisabled, 'award-card--obtained': isObtained, 'award-card--gifted': isGifted, 'award-card--ordered': isOrdered, }" type="button" role="option"
+    :class="{ 'award-card--selected': isSelected, 'award-card--disabled': isDisabled, 'award-card--gifted': isGifted, 'award-card--ordered': isOrdered, }" type="button" role="option"
     :aria-selected="isSelected" :aria-label="cardAriaLabel" :aria-disabled="isDisabled || undefined" :tabindex="isDisabled ? -1 : undefined" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave"
     @click="handleCardClick">
+    <span v-if="ribbonLabel" class="award-card__ribbon" :class="{ 'award-card__ribbon--ordered': isOrdered, 'award-card__ribbon--gifted': isGifted }" aria-hidden="true">{{ ribbonLabel }}</span>
     <AwardArt :reactionid="props.award.reactionid" :label="awardLabel" :size="48" :muted="isDisabled && !isGifted && !isOrdered" :veiled="isGifted || isOrdered" :hovered="isHovered" />
     <span class="award-card__info">
       <span class="award-card__title">{{ awardLabel }}</span>

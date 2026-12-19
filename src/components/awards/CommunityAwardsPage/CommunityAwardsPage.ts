@@ -4,6 +4,7 @@ import { useAwardOrders } from '@/composables/useAwardOrders'
 import { useCommunityAwards } from '@/composables/useCommunityAwards'
 import { useGameWorkspace } from '@/composables/useGameWorkspace'
 import { useIdentityGate } from '@/composables/useIdentityGate'
+import { useAuthStore } from '@/stores/auth'
 import { useSteamBindingStore } from '@/stores/steamBinding'
 import type { AwardOrder } from '@/types/awards'
 import { formatCents, listPriceCents } from '@/utils/awards'
@@ -34,10 +35,12 @@ export function useCommunityAwardsPageLogic(
   props: Readonly<Required<CommunityAwardsPageProps>>,
   emit: CommunityAwardsPageEmitFn,
 ) {
+  const authStore = useAuthStore()
   const bindingStore = useSteamBindingStore()
   const identityGate = useIdentityGate()
   const activeTab = ref<CommunityAwardsTab>(props.initialTab)
   const isGamesTab = computed(() => activeTab.value === 'games')
+  const sessionKey = computed(() => authStore.sessionKey)
   const { orders: awardOrders, load: loadAwardOrders, reset: resetAwardOrders } =
     useAwardOrders({ onUnauthorized: () => identityGate.handleUnauthorized() })
   const {
@@ -49,6 +52,7 @@ export function useCommunityAwardsPageLogic(
     closeDialog, confirmOrder,
   } = useCommunityAwards({
     enabled: toRef(props, 'enabled'),
+    isActive: () => !isGamesTab.value,
     onRequireAuth: () => emit('require-auth'),
     onBindSteam: () => emit('bind-steam'),
     onOrderCreated: (order) => {
@@ -58,15 +62,15 @@ export function useCommunityAwardsPageLogic(
   })
   const {
     notice: gameNotice, isAuthenticated, boundSteamId, gameOrders, selectedGame, selectedGameOption,
-    activeStorePage, activeCoverUrl, storePageStatus, storePageError, inspectingAppId, isInOptionsView,
+    activeStorePage, activeCoverUrl, storePageStatus, storePageError, hydrationError, isInOptionsView,
     selectedOptionKey, gameQuote, gameQuoteStatus, gameQuoteError, selectedGameProviderName,
-    isPurchaseDialogOpen, isPurchaseSubmitting, purchaseErrorMessage, lastCreatedGameOrder, shopMode,
+    isPurchaseDialogOpen, dialogRequiresQuote, ownedAppIds, isPurchaseSubmitting, purchaseErrorMessage, lastCreatedGameOrder, shopMode,
     shopQuery, shopItems, shopStatus, shopError, shouldShowShopPending, shouldShowShopClosed, retryShop,
     gameSettle, isGameBuyDisabled, isGamePendingLimitReached, gameStatusHint, showGameRefreshEligibilityAction,
     isGameEligibilityRefreshing, isGameSettleLoading, selectedGamePayableText, gameDiscountRateLabel,
     gameDiscountRateTooltip, ensureLoaded: ensureGamesLoaded, selectEligibilityProvider, handleSelectGame,
-    handleExitOptions, selectOption: handleSelectOption, handleRetryQuote, handleShowFeaturedGames,
-    handleShopSearch, handleRecheckFeatures, handleClosePurchaseDialog, submitPurchase: handlePurchaseSubmit,
+    handleExitOptions, selectOption: handleSelectOption, handleRetryQuote, retryStorePage, retryHydration,
+    handleShowFeaturedGames, handleShopSearch, handleRecheckFeatures, handleClosePurchaseDialog, submitPurchase: handlePurchaseSubmit,
     startGamePurchase, handleAddProviderFriend, handleCopyProviderFriendCode, handleRefreshGameEligibility,
   } = useGameWorkspace({ isActive: () => isGamesTab.value, fallbackProviders: () => providers.value })
   function setActiveTab(tab: CommunityAwardsTab): void {
@@ -84,9 +88,13 @@ export function useCommunityAwardsPageLogic(
   watch(() => props.enabled, (isEnabled) => {
     if (isEnabled && !isGamesTab.value) void initialize()
   })
-  watch(isAuthenticated, (authenticated) => {
-    if (!authenticated) resetAwardOrders()
-    else void loadAwardOrders(true)
+  // 奖励订单只在已校验会话且当前处于荣誉页签时加载；/games 与登出 / 切换账号时保持清空。
+  watch(() => [sessionKey.value, isGamesTab.value] as const, ([key, gamesTab]) => {
+    if (!key || gamesTab) {
+      resetAwardOrders()
+      return
+    }
+    void loadAwardOrders(true)
   }, { immediate: true })
   onMounted(() => {
     // 荣誉与游戏页签解耦：直达 /games 时不预拉社区荣誉目录或个人 offer。
@@ -161,11 +169,12 @@ export function useCommunityAwardsPageLogic(
     handleRequireAuth: () => emit('require-auth'), handleBindSteam: () => emit('bind-steam'),
     handleRetryBinding: () => void bindingStore.load(true), handleRetryOffer: () => void refreshOffer(),
     boundSteamId, selectedGame, activeStorePage, activeCoverUrl, storePageStatus, storePageError,
-    inspectingAppId, isInOptionsView, selectedOptionKey, selectedGameOption, gameOrders, gameQuote,
-    gameQuoteStatus, gameQuoteError, selectedGameProviderName, isPurchaseDialogOpen, isPurchaseSubmitting,
-    purchaseErrorMessage, lastCreatedGameOrder, shopMode, shopQuery, shopItems, shopStatus, shopError,
+    hydrationError, isInOptionsView, selectedOptionKey, selectedGameOption, gameOrders, gameQuote,
+    gameQuoteStatus, gameQuoteError, selectedGameProviderName, isPurchaseDialogOpen, dialogRequiresQuote, ownedAppIds,
+    isPurchaseSubmitting, purchaseErrorMessage, lastCreatedGameOrder, shopMode, shopQuery, shopItems, shopStatus, shopError,
     shouldShowShopPending, shouldShowShopClosed, retryShop, handleSelectGame, handleExitOptions,
-    handleSelectOption, handleRetryQuote, handleShowFeaturedGames, handleShopSearch, handleRecheckFeatures,
+    handleSelectOption, handleRetryQuote, retryStorePage, retryHydration, handleShowFeaturedGames,
+    handleShopSearch, handleRecheckFeatures,
     handleClosePurchaseDialog, handlePurchaseSubmit,
   }
 }

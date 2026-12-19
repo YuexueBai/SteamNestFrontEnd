@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
 
 import AwardConfirmDialog from '../AwardConfirmDialog/AwardConfirmDialog.vue'
@@ -26,12 +26,12 @@ const {
   isGameEligibilityRefreshing, handleSelectSettleProvider, handleAddProviderFriend,
   handleCopyProviderFriendCode, handleRefreshGameEligibility, handleBuyClick, handleRequireAuth,
   handleBindSteam, handleRetryBinding, handleRetryOffer, boundSteamId, selectedGame, activeStorePage,
-  activeCoverUrl, storePageStatus, storePageError, inspectingAppId, isInOptionsView, selectedOptionKey,
+  activeCoverUrl, storePageStatus, storePageError, hydrationError, isInOptionsView, selectedOptionKey,
   selectedGameOption, gameOrders, gameQuote, gameQuoteStatus, gameQuoteError, selectedGameProviderName,
-  isPurchaseDialogOpen, isPurchaseSubmitting, purchaseErrorMessage, lastCreatedGameOrder, shopMode,
+  isPurchaseDialogOpen, dialogRequiresQuote, ownedAppIds, isPurchaseSubmitting, purchaseErrorMessage, lastCreatedGameOrder, shopMode,
   shopQuery, shopItems, shopStatus, shopError, shouldShowShopPending, shouldShowShopClosed, retryShop,
-  handleSelectGame, handleExitOptions, handleSelectOption, handleRetryQuote, handleShowFeaturedGames,
-  handleShopSearch, handleRecheckFeatures, handleClosePurchaseDialog, handlePurchaseSubmit,
+  handleSelectGame, handleExitOptions, handleSelectOption, handleRetryQuote, retryStorePage, retryHydration,
+  handleShowFeaturedGames, handleShopSearch, handleRecheckFeatures, handleClosePurchaseDialog, handlePurchaseSubmit,
 } = useCommunityAwardsPageLogic(props, emit)
 defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
 </script>
@@ -42,7 +42,7 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
       <header class="community-awards-page__header">
         <div class="community-awards-page__heading">
           <h1 class="community-awards-page__title" role="tablist" aria-label="切换荣誉或游戏">
-            <button v-for="tab in (['awards', 'games'] as const)" :key="tab" type="button" role="tab" class="community-awards-page__mode-tab sn-focus sn-focus--4"
+            <button v-for="tab in (['games', 'awards'] as const)" :key="tab" type="button" role="tab" class="community-awards-page__mode-tab sn-focus sn-focus--4"
               :class="{ 'community-awards-page__mode-tab--active': activeTab === tab }" :aria-selected="activeTab === tab" @click="setActiveTab(tab)">{{ tab === 'awards' ? '荣誉' : '游戏' }}</button>
           </h1>
         </div>
@@ -63,10 +63,10 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
             <AwardsSelectionPanel v-if="!isGamesTab" :awards="catalog" :selected-ids="selected" :award-states="awardStates" :addable-count="addableCount" :loading="isSelectionLoading" @toggle="toggleAward"
               @select-all="selectAll" @clear="clearSelection" />
             <GameSelectionPanel v-else embedded :items="shopItems" :status="shopStatus" :error="shopError" :mode="shopMode" :query="shopQuery" :active-store-page="activeStorePage" :active-cover-url="activeCoverUrl"
-              :is-in-options-view="isInOptionsView" :store-page-status="storePageStatus" :store-page-error="storePageError" :inspecting-app-id="inspectingAppId" :selected-option-key="selectedOptionKey" :quote="gameQuote"
-              :quote-status="gameQuoteStatus" :quote-error="gameQuoteError" :orders="boundSteamId ? gameOrders : []" :recipient-steam-id="boundSteamId" :shop-pending="shouldShowShopPending"
+              :is-in-options-view="isInOptionsView" :store-page-status="storePageStatus" :store-page-error="storePageError" :hydration-error="hydrationError" :selected-option-key="selectedOptionKey" :quote="gameQuote"
+              :quote-status="gameQuoteStatus" :quote-error="gameQuoteError" :orders="boundSteamId ? gameOrders : []" :recipient-steam-id="boundSteamId" :owned-app-ids="ownedAppIds" :shop-pending="shouldShowShopPending"
               :shop-closed="shouldShowShopClosed" @search="handleShopSearch" @show-featured="handleShowFeaturedGames" @select="handleSelectGame" @exit-options="handleExitOptions" @select-option="handleSelectOption"
-              @retry-quote="handleRetryQuote" @retry="retryShop" @login="handleRequireAuth" @recheck-features="handleRecheckFeatures" />
+              @retry-quote="handleRetryQuote" @retry-page="retryStorePage" @retry-hydration="retryHydration" @retry="retryShop" @login="handleRequireAuth" @recheck-features="handleRecheckFeatures" />
             <AwardsSettlePanel :list-key="activeTab" :announcement-kind="isGamesTab ? 'games' : 'awards'" :providers="settle.providers" :provider-id="settle.providerId" :provider-states="settle.states"
               :provider-subtitles="settle.subtitles" :provider-tooltips="settle.tooltips" :provider-disabled="settle.disabled" :provider-friend-actions="settle.friendActions" :loading="isSettleLoading"
               @select-provider="handleSelectSettleProvider" @add-friend="handleAddProviderFriend" @copy-friend-code="handleCopyProviderFriendCode">
@@ -116,7 +116,7 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
     <AwardConfirmDialog v-if="props.enabled" :open="isDialogOpen" :step="activeDialogStep" :offer="offer" :provider="currentProvider" :confirm-awards="confirmAwards" :success-awards="successAwards"
       :selected-points="selectedPoints" :submitting="submitting" :error="dialogError" :order="lastOrder" :success-text="successText" :success-detail="successDetail" @close="closeDialog" @confirm="confirmOrder" />
     <GamePurchaseDialog v-if="isPurchaseDialogOpen" :open="isPurchaseDialogOpen" :game="selectedGame" :option="selectedGameOption" :quote="gameQuote" :quote-status="gameQuoteStatus" :quote-error="gameQuoteError"
-      :recipient-steam-id="boundSteamId" :service-name="selectedGameProviderName" :submitting="isPurchaseSubmitting" :error="purchaseErrorMessage" :order="lastCreatedGameOrder" @close="handleClosePurchaseDialog"
+      :quote-required="dialogRequiresQuote" :recipient-steam-id="boundSteamId" :service-name="selectedGameProviderName" :submitting="isPurchaseSubmitting" :error="purchaseErrorMessage" :order="lastCreatedGameOrder" @close="handleClosePurchaseDialog"
       @submit="handlePurchaseSubmit" @retry-quote="handleRetryQuote" />
   </section>
 </template>

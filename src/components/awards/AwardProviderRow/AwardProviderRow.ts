@@ -34,10 +34,10 @@ type AwardProviderRowEmitFn = {
   (event: 'copy-friend-code', steamId: string): void
 }
 const DOT_ANNOUNCEMENTS: Record<string, Record<string, string>> = {
-  awards: { pending: '正在读取可赠送状态', available: '该账号有可赠送的荣誉', unavailable: '该账号暂无可赠送的荣誉' },
+  awards: { pending: '正在读取可赠送状态', available: '该账号有可赠送的荣誉', unavailable: '该账号暂无可赠送的荣誉', all_ordered: '该账号已为当前目标下单全部奖励' },
   games: { pending: '正在读取赠送资格', available: '该账号可赠送游戏', unavailable: '该账号暂不可赠送游戏' },
 }
-const DOT_SHORT_LABELS: Record<string, string> = { pending: '读取中', available: '可赠送', unavailable: '暂无可赠送' }
+const DOT_SHORT_LABELS: Record<string, string> = { pending: '读取中', available: '可赠送', unavailable: '暂无可赠送', all_ordered: '已全部下单' }
 const BLOCKED_REASONS = new Set(['target_is_provider', 'cookie_expired', 'points_unavailable'])
 export function useAwardProviderRowLogic(
   props: Readonly<Required<AwardProviderRowProps>>,
@@ -67,6 +67,9 @@ export function useAwardProviderRowLogic(
     }
     if (BLOCKED_REASONS.has(provider.reason)) {
       return { showCoin: false, text: AWARD_PROVIDER_REASON_LABELS[provider.reason] || provider.reason }
+    }
+    if (provider.reason === 'all_ordered') {
+      return { showCoin: false, text: AWARD_PROVIDER_REASON_LABELS.all_ordered }
     }
     const amountText = formatPoints(provider.available_points)
     return {

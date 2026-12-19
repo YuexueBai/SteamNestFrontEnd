@@ -33,7 +33,7 @@ export function useGameShop(options: UseGameShopOptions) {
     return mode.value === 'search' ? `search:${query.value}${suffix}` : `featured${suffix}`
   }
   async function run(silent: boolean, mySequence: number): Promise<void> {
-    const token = auth.session?.accessToken ?? null
+    const token = auth.validatedSession?.accessToken ?? null
     if (!silent) {
       status.value = 'loading'
       error.value = ''

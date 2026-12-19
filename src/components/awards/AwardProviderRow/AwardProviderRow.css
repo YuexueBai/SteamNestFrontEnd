@@ -23,6 +23,7 @@
 圆点用实心色，避免内环把颜色压缩成一圈细边、看起来发灰。 */
 .award-provider-row--available .award-provider-row__indicator { background:var(--sn-success, #4cc38a); }
 .award-provider-row--unavailable .award-provider-row__indicator, .award-provider-row--pending .award-provider-row__indicator { background:var(--sn-accent, #e2603c); }
+.award-provider-row--all_ordered .award-provider-row__indicator { background:var(--sn-step-3, #2a2a2d); }
 /* 个人化数据未回：橙色呼吸，数据到达即停。 */
 .award-provider-row--pending .award-provider-row__indicator { animation:sn-breathe 1.15s var(--sn-step-breathe, steps(34, end)) infinite alternate; }
 @media (prefers-reduced-motion:reduce) {

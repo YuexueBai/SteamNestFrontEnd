@@ -14,14 +14,15 @@ const GAME_SCROLL_THROTTLE_MS = 200
 export interface GameSelectionPanelProps {
   items: GameSummary[]; status: ListStatus; error: string; mode: ShopMode; query: string
   activeStorePage?: GameStorePageOptions | null; activeCoverUrl?: string | null; isInOptionsView?: boolean
-  storePageStatus?: ListStatus; storePageError?: string; inspectingAppId?: number | null
+  storePageStatus?: ListStatus; storePageError?: string; hydrationError?: string
   selectedOptionKey?: string | null; quote?: GameGiftQuote | null; quoteStatus?: ListStatus; quoteError?: string
-  orders?: readonly GameOrder[]; recipientSteamId?: string | null; embedded?: boolean
-  requiresAuth?: boolean; shopPending?: boolean; shopClosed?: boolean
+  orders?: readonly GameOrder[]; recipientSteamId?: string | null; ownedAppIds?: ReadonlySet<number> | null
+  embedded?: boolean; requiresAuth?: boolean; shopPending?: boolean; shopClosed?: boolean
 }
 export interface GameSelectionPanelEmits {
   (event: 'search', query: string): void; (event: 'show-featured'): void; (event: 'select', game: GameSummary): void
   (event: 'exit-options'): void; (event: 'select-option', option: GamePurchaseOption): void; (event: 'retry-quote'): void
+  (event: 'retry-page'): void; (event: 'retry-hydration'): void
   (event: 'retry'): void; (event: 'login'): void; (event: 'recheck-features'): void
 }
 
@@ -68,7 +69,7 @@ export function useGameSelectionPanelLogic(props: Readonly<GameSelectionPanelPro
     items: listItems, container: scrollBodyElement, initialCount: INITIAL_GAME_COUNT, batchSize: GAME_BATCH_SIZE,
     thresholdPx: GAME_SCROLL_THRESHOLD_PX, throttleMs: GAME_SCROLL_THROTTLE_MS, resetKey: listResetKey, observeWindow: true,
   })
-  const isResolvingUrl = computed(() => props.storePageStatus === 'loading' && props.inspectingAppId == null && !props.isInOptionsView)
+  const isResolvingUrl = computed(() => props.storePageStatus === 'loading' && !props.isInOptionsView)
   const optionsCoverUrl = computed(() => {
     const preferred = safeImageUrl(props.activeCoverUrl)
     if (preferred) return preferred
@@ -133,7 +134,8 @@ export function useGameSelectionPanelLogic(props: Readonly<GameSelectionPanelPro
     handleSearchPointerdown, handleSearchSubmit, handleClearSearchInput, handleSearchKeydown, handleShowFeatured,
     handleSelectGame: (game: GameSummary) => emit('select', game), handleExitOptions: () => emit('exit-options'),
     handleSelectOption: (option: GamePurchaseOption) => emit('select-option', option),
-    handleRetryQuote: () => emit('retry-quote'), handleRetry: () => emit('retry'),
+    handleRetryQuote: () => emit('retry-quote'), handleRetryPage: () => emit('retry-page'),
+    handleRetryHydration: () => emit('retry-hydration'), handleRetry: () => emit('retry'),
     handleLogin: () => emit('login'), handleRecheckFeatures: () => emit('recheck-features'),
     handleLoadMoreGames: () => loadMoreGames(),
   }

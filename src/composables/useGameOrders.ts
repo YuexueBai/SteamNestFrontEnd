@@ -30,7 +30,7 @@ export function useGameOrders(options: UseGameOrdersOptions) {
   const auth = useAuthStore()
   const actionError = ref('')
   const collection = useOrderCollection<GameOrder, GameOrderActionKind>({
-    getToken: () => auth.session?.accessToken ?? null,
+    getToken: () => auth.validatedSession?.accessToken ?? null,
     fetchList: fetchGameOrders,
     onUnauthorized: options.onUnauthorized,
     genericLoadError: '读取游戏订单失败，请稍后重试。',
@@ -45,7 +45,7 @@ export function useGameOrders(options: UseGameOrdersOptions) {
   })
   const busy = computed(() => collection.busy.value ? { orderId: collection.busy.value.orderId, action: collection.busy.value.kind } : null)
   async function create(payloadOrAppId: CreateGameOrderPayload | number, providerSteamId: string | null = null): Promise<CreateOrderResult> {
-    const token = auth.session?.accessToken
+    const token = auth.validatedSession?.accessToken
     if (!token) return { ok: false, kind: 'unauthorized', message: '' }
     const payload: CreateGameOrderPayload = typeof payloadOrAppId === 'number'
       ? { appId: payloadOrAppId, providerSteamId }

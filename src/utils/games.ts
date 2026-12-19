@@ -1,5 +1,5 @@
 import { backendMessage } from '@/api/http'
-import type { GameGiftQuote, GamePrice, GamePurchaseOption, GameSummary, PurchaseOptionKind } from '@/types/games'
+import type { GameGiftQuote, GamePrice, GamePurchaseOption, GameStorePageOptions, GameSummary, PurchaseOptionKind } from '@/types/games'
 import type { GameOrder, GameOrderStatus } from '@/types/orders'
 import { formatCents, orderErrorText } from '@/utils/awards'
 import { formatShortDateTime } from '@/utils/datetime'
@@ -43,12 +43,83 @@ export function createBlockedQuote(option: GamePurchaseOption): GameGiftQuote {
     purchasable: false, purchase_block_reason: 'not_giftable',
   }
 }
-/** 统一按不可赠送 → 实时报价阻断 → 选项静态阻断的优先级计算提示文案。 */
-export function resolveOptionBlockMessage(option: GamePurchaseOption | null, quote: GameGiftQuote | null): string {
+export interface SteamLibrarySnapshot { isPublic: boolean; ownedAppIds: ReadonlySet<number> }
+export type OptionLibraryBlockReason = 'recipient_already_owns' | 'missing_base_game'
+
+function optionIncludedAppIds(option: GamePurchaseOption): number[] {
+  const ids = new Set<number>()
+  for (const item of option.included_items ?? []) {
+    if (item.app_id != null && item.app_id > 0) ids.add(item.app_id)
+  }
+  return [...ids]
+}
+function isOptionOwnedInLibrary(option: GamePurchaseOption, owned: ReadonlySet<number>): boolean {
+  const included = optionIncludedAppIds(option)
+  if (option.item_type === 'bundle') {
+    if (included.length === 0) return false
+    return option.bundle_type === 'must_purchase_together'
+      ? included.some((id) => owned.has(id))
+      : included.every((id) => owned.has(id))
+  }
+  const candidates = option.target_app_id != null && option.target_app_id > 0
+    ? [...new Set([option.target_app_id, ...included.filter((id) => id !== option.parent_app_id || id === option.target_app_id)])]
+    : included
+  return candidates.length > 0 && candidates.every((id) => owned.has(id))
+}
+/** 仅在已取得公开游戏库时做前置判定；免费游玩本体不误判缺本体。 */
+export function checkOptionLibraryBlock(
+  option: GamePurchaseOption | null | undefined,
+  page: GameStorePageOptions | null | undefined,
+  library: SteamLibrarySnapshot,
+): OptionLibraryBlockReason | null {
+  if (!option || !library.isPublic) return null
+  if (isOptionOwnedInLibrary(option, library.ownedAppIds)) return 'recipient_already_owns'
+  if (option.requires_base_game && option.parent_app_id != null && option.parent_app_id > 0 && !library.ownedAppIds.has(option.parent_app_id)) {
+    const hasPaidBaseEdition = Boolean(page && option.parent_app_id === page.app_id && page.groups.editions.some((item) => item.option_kind === 'game_edition'))
+    if (hasPaidBaseEdition) return 'missing_base_game'
+  }
+  return null
+}
+export function bundleHasPartialOwnedItems(option: GamePurchaseOption | null | undefined, library: SteamLibrarySnapshot): boolean {
+  if (option?.item_type !== 'bundle' || option.bundle_type === 'must_purchase_together' || !library.isPublic) return false
+  const included = optionIncludedAppIds(option)
+  return included.some((id) => library.ownedAppIds.has(id)) && included.some((id) => !library.ownedAppIds.has(id))
+}
+/** 浏览选项页时仅对公开库中“部分拥有”的凑齐一套捆绑包做实时补差价试算，拒绝全量静默试算。 */
+export function shouldAutoQuoteOption(
+  option: GamePurchaseOption | null | undefined,
+  page: GameStorePageOptions | null | undefined,
+  library: SteamLibrarySnapshot,
+): boolean {
+  if (!option?.is_giftable || !library.isPublic) return false
+  if (checkOptionLibraryBlock(option, page, library) !== null) return false
+  return bundleHasPartialOwnedItems(option, library)
+}
+/** 点击“订购”时是否需要弹窗走 Steam 实时试算：私密库逐项试用，公开库仅部分拥有 CTS 或缺项列表的捆绑包试算。 */
+export function requiresLiveQuoteAtCheckout(
+  option: GamePurchaseOption | null | undefined,
+  page: GameStorePageOptions | null | undefined,
+  library: SteamLibrarySnapshot,
+): boolean {
+  if (!option?.is_giftable) return false
+  if (checkOptionLibraryBlock(option, page, library) !== null) return false
+  if (!library.isPublic) return true
+  if (option.item_type === 'bundle' && option.bundle_type !== 'must_purchase_together') {
+    return bundleHasPartialOwnedItems(option, library) || optionIncludedAppIds(option).length === 0
+  }
+  return false
+}
+/** 统一按不可赠送 → 实时报价阻断 → 公开库存阻断 → 选项静态阻断的优先级计算提示文案。 */
+export function resolveOptionBlockMessage(
+  option: GamePurchaseOption | null,
+  quote: GameGiftQuote | null,
+  libraryBlockReason?: OptionLibraryBlockReason | null,
+): string {
   if (!option) return ''
   if (!option.is_giftable) return quoteBlockReasonText('not_giftable')
   if (quote && !quote.giftable) return quoteBlockReasonText(quote.block_reason, quote.block_message)
   if (quote?.giftable && quote.purchasable === false) return quoteBlockReasonText(quote.purchase_block_reason)
+  if (libraryBlockReason) return quoteBlockReasonText(libraryBlockReason)
   if (!quote && option.purchasable === false) return quoteBlockReasonText(option.purchase_block_reason)
   return ''
 }
@@ -93,8 +164,6 @@ export function isQuoteFresh(quote: GameGiftQuote | null | undefined): boolean {
   // 预留 15 秒缓冲，临近过期时重新拉一次试算。
   return !Number.isNaN(expiresAtMs) && expiresAtMs - Date.now() > 15_000
 }
-export const optionRequiresLiveQuote = (option: GamePurchaseOption | null | undefined): boolean =>
-  Boolean(option && (option.requires_recipient_quote || option.item_type === 'bundle'))
 const BLOCKING_GAME_ORDER_STATUSES = new Set<GameOrderStatus>(['pending_payment', 'paid', 'gifted', 'refunding'])
 /** 匹配同一收礼 Steam 账号下仍生效的游戏订单（同版本/捆绑包/本体游戏，不同 DLC 互不阻塞）。 */
 export function findBlockingGameOrder(orders: readonly GameOrder[], option: GamePurchaseOption | null | undefined, recipientSteamId?: string | null): GameOrder | null {

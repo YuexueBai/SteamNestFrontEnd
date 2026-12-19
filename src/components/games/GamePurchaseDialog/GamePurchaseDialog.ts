@@ -7,7 +7,7 @@ import { GAME_ORDER_STATUS_LABELS, formatGameDiscountRate, gamePayablePriceText,
 
 export interface GamePurchaseDialogProps {
   open: boolean; game: GameSummary | null; option?: GamePurchaseOption | null; quote?: GameGiftQuote | null
-  quoteStatus?: ListStatus; quoteError?: string; recipientSteamId: string; serviceName?: string
+  quoteStatus?: ListStatus; quoteError?: string; quoteRequired?: boolean; recipientSteamId: string; serviceName?: string
   submitting: boolean; error: string; order?: GameOrder | null
 }
 export interface GamePurchaseDialogEmits {
@@ -83,12 +83,16 @@ export function useGamePurchaseDialogLogic(props: Readonly<GamePurchaseDialogPro
     return pkgCount > 0 ? `本次补齐 ${pkgCount} 个子包` : ''
   })
   const quoteBlockedMessage = computed(() => resolveOptionBlockMessage(props.option ?? null, activeQuote.value))
-  const isLoadingDetail = computed(() => detailStatus.value === 'idle' || detailStatus.value === 'loading')
-  const hasDetailError = computed(() => detailStatus.value === 'error')
+  const isLoadingDetail = computed(() => Boolean(props.quoteRequired) && (detailStatus.value === 'idle' || detailStatus.value === 'loading'))
+  const hasDetailError = computed(() => Boolean(props.quoteRequired) && detailStatus.value === 'error')
   const canConfirmPurchase = computed(() => {
-    if (detailStatus.value !== 'ready' || props.submitting || !props.option) return false
+    if (props.submitting || !props.option || quoteBlockedMessage.value) return false
     const q = activeQuote.value
-    return Boolean(q?.giftable && q.purchasable !== false && q.price !== null && q.price.final_cents !== null)
+    if (props.quoteRequired) {
+      return detailStatus.value === 'ready' && Boolean(q?.giftable && q.purchasable !== false && q.price !== null && q.price.final_cents !== null)
+    }
+    if (q) return Boolean(q.giftable && q.purchasable !== false && q.price !== null && q.price.final_cents !== null)
+    return props.option.is_giftable && props.option.purchasable !== false && effectivePrice.value?.final_cents != null
   })
   watch(isResultStep, async (inResult) => {
     if (!props.open || !inResult) return

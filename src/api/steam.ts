@@ -1,7 +1,7 @@
 import { buildProviderQuery } from './games'
 import { ApiError, apiRequest } from './http'
 
-import type { ServiceFriendRequest, SteamAccount, SteamBindPreview, SteamBindingResponse } from '@/types/steam'
+import type { ServiceFriendRequest, SteamAccount, SteamBindPreview, SteamBindingResponse, SteamOwnedGames } from '@/types/steam'
 
 /** 404 的全局译文同时被荣誉页使用，绑定预览/写入场景在这里重映射为更贴切的文案。 */
 const PROFILE_NOT_FOUND_MESSAGE = '未找到该 Steam 资料，请检查账号或链接。'
@@ -11,6 +11,10 @@ function remapProfileNotFound(error: unknown): never {
 }
 export function fetchSteamBinding(token: string): Promise<SteamBindingResponse> {
   return apiRequest<SteamBindingResponse>('/steam/binding', { token })
+}
+/** 每次访问实时拉取已绑定 Steam 账号的公开游戏库存，不在前端或后端落库缓存。 */
+export function fetchSteamOwnedGames(token: string): Promise<SteamOwnedGames> {
+  return apiRequest<SteamOwnedGames>('/steam/owned-games', { token })
 }
 export async function previewSteamBinding(token: string, steamId: string): Promise<SteamBindPreview> {
   try {

@@ -77,7 +77,8 @@ export interface PlayerFriendAction {
   tooltip?: string
 }
 export function useGameFriends(options: UseGameFriendsOptions) {
-  const serviceFriendRequest = ref<ServiceFriendRequest | null>(null)
+  // 每个服务账号各自维护好友请求，避免多个服务账号依次加好友时“已发送”互相覆盖。
+  const friendRequestsByService = ref<Record<string, ServiceFriendRequest>>({})
   const friendRequestSendingId = ref<string | null>(null)
   const friendRequestBlockedReasons = ref<Record<string, FriendRequestBlockReason>>({})
   const copiedFriendCodeId = ref<string | null>(null)
@@ -86,6 +87,9 @@ export function useGameFriends(options: UseGameFriendsOptions) {
   let expiryTimer: ReturnType<typeof setTimeout> | null = null
   let copiedTimer: ReturnType<typeof setTimeout> | null = null
   let lastFocusRefreshAt = 0
+  function currentContextKey(): string {
+    return `${options.accessToken()}:${options.boundSteamId()}`
+  }
   function clearExpiryTimer(): void {
     if (expiryTimer !== null) clearTimeout(expiryTimer)
     expiryTimer = null
@@ -95,19 +99,29 @@ export function useGameFriends(options: UseGameFriendsOptions) {
     copiedTimer = null
     copiedFriendCodeId.value = null
   }
-  function scheduleExpiry(req: ServiceFriendRequest | null): void {
+  function pendingRequests(): ServiceFriendRequest[] {
+    return Object.values(friendRequestsByService.value).filter((req) => req.status === 'pending')
+  }
+  function scheduleExpiry(): void {
     clearExpiryTimer()
-    if (req?.status !== 'pending' || !req.expires_at) return
-    const expiresAtMs = Date.parse(req.expires_at)
-    if (Number.isNaN(expiresAtMs)) return
-    const delay = expiresAtMs - Date.now() + 1500
-    if (delay <= 0) {
-      friendRequestNowMs.value = Date.now()
-      return
+    const now = Date.now()
+    let earliest = Number.POSITIVE_INFINITY
+    for (const req of pendingRequests()) {
+      if (!req.expires_at) continue
+      const expiresAtMs = Date.parse(req.expires_at)
+      if (Number.isNaN(expiresAtMs)) continue
+      if (expiresAtMs <= now) {
+        friendRequestNowMs.value = now
+        continue
+      }
+      if (expiresAtMs < earliest) earliest = expiresAtMs
     }
+    if (!Number.isFinite(earliest)) return
+    const delay = earliest - now + 1500
     expiryTimer = setTimeout(() => {
       expiryTimer = null
       friendRequestNowMs.value = Date.now()
+      scheduleExpiry()
       if (options.isActive() && options.isAuthenticated() && options.isSteamBound()) void load()
     }, Math.min(delay, 10 * 60 * 1000))
   }
@@ -128,25 +142,50 @@ export function useGameFriends(options: UseGameFriendsOptions) {
       if (reason) setBlockedReason(row.service_steam_id, reason)
     } else if (row.status === 'pending' || row.status === 'accepted') setBlockedReason(row.service_steam_id, null)
   }
+  function mergeRequestRow(row: ServiceFriendRequest | null): void {
+    if (!row) return
+    if (options.boundSteamId() && row.target_steam_id !== options.boundSteamId()) return
+    friendRequestsByService.value = { ...friendRequestsByService.value, [row.service_steam_id]: row }
+    syncBlockedFromRow(row)
+    scheduleExpiry()
+  }
+  /** /steam/gift-providers 已带每个服务账号的好友请求状态，整批同步并丢弃不属于当前绑定账号的旧记录。 */
+  function syncRequestsFromProviders(list: readonly GiftProvider[]): void {
+    const bound = options.boundSteamId()
+    const next: Record<string, ServiceFriendRequest> = {}
+    for (const [serviceId, row] of Object.entries(friendRequestsByService.value)) {
+      if (!bound || row.target_steam_id === bound) next[serviceId] = row
+    }
+    for (const item of list) {
+      const row = item.friend_request
+      if (!row) continue
+      if (bound && row.target_steam_id !== bound) continue
+      next[row.service_steam_id || item.steam_id] = row
+    }
+    friendRequestsByService.value = next
+    friendRequestNowMs.value = Date.now()
+    for (const row of Object.values(next)) syncBlockedFromRow(row)
+    scheduleExpiry()
+  }
   function clear(): void {
     sequence += 1
     clearExpiryTimer()
     clearCopiedState()
-    serviceFriendRequest.value = null
+    friendRequestsByService.value = {}
     friendRequestSendingId.value = null
     friendRequestBlockedReasons.value = {}
+    friendRequestNowMs.value = Date.now()
   }
   async function load(): Promise<void> {
     const token = options.accessToken()
     if (!options.isAuthenticated() || !options.isSteamBound() || !token) return void (clear())
     const mySeq = ++sequence
+    const key = currentContextKey()
     try {
       const row = await fetchServiceFriendRequest(token)
-      if (mySeq !== sequence) return
+      if (mySeq !== sequence || key !== currentContextKey()) return
       friendRequestNowMs.value = Date.now()
-      serviceFriendRequest.value = row
-      syncBlockedFromRow(row)
-      scheduleExpiry(row)
+      mergeRequestRow(row)
       if (row?.status === 'accepted') {
         const provider = options.providerMap().get(row.service_steam_id)
         if (provider?.reason === 'not_friend') void options.refreshProvider(row.service_steam_id)
@@ -171,14 +210,14 @@ export function useGameFriends(options: UseGameFriendsOptions) {
     if (!options.isAuthenticated() || !options.isSteamBound() || !token || friendRequestSendingId.value) return
     const displayName = options.providerMap().get(steamId)?.nickname || steamId
     const mySeq = ++sequence
+    const key = currentContextKey()
     friendRequestSendingId.value = steamId
     try {
       const row = await requestServiceAccountFriend(token, steamId)
-      if (mySeq !== sequence) return
+      if (mySeq !== sequence || key !== currentContextKey()) return
       friendRequestNowMs.value = Date.now()
-      serviceFriendRequest.value = row
+      mergeRequestRow(row)
       setBlockedReason(steamId, null)
-      scheduleExpiry(row)
       if (row.status === 'accepted') {
         options.showNotice('success', `已与「${displayName}」成为好友，正在更新好友天数…`)
         await options.refreshProvider(steamId)
@@ -187,7 +226,7 @@ export function useGameFriends(options: UseGameFriendsOptions) {
       }
       options.showNotice('info', `已通过「${displayName}」发送好友申请，请在 Steam 中通过。`)
     } catch (caught) {
-      if (mySeq !== sequence) return
+      if (mySeq !== sequence || key !== currentContextKey()) return
       if (caught instanceof ApiError && caught.status === 401) return void (options.onUnauthorized())
       const blockReason = blockReasonFromError(caught)
       if (blockReason) {
@@ -224,69 +263,97 @@ export function useGameFriends(options: UseGameFriendsOptions) {
   }
   async function handleRefreshEligibility(): Promise<void> {
     if (!options.isAuthenticated() || !options.isSteamBound()) return
-    const pendingServiceId = serviceFriendRequest.value?.status === 'pending' ? serviceFriendRequest.value.service_steam_id : null
+    const pendingServiceIds = pendingRequests().map((req) => req.service_steam_id)
     await options.loadEligibility(true)
-    if (pendingServiceId && pendingServiceId !== options.selectedProviderId()) await options.refreshProvider(pendingServiceId)
+    for (const serviceId of pendingServiceIds) {
+      if (serviceId !== options.selectedProviderId()) await options.refreshProvider(serviceId)
+    }
     await load()
   }
   function handleVisibilityRefresh(): void {
     if (document.visibilityState === 'hidden' || !options.isActive()) return
-    if (!options.isAuthenticated() || !options.isSteamBound() || serviceFriendRequest.value?.status !== 'pending') return
+    if (!options.isAuthenticated() || !options.isSteamBound() || pendingRequests().length === 0) return
     const now = Date.now()
     if (now - lastFocusRefreshAt < 10_000) return
     lastFocusRefreshAt = now
     void handleRefreshEligibility()
   }
-  function actionFor(item: { steam_id: string; nickname: string | null }, provider: GiftProvider): PlayerFriendAction {
-    if (provider.reason === 'target_is_provider') return { kind: 'days', label: '不可自赠', tone: 'warn', tooltip: '收礼账号不能同时作为服务账号' }
+  /** 按 GiftEligibilityReason 穷尽投影；未核验与不可用必须 fail-closed 返回 null，绝不兜底成“已是好友”。 */
+  function actionFor(item: { steam_id: string; nickname: string | null }, provider: GiftProvider): PlayerFriendAction | null {
     const displayName = item.nickname || item.steam_id
-    if (provider.reason === 'not_friend') {
-      const req = serviceFriendRequest.value
-      const isPending = req?.status === 'pending' && req.service_steam_id === item.steam_id &&
-        (!req.expires_at || Date.parse(req.expires_at) > friendRequestNowMs.value)
-      const blockedReason = friendRequestBlockedReasons.value[item.steam_id] ?? null
-      if (friendRequestSendingId.value === item.steam_id) return { kind: 'sending', label: '发送中…', tone: 'muted', tooltip: '正在发送好友申请…' }
-      if (isPending) {
-        const expiresText = formatGameDateTime(req.expires_at)
-        return {
-          kind: 'sent', label: '已发送', tone: 'muted',
-          tooltip: expiresText ? `好友申请已发送，请在 Steam 中通过（${expiresText} 前有效）` : '好友申请已发送，请在 Steam 中通过',
+    switch (provider.reason) {
+      case 'eligible': {
+        if (provider.friendship_days !== null) {
+          const days = provider.friendship_days
+          const required = provider.required_friend_days
+          return {
+            kind: 'days', label: `好友 ${days} 天`, tone: 'ok',
+            tooltip: required > 0 ? `已成为好友 ${days} 天（已满 ${required} 天，可赠送）` : `已成为好友 ${days} 天`,
+          }
         }
+        return { kind: 'days', label: '已是好友', tone: 'ok', tooltip: '已是好友，满足赠送条件' }
       }
-      if (blockedReason) {
-        const friendCode = steamId64ToFriendCode(item.steam_id)
-        const isCopied = copiedFriendCodeId.value === item.steam_id
-        const codeHint = friendCode ? `好友代码 ${friendCode}` : '好友代码'
-        return {
-          kind: 'copy-code', label: isCopied ? '已复制' : blockedReason === 'ignored' ? '手动添加' : '已被屏蔽',
-          tone: isCopied ? 'ok' : 'warn',
-          tooltip: blockedReason === 'ignored'
-            ? `你曾在 Steam 忽略过「${displayName}」的好友邀请，点击复制${codeHint}并在 Steam 客户端手动添加`
-            : `与「${displayName}」存在屏蔽关系，点击复制${codeHint}并在 Steam 客户端搜索解除屏蔽`,
+      case 'check_disabled':
+        return { kind: 'days', label: '已是好友', tone: 'ok', tooltip: '已是好友，已关闭好友时长检查' }
+      case 'friendship_too_recent': {
+        const days = provider.friendship_days
+        const required = provider.required_friend_days
+        if (days !== null) {
+          return required > 0
+            ? { kind: 'days', label: `好友 ${days}/${required} 天`, tone: 'warn', tooltip: `已成为好友 ${days} 天，需满 ${required} 天才可赠送` }
+            : { kind: 'days', label: `好友 ${days} 天`, tone: 'warn', tooltip: `已成为好友 ${days} 天` }
         }
+        return { kind: 'days', label: '时长不足', tone: 'warn', tooltip: '好友时长不足，暂时无法赠送' }
       }
-      return { kind: 'add', label: '添加好友', tone: 'muted', tooltip: `由「${displayName}」向你发送 Steam 好友申请` }
-    }
-    if (provider.friendship_days !== null) {
-      const days = provider.friendship_days
-      const required = provider.required_friend_days
-      if (provider.reason === 'friendship_too_recent' && required > 0) {
-        return { kind: 'days', label: `好友 ${days}/${required} 天`, tone: 'warn', tooltip: `已成为好友 ${days} 天，需满 ${required} 天才可赠送` }
+      case 'friend_since_unknown':
+        return { kind: 'days', label: '时长未知', tone: provider.eligible ? 'ok' : 'warn', tooltip: '已是好友，暂无法确认成为好友时间' }
+      case 'not_friend': {
+        const req = friendRequestsByService.value[item.steam_id] ?? null
+        const isPending = req?.status === 'pending' && req.service_steam_id === item.steam_id &&
+          (!req.expires_at || Date.parse(req.expires_at) > friendRequestNowMs.value)
+        const blockedReason = friendRequestBlockedReasons.value[item.steam_id] ?? null
+        if (friendRequestSendingId.value === item.steam_id) return { kind: 'sending', label: '发送中…', tone: 'muted', tooltip: '正在发送好友申请…' }
+        if (isPending) {
+          const expiresText = formatGameDateTime(req.expires_at)
+          return {
+            kind: 'sent', label: '已发送', tone: 'muted',
+            tooltip: expiresText ? `好友申请已发送，请在 Steam 中通过（${expiresText} 前有效）` : '好友申请已发送，请在 Steam 中通过',
+          }
+        }
+        if (blockedReason) {
+          const friendCode = steamId64ToFriendCode(item.steam_id)
+          const isCopied = copiedFriendCodeId.value === item.steam_id
+          const codeHint = friendCode ? `好友代码 ${friendCode}` : '好友代码'
+          return {
+            kind: 'copy-code', label: isCopied ? '已复制' : blockedReason === 'ignored' ? '手动添加' : '已被屏蔽',
+            tone: isCopied ? 'ok' : 'warn',
+            tooltip: blockedReason === 'ignored'
+              ? `你曾在 Steam 忽略过「${displayName}」的好友邀请，点击复制${codeHint}并在 Steam 客户端手动添加`
+              : `与「${displayName}」存在屏蔽关系，点击复制${codeHint}并在 Steam 客户端搜索解除屏蔽`,
+          }
+        }
+        return { kind: 'add', label: '添加好友', tone: 'muted', tooltip: `由「${displayName}」向你发送 Steam 好友申请` }
       }
-      return { kind: 'days', label: `好友 ${days} 天`, tone: 'ok',
-        tooltip: required > 0 ? `已成为好友 ${days} 天（已满 ${required} 天，可赠送）` : `已成为好友 ${days} 天` }
+      case 'target_is_provider':
+        return { kind: 'days', label: '不可自赠', tone: 'warn', tooltip: '收礼账号不能同时作为服务账号' }
+      case 'unchecked':
+        return null
+      case 'unavailable':
+        return null
+      default: {
+        const exhaustive: never = provider.reason
+        void exhaustive
+        return null
+      }
     }
-    return provider.reason === 'friend_since_unknown'
-      ? { kind: 'days', label: '时长未知', tone: provider.eligible ? 'ok' : 'warn', tooltip: '已是好友，暂无法确认成为好友时间' }
-      : { kind: 'days', label: '已是好友', tone: 'ok', tooltip: '已是好友，满足赠送条件' }
   }
   function dispose(): void {
     clearExpiryTimer()
     clearCopiedState()
   }
   return {
-    serviceFriendRequest, friendRequestSendingId, friendRequestBlockedReasons, copiedFriendCodeId, friendRequestNowMs,
-    syncBlockedFromRow, clear, load, handleVisibilityRefresh, handleAdd, handleCopyFriendCode, handleRefreshEligibility,
-    actionFor, dispose,
+    friendRequestsByService, friendRequestSendingId, friendRequestBlockedReasons, copiedFriendCodeId, friendRequestNowMs,
+    syncBlockedFromRow, syncRequestsFromProviders, clear, load, handleVisibilityRefresh, handleAdd, handleCopyFriendCode,
+    handleRefreshEligibility, actionFor, dispose,
   }
 }

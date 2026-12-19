@@ -1,19 +1,19 @@
 export type AwardOrderStatus = 'pending_payment' | 'paid' | 'delivering' | 'delivered' | 'partially_delivered' | 'failed' | 'cancelled' | 'refunding' | 'refunded'
 export type AwardItemStatus = 'pending' | 'sent' | 'failed'
-export type ProviderReason = 'ok' | 'insufficient_points' | 'target_is_provider' | 'cookie_expired' | 'points_unavailable'
+export type ProviderReason = 'ok' | 'insufficient_points' | 'target_is_provider' | 'all_ordered' | 'cookie_expired' | 'points_unavailable'
 export interface Award { reactionid: string; title: string | null; points_cost: number }
-export interface AwardCatalogItem extends Award { obtained: boolean }
+export type AwardCatalogItem = Award
 export interface AwardTarget { steam_id: string; personaname: string | null; avatar_url: string | null; profile_public: boolean }
 export interface PublicAwardProvider {
   steam_id: string; nickname: string | null; avatar_url: string | null
   points: number | null; available_points: number | null; selectable: boolean; reason: ProviderReason
 }
 export interface AwardProvider extends PublicAwardProvider {
-  reserved_points: number; giftable_reactionids: string[]; gifted_reactionids: string[]
+  reserved_points: number; ordered_reactionids: string[]; giftable_reactionids: string[]; gifted_reactionids: string[]
 }
 export interface AwardProviderView extends PublicAwardProvider {
   reserved_points: number | null; personalized: boolean
-  giftable_reactionids: string[] | null; gifted_reactionids: string[] | null
+  ordered_reactionids: string[] | null; giftable_reactionids: string[] | null; gifted_reactionids: string[] | null
 }
 export interface AwardPricing { product_key: string; currency: string; price_cents_per_1000_points: number; updated_at: string }
 export interface AwardPricingView { currency: string; price_cents_per_1000_points: number }
@@ -22,10 +22,10 @@ export interface AwardShowcase {
   providers: PublicAwardProvider[]; updated_at: string; stale?: boolean
 }
 export type AwardAccessState = 'anonymous' | 'loading' | 'error' | 'unbound' | 'ready'
-export type AwardAvailability = 'enabled' | 'obtained' | 'gifted' | 'ordered' | 'insufficient' | 'blocked'
-export type ProviderDotState = 'pending' | 'available' | 'unavailable' | 'unknown'
+export type AwardAvailability = 'enabled' | 'gifted' | 'ordered' | 'insufficient' | 'blocked'
+export type ProviderDotState = 'pending' | 'available' | 'unavailable' | 'all_ordered' | 'unknown'
 export interface AwardOffer {
-  product_key: string; target: AwardTarget; obtained_reactionids: string[]; ordered_reactionids?: string[]
+  product_key: string; target: AwardTarget
   awards: Award[]; award_catalog: AwardCatalogItem[]; total_points: number; pricing: AwardPricing
   currency: string; price_cents_per_1000_points: number; list_price_cents: number; price_cents: number
   price_formatted: string; list_price_formatted: string; providers: AwardProvider[]

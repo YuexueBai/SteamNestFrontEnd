@@ -18,8 +18,8 @@ const authStore = useAuthStore(pinia)
 setupMotionBudget()
 // 在挂载任何组件与发起首个请求之前完成全局鉴权与 401 钩子装配。
 configureHttp({
-  getToken: () => authStore.session?.accessToken ?? null,
-  onUnauthorized: () => authStore.handleUnauthorizedSession(),
+  getToken: () => authStore.validatedSession?.accessToken ?? null,
+  onUnauthorized: (token) => authStore.handleUnauthorizedSession(token),
 })
 authStore.setupCrossTabSync()
 createApp(App).use(pinia).use(router).mount('#app')

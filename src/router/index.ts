@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+﻿import { createRouter, createWebHistory } from 'vue-router'
 
 import AwardsRoute from '@/components/awards/AwardsRoute/AwardsRoute.vue'
 
@@ -13,7 +13,7 @@ const router = createRouter({
   routes: [
     {
       path: '/',
-      redirect: (to) => (to.query.tab === 'games' ? '/games' : '/rewards'),
+      redirect: (to) => (to.query.tab === 'rewards' ? '/rewards' : '/games'),
     },
     { path: '/rewards', name: 'rewards', component: AwardsRoute },
     { path: '/games', name: 'games', component: AwardsRoute },
@@ -22,7 +22,7 @@ const router = createRouter({
       name: 'account',
       component: () => import('@/components/account/AccountCenterPage/AccountCenterPage.vue'),
     },
-    { path: '/:pathMatch(.*)*', redirect: '/rewards' },
+    { path: '/:pathMatch(.*)*', redirect: '/games' },
   ],
   scrollBehavior: () => ({ top: 0 }),
 })

@@ -5,7 +5,6 @@ import { gameDiscountText, gameNameOf, gameOriginalPriceText, gamePriceText, saf
 
 export interface GameCardProps {
   game: GameSummary
-  loading?: boolean
 }
 export type GameCardEmits = (event: 'select', game: GameSummary) => void
 export function useGameCardLogic(props: Readonly<GameCardProps>, emit: GameCardEmits) {
@@ -24,8 +23,7 @@ export function useGameCardLogic(props: Readonly<GameCardProps>, emit: GameCardE
   })
   const cardAriaLabel = computed(() => {
     const parts = [gameName.value, currentPriceText.value]
-    if (props.loading) parts.push('正在加载版本与 DLC')
-    else if (blockReasonText.value) parts.push(blockReasonText.value)
+    if (blockReasonText.value) parts.push(blockReasonText.value)
     return parts.join('，')
   })
   return {

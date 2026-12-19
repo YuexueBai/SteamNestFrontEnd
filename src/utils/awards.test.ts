@@ -3,19 +3,20 @@ import { describe, expect, it } from 'vitest'
 import type { AwardCatalogItem, AwardProviderView } from '@/types/awards'
 import { awardAvailability, checkoutCta, listPriceCents, pickAffordableAwards, providerHardBlocked } from './awards'
 
-const award = (id: string, cost: number, obtained = false): AwardCatalogItem => ({ reactionid: id, title: id, points_cost: cost, obtained })
+const award = (id: string, cost: number): AwardCatalogItem => ({ reactionid: id, title: id, points_cost: cost })
 const provider = (overrides: Partial<AwardProviderView> = {}): AwardProviderView => ({
   steam_id: '76561198000000000', nickname: '服务账号', avatar_url: null, points: 5000, available_points: 5000,
-  selectable: true, reason: 'ok', reserved_points: 0, personalized: true, giftable_reactionids: null, gifted_reactionids: null,
+  selectable: true, reason: 'ok', reserved_points: 0, personalized: true, ordered_reactionids: null,
+  giftable_reactionids: null, gifted_reactionids: null,
   ...overrides,
 })
 const EMPTY = new Set<string>()
 
 describe('awardAvailability', () => {
-  it('本站已赠送记录优先于 Steam 的已获得', () => {
-    expect(awardAvailability({ award: award('1', 100, true), provider: provider(), selected: EMPTY, giftedIds: new Set(['1']), giftableIds: new Set(['1']), remaining: 5000 })).toBe('gifted')
+  it('已赠送记录优先于已下单', () => {
+    expect(awardAvailability({ award: award('1', 100), provider: provider(), selected: EMPTY, giftedIds: new Set(['1']), orderedIds: new Set(['1']), giftableIds: new Set(['1']), remaining: 5000 })).toBe('gifted')
   })
-  it('已下单记录在未获得、未赠送时显示为 ordered，不可继续勾选', () => {
+  it('已下单记录显示为 ordered，不可继续勾选', () => {
     expect(awardAvailability({ award: award('1', 100), provider: provider(), selected: EMPTY, giftedIds: EMPTY, orderedIds: new Set(['1']), giftableIds: new Set(['1']), remaining: 5000 })).toBe('ordered')
   })
   it('已选项永远可以取消，即使剩余点数不足', () => {

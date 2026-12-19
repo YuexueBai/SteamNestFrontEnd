@@ -1,4 +1,4 @@
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { ApiError } from '@/api/http'
@@ -33,6 +33,8 @@ export function useAccountCenterPageLogic() {
   const { orders: awardOrders, loaded: awardOrdersLoaded, loading: awardOrdersLoading, error: awardOrdersError, busy: awardOrdersBusy, load: loadAwardOrders, reset: resetAwardOrders, cancel: cancelAwardOrder, retry: retryAwardOrder } =
     useAwardOrders({ onUnauthorized: () => identityGate.handleUnauthorized() })
   const isAuthenticated = computed(() => authStore.isAuthenticated)
+  const isSessionValidating = computed(() => authStore.sessionStatus === 'validating')
+  const sessionKey = computed(() => authStore.sessionKey)
   const accountEmail = computed(() => authStore.session?.email?.trim() || '')
   const steamBindingStatus = computed(() => steamBindingStore.status)
   const boundSteamAccount = computed(() => steamBindingStore.account)
@@ -45,41 +47,50 @@ export function useAccountCenterPageLogic() {
     steamBindingStatus.value === 'bound' ? 'ready' : steamBindingStatus.value === 'unbound' ? 'unbound' : steamBindingStatus.value === 'error' ? 'error' : 'loading',
   )
   const isTargetBarLoading = computed(() => steamBindingStatus.value === 'idle' || steamBindingStatus.value === 'loading')
-  const areOrdersLocked = computed(() => !authStore.isAuthenticated)
+  const areOrdersLocked = computed(() => authStore.sessionStatus === 'anonymous')
   const awardOrdersStatusLine = computed(() => {
+    if (isSessionValidating.value) return '正在读取…'
     if (!authStore.isAuthenticated) return '登录后查看订单'
     if (awardOrdersError.value) return awardOrdersError.value
     if (awardOrdersLoading.value) return '正在读取…'
     if (!awardOrdersLoaded.value) return ''
     return awardOrders.value.length === 0 ? '暂无订单' : `共 ${awardOrders.value.length} 笔`
   })
-  watch(() => authStore.isAuthenticated, (authenticated) => {
-    if (authenticated) {
-      if (steamBindingStore.status === 'idle') void steamBindingStore.load()
-      return
-    }
+  function resetAccountState(): void {
+    resetAwardOrders()
+    clearGameOrders()
     isUnbindDialogOpen.value = false
     isUnbindPending.value = false
     unbindErrorMessage.value = ''
-  }, { immediate: true })
-  // 订单切换：奖励与游戏历史订单均按站点账号归属，登录即可查看（解绑后历史订单保持可见）。
-  watch(() => [authStore.isAuthenticated, activeOrderTab.value] as const, ([authenticated, tab]) => {
-    if (!authenticated) {
-      resetAwardOrders()
-      clearGameOrders()
-      return
-    }
+  }
+  function loadOrdersForTab(tab: OrderTab): void {
+    if (!sessionKey.value) return
     if (tab === 'game') {
       if (gameOrdersStatus.value === 'idle') void loadGameOrders()
       return
     }
     void loadAwardOrders()
+  }
+  // 仅在会话通过 /auth/me 校验后加载账号级数据；tokened 账号切换或登出时先清空旧账号状态。
+  watch(sessionKey, (key, previousKey) => {
+    if (key === previousKey) return
+    resetAccountState()
+    if (!key) return
+    if (steamBindingStore.status === 'idle') void steamBindingStore.load()
+    loadOrdersForTab(activeOrderTab.value)
   }, { immediate: true })
+  watch(activeOrderTab, (tab) => {
+    if (!sessionKey.value) return
+    if (tab === 'game') {
+      if (gameOrdersStatus.value === 'idle') void loadGameOrders()
+      return
+    }
+    void loadAwardOrders()
+  })
   watch(() => route.query.orders, (queryTab) => {
     const nextTab: OrderTab = queryTab === 'game' ? 'game' : 'award'
     if (activeOrderTab.value !== nextTab) activeOrderTab.value = nextTab
   })
-  onMounted(() => { if (authStore.isAuthenticated && steamBindingStore.status === 'idle') void steamBindingStore.load() })
   function showNotification(message: string, variant: 'success' | 'error' = 'success'): void { toast.show(message, variant, 2600) }
   function reportFailure(result: { ok: true } | { ok: false; kind: string; message: string }): boolean {
     if (result.ok) return false
@@ -159,9 +170,9 @@ export function useAccountCenterPageLogic() {
       isLogoutPending.value = false
     }
   }
-  function handleOrdersUnlock(): void { if (!authStore.isAuthenticated) loginCardRef.value?.focus() }
-  function handleRefreshAwardOrders(): void { if (authStore.isAuthenticated) void loadAwardOrders() }
-  function handleRefreshGameOrders(): void { if (activeOrderTab.value === 'game') void loadGameOrders() }
+  function handleOrdersUnlock(): void { if (!authStore.validatedSession) loginCardRef.value?.focus() }
+  function handleRefreshAwardOrders(): void { if (sessionKey.value) void loadAwardOrders() }
+  function handleRefreshGameOrders(): void { if (sessionKey.value && activeOrderTab.value === 'game') void loadGameOrders() }
   return {
     isAuthenticated, accountEmail, activeOrderTab, isUnbindDialogOpen, isUnbindPending, unbindErrorMessage,
     isLogoutPending, steamBindingStatus, boundSteamAccount, steamBindingError, steamProfileUrl, targetBarMode,

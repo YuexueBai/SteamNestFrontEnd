@@ -8,10 +8,10 @@
 
 ## 命令
 
-- `npm run dev`：本地开发；`npm run dev:joint`：同时拉起后端 uvicorn、Rust 商店读核心与前端 Vite。
+- `npm run dev`：本地开发；`npm run dev:joint`：同时拉起后端 uvicorn、Rust 商店读核心、用户端 Vite 与独立管理端 Vite（默认 5174）。
 - `npm run verify`：`biome check` + `knip` + 文档一致性检查 + Vitest + 构建，提交前必过。
 - `npm run deadcode`：单独运行 `knip`，查未用导出 / 文件。
-- `STEAMNEST_BACKEND_URL` / `STEAMNEST_RUST_URL` / `STEAMNEST_FRONTEND_PORT` 等可覆盖；进程环境变量优先于 `.env.local`。
+- `STEAMNEST_BACKEND_URL` / `STEAMNEST_RUST_URL` / `STEAMNEST_FRONTEND_PORT` / `STEAMNEST_ADMIN_PORT` 等可覆盖；进程环境变量优先于 `.env.local`。
 - `npm run awards:sync|verify|rollback`：同步、校验、回滚 `/awards-media` 与 `/avatars`（细节见 `docs/media-ops.md`）。
 
 ## 分层
@@ -24,6 +24,7 @@
 
 - Token 存储键名与旧 vanilla 前端兼容；恢复顺序 `sessionStorage` → `localStorage`，再由 `GET /auth/me` 校验。
 - 绑定状态以 `useSteamBindingStore` 为唯一事实来源；`error` 不得降级为 `unbound`。
+- 受保护请求与账号级数据只使用 `authStore.validatedSession` / `sessionKey`：`sessionStatus === 'validating'` 时不得携带 token 或拉取个人化接口；账号切换 / 登出以 `sessionEpoch` / `sessionKey` 变化为边界先清空旧状态再加载新状态。
 - 后端错误一律经 `src/api/http.ts` 归一化；不要直接展示英文 `detail`。
 - 媒资：`/awards-media/` 为 release + `?v=`，`/avatars/` 为内容寻址 + `manifest.json`。Nginx 规则以后端仓库 `deploy/nginx-allinone.conf` 为准，本仓库 `deploy/` 不维护。
 - 前端守卫只是体验层，鉴权、绑定、点数与余额必须由后端校验；不得内置 mock 数据进入构建。

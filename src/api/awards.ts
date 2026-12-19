@@ -2,7 +2,7 @@ import { apiRequest } from './http'
 
 import type { AwardOffer, AwardOrder, AwardShowcase } from '@/types/awards'
 
-/** 公开目录：不需要登录，也不应返回 reserved_points / target / obtained。 */
+/** 公开目录：不需要登录，也不应返回 reserved_points / target。 */
 export function fetchAwardShowcase(): Promise<AwardShowcase> {
   return apiRequest<AwardShowcase>('/steam/awards/catalog')
 }

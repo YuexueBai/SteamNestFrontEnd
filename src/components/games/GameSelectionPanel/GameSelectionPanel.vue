@@ -7,12 +7,13 @@ import { type GameSelectionPanelProps, useGameSelectionPanelLogic } from './Game
 
 const props = withDefaults(defineProps<GameSelectionPanelProps>(), {
   activeStorePage: null, activeCoverUrl: null, isInOptionsView: false, storePageStatus: 'idle', storePageError: '',
-  inspectingAppId: null, selectedOptionKey: null, quote: null, quoteStatus: 'idle', quoteError: '', orders: () => [],
-  recipientSteamId: null, embedded: false, requiresAuth: false, shopPending: false, shopClosed: false,
+  hydrationError: '', selectedOptionKey: null, quote: null, quoteStatus: 'idle', quoteError: '', orders: () => [],
+  recipientSteamId: null, ownedAppIds: null, embedded: false, requiresAuth: false, shopPending: false, shopClosed: false,
 })
 const emit = defineEmits<{
   search: [query: string]; 'show-featured': []; select: [game: GameSummary]; 'exit-options': []
-  'select-option': [option: GamePurchaseOption]; 'retry-quote': []; retry: []; login: []; 'recheck-features': []
+  'select-option': [option: GamePurchaseOption]; 'retry-quote': []; 'retry-page': []; 'retry-hydration': []
+  retry: []; login: []; 'recheck-features': []
 }>()
 const {
   headingId, searchInput, hasSearchInput, isSearchKeyboardFocus, isInitialLoading, isResolvingUrl,
@@ -20,7 +21,8 @@ const {
   remainingGameCount, hasMoreGames, isScrollOverflowing, canScrollUp, canScrollDown, scrollThumbStyle,
   handleSearchFocus, handleSearchBlur, handleSearchPointerdown, handleSearchSubmit, handleClearSearchInput,
   handleSearchKeydown, handleShowFeatured, handleSelectGame, handleExitOptions, handleSelectOption,
-  handleRetryQuote, handleRetry, handleLogin, handleRecheckFeatures, handleLoadMoreGames,
+  handleRetryQuote, handleRetryPage, handleRetryHydration, handleRetry, handleLogin, handleRecheckFeatures,
+  handleLoadMoreGames,
 } = useGameSelectionPanelLogic(props, emit)
 </script>
 
@@ -52,7 +54,7 @@ const {
         </Transition>
       </div>
     </header>
-    <p v-if="props.storePageError && !props.requiresAuth && !props.shopClosed" class="game-selection-panel__alert" role="alert"><span>{{
+    <p v-if="props.storePageError && !props.requiresAuth && !props.shopClosed && !props.isInOptionsView" class="game-selection-panel__alert" role="alert"><span>{{
       props.storePageError }}</span></p>
     <p v-if="hasIncrementalError && !props.requiresAuth && !props.shopClosed && !props.isInOptionsView" class="game-selection-panel__alert" role="alert">
       <span>{{ props.error }}</span>
@@ -76,15 +78,16 @@ const {
           </div>
         </div>
         <GameOptionsView v-else-if="props.isInOptionsView && props.activeStorePage" :page="props.activeStorePage" :preferred-cover-url="optionsCoverUrl" :selected-option-key="props.selectedOptionKey" :quote="props.quote"
-          :quote-status="props.quoteStatus" :quote-error="props.quoteError" :orders="props.orders" :recipient-steam-id="props.recipientSteamId" @back="handleExitOptions" @select-option="handleSelectOption"
-          @retry-quote="handleRetryQuote" />
+          :quote-status="props.quoteStatus" :quote-error="props.quoteError" :orders="props.orders" :recipient-steam-id="props.recipientSteamId" :owned-app-ids="props.ownedAppIds"
+          :loading="props.storePageStatus === 'loading'" :error="props.storePageError" :hydration-error="props.hydrationError"
+          @back="handleExitOptions" @select-option="handleSelectOption" @retry-quote="handleRetryQuote" @retry-page="handleRetryPage" @retry-hydration="handleRetryHydration" />
         <div v-else-if="isEmptyError" class="game-selection-panel__empty">
           <p class="game-selection-panel__empty-text" role="alert">{{ props.error }}</p>
           <button class="game-selection-panel__empty-retry sn-btn sn-btn--paper sn-focus sn-focus--3" type="button" @click="handleRetry">重试</button>
         </div>
         <template v-else-if="props.items.length > 0">
           <div class="game-selection-panel__grid">
-            <GameCard v-for="game in visibleGames" :key="game.app_id" :game="game" :loading="props.inspectingAppId === game.app_id" @select="handleSelectGame" />
+            <GameCard v-for="game in visibleGames" :key="game.app_id" :game="game" @select="handleSelectGame" />
           </div>
           <div v-if="hasMoreGames" class="game-selection-panel__load-more">
             <button class="game-selection-panel__load-more-button sn-btn sn-focus" type="button" @click="handleLoadMoreGames">下滑加载更多（剩余 {{

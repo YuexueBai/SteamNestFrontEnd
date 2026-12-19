@@ -77,9 +77,9 @@ export function backendMessage(detail: string): string | null {
   return translatePersistedError(detail)
 }
 let tokenProvider: (() => string | null) | null = null
-let unauthorizedHandler: (() => void) | null = null
+let unauthorizedHandler: ((token: string) => void) | null = null
 /** 配置全局 Token 读取器与 401 统一失效钩子；显式传入 options.token 时仍优先使用参数值。 */
-export function configureHttp(config: { getToken?: () => string | null; onUnauthorized?: () => void }): void {
+export function configureHttp(config: { getToken?: () => string | null; onUnauthorized?: (token: string) => void }): void {
   if ('getToken' in config) tokenProvider = config.getToken ?? null
   if ('onUnauthorized' in config) unauthorizedHandler = config.onUnauthorized ?? null
 }
@@ -110,7 +110,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const contentType = response.headers.get('content-type') ?? ''
   const payload: unknown = contentType.includes('application/json') ? await response.json().catch(() => null) : null
   if (!response.ok) {
-    if (response.status === 401 && authToken) unauthorizedHandler?.()
+    if (response.status === 401 && authToken) unauthorizedHandler?.(authToken)
     throw new ApiError(describeError(payload, response.status), response.status, payload)
   }
   return payload as T

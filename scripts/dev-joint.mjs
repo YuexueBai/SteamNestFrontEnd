@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * SteamNest 联调一键启动：同时拉起 Python 后端、Rust 商店读核心与前端 Vite。
+ * SteamNest 联调一键启动：同时拉起 Python 后端、Rust 商店读核心、用户端 Vite 与管理端 Vite。
  *
  * 用法：
  *   npm run dev:joint
  *   node scripts/dev-joint.mjs --skip-backend   # Python 后端已在别处运行
  *   node scripts/dev-joint.mjs --skip-rust      # Rust 商店服务已在别处运行
+ *   node scripts/dev-joint.mjs --skip-admin     # 管理端已在别处运行
  *
  * 可用环境变量：
  *   STEAMNEST_BACKEND_DIR   Python 后端目录（含 app/main.py），默认 ../SteamNest/backend
@@ -13,12 +14,14 @@
  *   STEAMNEST_PYTHON        后端 Python 解释器，默认 <backend>/.venv 下的 python
  *   STEAMNEST_BACKEND_PORT  Python 端口，默认 8000
  *   STEAMNEST_RUST_PORT     Rust 端口，默认 9200
- *   STEAMNEST_FRONTEND_PORT 前端端口，默认 5173
+ *   STEAMNEST_FRONTEND_PORT 用户端端口，默认 5173
+ *   STEAMNEST_ADMIN_DIR     管理端目录，默认 ../SteamNestAdmin
+ *   STEAMNEST_ADMIN_PORT    管理端端口，默认 5174
  *   STEAMNEST_BACKEND_URL   Python 代理目标，默认 http://127.0.0.1:<后端端口>
  *   STEAMNEST_RUST_URL      Rust 代理目标，默认 http://127.0.0.1:<Rust 端口>
  *   AVATAR_STORAGE_DIR      后端头像缓存目录，默认 <前端仓库>/avatars
  *
- * 说明：后端 8000 的 / 是管理后台静态页；联调请打开前端地址。
+ * 说明：联调时管理端走独立 Vite（默认 5174）；后端 8000 仍可托管 Nest/frontend 的生产构建。
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -29,15 +32,18 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = new Set(process.argv.slice(2))
-const skipBackend = args.has('--skip-backend'), skipRust = args.has('--skip-rust'), skipFrontend = args.has('--skip-frontend')
+const skipBackend = args.has('--skip-backend'), skipRust = args.has('--skip-rust'), skipFrontend = args.has('--skip-frontend'), skipAdmin = args.has('--skip-admin')
 const backendPort = Number(process.env.STEAMNEST_BACKEND_PORT ?? 8000)
 const rustPort = Number(process.env.STEAMNEST_RUST_PORT ?? 9200)
 const frontendPort = Number(process.env.STEAMNEST_FRONTEND_PORT ?? 5173)
+const adminPort = Number(process.env.STEAMNEST_ADMIN_PORT ?? 5174)
 const backendDir = path.resolve(process.env.STEAMNEST_BACKEND_DIR ?? path.join(root, '..', 'SteamNest', 'backend'))
 const rustDir = path.resolve(process.env.STEAMNEST_RUST_DIR ?? path.join(backendDir, '..', 'rust'))
+const adminDir = path.resolve(process.env.STEAMNEST_ADMIN_DIR ?? path.join(root, '..', 'SteamNestAdmin'))
 const backendUrl = (process.env.STEAMNEST_BACKEND_URL ?? `http://127.0.0.1:${backendPort}`).replace(/\/+$/, '')
 const rustUrl = (process.env.STEAMNEST_RUST_URL ?? `http://127.0.0.1:${rustPort}`).replace(/\/+$/, '')
 const frontendUrl = `http://127.0.0.1:${frontendPort}`
+const adminUrl = `http://127.0.0.1:${adminPort}`
 const children = new Map()
 let shuttingDown = false
 
@@ -201,37 +207,71 @@ async function startFrontend() {
   })
 }
 
+
+async function startAdmin() {
+  if (skipAdmin) return void console.log('… 已跳过管理端启动（--skip-admin）')
+  if (await isPortOpen('127.0.0.1', adminPort)) return void console.log(`… 管理端端口 ${adminPort} 已被占用，跳过启动`)
+  if (!existsSync(path.join(adminDir, 'package.json'))) {
+    return void console.error(`! 找不到管理端：${adminDir}\n  请设置 STEAMNEST_ADMIN_DIR 指向 SteamNestAdmin 目录。`)
+  }
+  const viteBin = path.join(adminDir, 'node_modules', 'vite', 'bin', 'vite.js')
+  if (!existsSync(viteBin)) {
+    return void console.error(`! 管理端未安装依赖，请先运行：cd ${adminDir} && npm install`)
+  }
+  console.log(`… 启动管理端  vite --host 127.0.0.1 --port ${adminPort}`)
+  spawnChild(
+    'admin',
+    process.execPath,
+    [viteBin, '--host', '127.0.0.1', '--port', String(adminPort), '--strictPort'],
+    {
+      cwd: adminDir,
+      env: { STEAMNEST_BACKEND_URL: backendUrl, STEAMNEST_ADMIN_PORT: String(adminPort) },
+    },
+  )
+}
+
 async function main() {
-  console.log('SteamNest 联调启动（Python + Rust + Vite）')
+  console.log('SteamNest 联调启动（Python + Rust + 用户端 Vite + 管理端 Vite）')
   console.log(`  Python 目录  ${backendDir}`)
   console.log(`  Rust 目录    ${rustDir}`)
   console.log(`  Python 地址  ${backendUrl}`)
   console.log(`  Rust 地址    ${rustUrl}`)
+  console.log(`  管理端目录  ${adminDir}`)
   checkNodeVersion()
   console.log('')
   await startBackend()
+  // 旧浏览器标签会在 Vite 监听后立刻发请求，必须等后端健康后再启动任何前端，避免启动瞬间 ECONNREFUSED。
+  const backendReady = await waitFor(`${backendUrl}/health`, 60_000)
+  if (!backendReady) {
+    console.error(`! Python 后端未在 60 秒内就绪：${backendUrl}/health；已停止启动前端。`)
+    shutdown(1)
+    return
+  }
   await startRustCore()
   await startFrontend()
+  await startAdmin()
   if (children.size === 0) {
     console.log('\n没有可启动的进程（端口已占用、被跳过或依赖缺失，原因见上方提示）。')
-    console.log(`前端  ${frontendUrl}/`)
+    console.log(`用户端 ${frontendUrl}/`)
+    console.log(`管理端 ${adminUrl}/admin.html`)
     console.log(`Python ${backendUrl}`)
     console.log(`Rust   ${rustUrl}`)
     return
   }
   const wait = (tag, url, timeout) => (children.has(tag) ? waitFor(url, timeout) : Promise.resolve(true))
-  const [backendReady, rustReady, frontendReady] = await Promise.all([
-    wait('backend', `${backendUrl}/health`, 60_000),
+  const [rustReady, frontendReady, adminReady] = await Promise.all([
     wait('rust-core', `${rustUrl}/health`, 120_000),
     wait('frontend', `${frontendUrl}/`, 40_000),
+    wait('admin', `${adminUrl}/admin.html`, 40_000),
   ])
   console.log('')
   console.log('──────────────── 联调地址 ────────────────')
-  console.log(`前端    ${frontendUrl}/          ${frontendReady ? '就绪' : '未就绪'}`)
-  console.log(`Python  ${backendUrl}  /docs    ${backendReady ? '就绪' : '未就绪'}`)
-  console.log(`Rust    ${rustUrl}  /health     ${rustReady ? '就绪' : '未就绪'}`)
+  console.log(`用户端  ${frontendUrl}/                    ${frontendReady ? '就绪' : '未就绪'}`)
+  console.log(`管理端  ${adminUrl}/admin.html         ${adminReady ? '就绪' : '未就绪'}`)
+  console.log(`Python  ${backendUrl}  /docs          ${backendReady ? '就绪' : '未就绪'}`)
+  console.log(`Rust    ${rustUrl}  /health           ${rustReady ? '就绪' : '未就绪'}`)
   console.log(`接口开关 ${backendUrl}/features`)
-  console.log('注意：后端 8000 的 / 是管理后台静态页，联调请使用前端地址。')
+  console.log('提示：管理端联调使用独立 Vite 地址；后端 8000/admin.html 同时托管 Nest/frontend 构建产物。')
   console.log('按 Ctrl+C 结束全部进程。')
   console.log('──────────────────────────────────────────')
 }

@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router'
 
 import LoginDialog from '@/components/auth/LoginDialog/LoginDialog.vue'
@@ -19,7 +19,7 @@ const {
   <div class="app-shell">
     <VectorFieldBackground />
     <header class="app-header">
-      <RouterLink to="/rewards" class="app-brand sn-focus sn-focus--3">SteamNest</RouterLink>
+      <RouterLink to="/games" class="app-brand sn-focus sn-focus--3">SteamNest</RouterLink>
     </header>
     <main class="app-main">
       <RouterView />

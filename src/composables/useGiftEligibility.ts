@@ -7,7 +7,11 @@ import type { ListStatus } from '@/types/games'
 import type { GiftEligibility, GiftEligibilityReason, GiftProvider } from '@/types/gifts'
 import { formatGameDateTime } from '@/utils/games'
 
-export interface UseGiftEligibilityOptions { onUnauthorized: () => void; canCheckEligibility?: () => boolean }
+export interface UseGiftEligibilityOptions {
+  onUnauthorized: () => void
+  canCheckEligibility?: () => boolean
+  boundSteamId?: () => string
+}
 export type EligibilityTone = 'ok' | 'warn' | 'error'
 export interface EligibilityView {
   loading: boolean; tone: EligibilityTone; text: string
@@ -35,8 +39,11 @@ function eligibilityText(value: GiftEligibility): EligibilityView {
     }
     case 'target_is_provider':
       return viewOf({ text: '收礼账号不能同时作为服务账号，请选择其他服务账号。', canPurchase: false, reason })
+    case 'unchecked':
+    case 'unavailable':
+      return viewOf({ tone: 'warn', text: '暂无法确认赠送资格，请稍后重试。', canPurchase: false, reason })
     default:
-      return viewOf({ tone: eligible ? 'ok' : 'warn', text: eligible ? '资格检查通过，可以下单。' : '当前暂不可赠送。', canPurchase: eligible, showAddFriend: !eligible, reason })
+      return viewOf({ tone: 'warn', text: '当前暂不可赠送。', canPurchase: false, reason: null })
   }
 }
 export function useGiftEligibility(options: UseGiftEligibilityOptions) {
@@ -49,15 +56,24 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
   const providersStatus = ref<ListStatus>('idle')
   const providersError = ref('')
   const providerId = ref<string | null>(null)
+  const providersContextKey = ref<string | null>(null)
   let sequence = 0
   let disposed = false
-  let loadPromise: Promise<void> | null = null
+  let loadPromise: { key: string; promise: Promise<void> } | null = null
   let providersSequence = 0
-  let providersPromise: Promise<void> | null = null
+  let activeProvidersLoad: { key: string; promise: Promise<void> } | null = null
   onBeforeUnmount(() => {
     disposed = true
     sequence += 1
   })
+  /** 公开列表与个人化列表语义不同，必须用会话与绑定身份区分，禁止跨上下文复用结果或在途请求。 */
+  function currentContextKey(): string {
+    const token = auth.validatedSession?.accessToken
+    const boundSteamId = options.boundSteamId?.() ?? ''
+    if (!token || !(options.canCheckEligibility?.() ?? true) || !boundSteamId) return 'public'
+    return `auth:${auth.sessionEpoch}:${token}:${boundSteamId}`
+  }
+  const isProvidersContextCurrent = computed(() => providersContextKey.value === currentContextKey())
   const selectedProvider = computed(() => providers.value.find((item) => item.steam_id === providerId.value) ?? null)
   const view = computed<EligibilityView>(() => {
     if (status.value === 'loading' || status.value === 'idle') return viewOf({ loading: true, tone: 'ok', text: '正在检查赠送资格…', canPurchase: false })
@@ -97,6 +113,12 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     }
     providers.value = next
   }
+  function resetFriendData(): void {
+    data.value = null
+    status.value = 'idle'
+    error.value = ''
+    requiresBinding.value = false
+  }
   function applyDerived(result: GiftEligibility): void {
     data.value = result
     status.value = 'ready'
@@ -104,8 +126,16 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     requiresBinding.value = false
   }
   function loadProviders(refresh = false): Promise<void> {
-    if (providersPromise && !refresh) return providersPromise
-    const token = auth.session?.accessToken ?? null
+    const targetKey = currentContextKey()
+    if (!refresh && activeProvidersLoad && activeProvidersLoad.key === targetKey) return activeProvidersLoad.promise
+    if (providersContextKey.value !== targetKey) {
+      const hadContext = providersContextKey.value !== null
+      providers.value = []
+      providerId.value = null
+      providersContextKey.value = null
+      if (hadContext) resetFriendData()
+    }
+    const token = auth.validatedSession?.accessToken ?? null
     const mySequence = ++providersSequence
     providersStatus.value = 'loading'
     providersError.value = ''
@@ -113,61 +143,81 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
       try {
         const list = await fetchGiftProviders(token)
         if (disposed || mySequence !== providersSequence) return
+        if (currentContextKey() !== targetKey) return
         applyProviders(Array.isArray(list) ? list : [])
+        providersContextKey.value = targetKey
         providersStatus.value = 'ready'
       } catch (caught) {
         if (disposed || mySequence !== providersSequence) return
+        if (currentContextKey() !== targetKey) return
         if (caught instanceof ApiError && caught.status === 401) {
           providersStatus.value = 'idle'
           return void options.onUnauthorized()
+        }
+        // 失败时禁止把旧上下文或未核验列表当作当前上下文数据展示。
+        if (providersContextKey.value !== targetKey) {
+          providers.value = []
+          providerId.value = null
+          providersContextKey.value = null
         }
         providersError.value = caught instanceof ApiError ? caught.message : PROVIDERS_ERROR
         providersStatus.value = 'error'
       }
     })()
-    providersPromise = task
-    void task.finally(() => { if (providersPromise === task) providersPromise = null })
+    activeProvidersLoad = { key: targetKey, promise: task }
+    void task.finally(() => { if (activeProvidersLoad?.promise === task) activeProvidersLoad = null })
     return task
   }
   function clearProviders(): void {
     providersSequence += 1
-    providersPromise = null
+    activeProvidersLoad = null
     providers.value = []
+    providersContextKey.value = null
     providersStatus.value = 'idle'
     providersError.value = ''
     providerId.value = null
   }
   function startRun(refresh: boolean): Promise<void> {
     const mySequence = ++sequence
+    const key = currentContextKey()
     const task = run(mySequence, refresh)
-    loadPromise = task
-    void task.finally(() => { if (loadPromise === task) loadPromise = null })
+    loadPromise = { key, promise: task }
+    void task.finally(() => { if (loadPromise?.promise === task) loadPromise = null })
     return task
   }
   /** 切换服务账号；优先消费增强后的 providers 列表字段，仅当状态未核验时才请求单账号接口。 */
   function selectProvider(steamId: string): void {
     if (providerId.value === steamId) return
     providerId.value = steamId
-    if (!auth.session?.accessToken || !(options.canCheckEligibility?.() ?? true)) return
-    const derived = providerToEligibility(providers.value.find((item) => item.steam_id === steamId) ?? null)
-    if (derived) {
-      sequence += 1
-      applyDerived(derived)
-      return
+    if (!auth.validatedSession?.accessToken || !(options.canCheckEligibility?.() ?? true)) return
+    if (providersContextKey.value === currentContextKey()) {
+      const derived = providerToEligibility(providers.value.find((item) => item.steam_id === steamId) ?? null)
+      if (derived) {
+        sequence += 1
+        applyDerived(derived)
+        return
+      }
     }
     void startRun(false)
   }
   async function run(mySequence: number, refresh: boolean): Promise<void> {
-    const token = auth.session?.accessToken
+    const token = auth.validatedSession?.accessToken
     if (!token) return clear()
-    // 首次进入/刷新时先拿到可选服务账号，资格检查才能带上用户的选择。
-    if (providers.value.length === 0 || refresh || providers.value.every((item) => item.reason === 'unavailable' || item.reason === 'unchecked')) {
+    const targetKey = currentContextKey()
+    // 首次进入/刷新/上下文切换/仅剩未核验占位时，必须先拿到属于当前上下文的服务账号列表。
+    if (
+      providersContextKey.value !== targetKey ||
+      providers.value.length === 0 ||
+      refresh ||
+      providers.value.every((item) => item.reason === 'unavailable' || item.reason === 'unchecked')
+    ) {
       await loadProviders(refresh)
       if (disposed || mySequence !== sequence) return
-      if (!auth.session?.accessToken) return clear()
+      if (currentContextKey() !== targetKey) return
+      if (!auth.validatedSession?.accessToken) return clear()
     }
     // 非强制刷新：若 /steam/gift-providers 已带完整资格字段，直接消费，省去串行请求。
-    if (!refresh) {
+    if (!refresh && providersContextKey.value === targetKey) {
       const derived = providerToEligibility(selectedProvider.value)
       if (derived) return applyDerived(derived)
     }
@@ -177,12 +227,14 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     try {
       const result = await fetchGiftEligibility(token, refresh, providerId.value)
       if (disposed || mySequence !== sequence) return
+      if (currentContextKey() !== targetKey) return
       data.value = result
       syncProviderFromEligibility(result)
       status.value = 'ready'
       error.value = ''
     } catch (caught) {
       if (disposed || mySequence !== sequence) return
+      if (currentContextKey() !== targetKey) return
       if (caught instanceof ApiError && caught.status === 401) {
         data.value = null
         status.value = 'idle'
@@ -201,20 +253,20 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
     }
   }
   function load(refresh = false): Promise<void> {
-    if (!auth.session?.accessToken) {
+    if (!auth.validatedSession?.accessToken) {
       clear()
       return Promise.resolve()
     }
-    if (loadPromise && !refresh) return loadPromise
+    const key = currentContextKey()
+    if (loadPromise && loadPromise.key === key && !refresh) return loadPromise.promise
     return startRun(refresh)
   }
   function clearFriendState(): void {
     sequence += 1
     loadPromise = null
-    data.value = null
-    status.value = 'idle'
-    error.value = ''
-    requiresBinding.value = false
+    activeProvidersLoad = null
+    providersContextKey.value = null
+    resetFriendData()
   }
   function clear(): void {
     clearFriendState()
@@ -222,11 +274,12 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
   }
   /** 针对指定服务账号执行一次实时回源刷新并更新对应行。 */
   async function refreshProvider(targetSteamId: string): Promise<void> {
-    const token = auth.session?.accessToken
+    const token = auth.validatedSession?.accessToken
     if (!token || !targetSteamId) return
+    const key = currentContextKey()
     try {
       const result = await fetchGiftEligibility(token, true, targetSteamId)
-      if (disposed) return
+      if (disposed || currentContextKey() !== key) return
       syncProviderFromEligibility(result)
       if (providerId.value === targetSteamId) {
         data.value = result
@@ -234,11 +287,12 @@ export function useGiftEligibility(options: UseGiftEligibilityOptions) {
         error.value = ''
       }
     } catch (caught) {
-      if (!disposed && caught instanceof ApiError && caught.status === 401) options.onUnauthorized()
+      if (!disposed && currentContextKey() === key && caught instanceof ApiError && caught.status === 401) options.onUnauthorized()
     }
   }
   return {
     data, status, error, requiresBinding, providers, providersStatus, providersError, providerId, selectedProvider,
+    providersContextKey, isProvidersContextCurrent,
     selectProvider, loadProviders, refreshProvider, view, load, clear, clearFriendState,
   }
 }

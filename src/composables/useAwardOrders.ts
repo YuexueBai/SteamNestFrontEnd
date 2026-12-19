@@ -15,7 +15,7 @@ export interface UseAwardOrdersOptions {
 export function useAwardOrders(options: UseAwardOrdersOptions) {
   const auth = useAuthStore()
   const collection = useOrderCollection<AwardOrder, AwardActionKind>({
-    getToken: () => auth.session?.accessToken ?? null,
+    getToken: () => auth.validatedSession?.accessToken ?? null,
     fetchList: fetchAwardOrders,
     onUnauthorized: options.onUnauthorized,
     genericLoadError: '读取奖励订单失败，请稍后重试。',

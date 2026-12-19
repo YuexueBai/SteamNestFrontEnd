@@ -19,14 +19,14 @@ export const useAwardAssetsStore = defineStore('awardAssets', () => {
   const loaded = ref(false)
   const avatarsLoaded = ref(false)
   let loadPromise: Promise<void> | null = null
-  let avatarsRefreshPromise: Promise<void> | null = null
+  let avatarsPromise: Promise<void> | null = null
   let mediaFetchedOk = false
   let avatarsFetchedOk = false
   let lastFailedAttemptAt = 0
   const RETRY_COOLDOWN_MS = 15_000
   async function fetchJson(url: string): Promise<unknown | null> {
     const controller = new AbortController()
-    const timer = window.setTimeout(() => controller.abort(), 3000)
+    const timer = globalThis.setTimeout(() => controller.abort(), 3000)
     try {
       const response = await fetch(url, { cache: 'no-cache', headers: { Accept: 'application/json' }, signal: controller.signal })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -34,7 +34,7 @@ export const useAwardAssetsStore = defineStore('awardAssets', () => {
     } catch {
       return null
     } finally {
-      window.clearTimeout(timer)
+      globalThis.clearTimeout(timer)
     }
   }
   async function loadMedia(): Promise<void> {
@@ -54,13 +54,22 @@ export const useAwardAssetsStore = defineStore('awardAssets', () => {
     }
     avatarsLoaded.value = true
   }
+  /** 头像清单单飞：ensureLoaded 与 refreshAvatars 并发触发时合并为同一次 manifest 请求。 */
+  function fetchAvatars(): Promise<void> {
+    if (avatarsPromise) return avatarsPromise
+    const task = loadAvatars().finally(() => {
+      if (avatarsPromise === task) avatarsPromise = null
+    })
+    avatarsPromise = task
+    return task
+  }
   function ensureLoaded(): Promise<void> {
     if (mediaFetchedOk && avatarsFetchedOk) return Promise.resolve()
     if (loadPromise) return loadPromise
     if (lastFailedAttemptAt > 0 && Date.now() - lastFailedAttemptAt < RETRY_COOLDOWN_MS) return Promise.resolve()
     const tasks: Promise<void>[] = []
     if (!mediaFetchedOk) tasks.push(loadMedia())
-    if (!avatarsFetchedOk) tasks.push(loadAvatars())
+    if (!avatarsFetchedOk || avatarsPromise) tasks.push(fetchAvatars())
     const task = Promise.all(tasks)
       .then(() => {
         if (!mediaFetchedOk || !avatarsFetchedOk) lastFailedAttemptAt = Date.now()
@@ -73,13 +82,7 @@ export const useAwardAssetsStore = defineStore('awardAssets', () => {
   }
   /** 个人化 offer 到达后，后端会写入用户头像与名称；并发补拉自动合并为一次请求。 */
   function refreshAvatars(): Promise<void> {
-    if (avatarsRefreshPromise) return avatarsRefreshPromise
-    const task = loadAvatars()
-    avatarsRefreshPromise = task
-    void task.finally(() => {
-      if (avatarsRefreshPromise === task) avatarsRefreshPromise = null
-    })
-    return task
+    return fetchAvatars()
   }
   return {
     iconVersion, providers, users, loaded, avatarsLoaded, ensureLoaded, refreshAvatars,

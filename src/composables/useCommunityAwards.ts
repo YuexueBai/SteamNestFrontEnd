@@ -13,6 +13,7 @@ export type AwardNoticeType = 'success' | 'error' | 'info'
 export interface AwardNotice { type: AwardNoticeType; text: string }
 interface UseCommunityAwardsOptions {
   enabled: Ref<boolean>
+  isActive?: () => boolean
   onRequireAuth: () => void
   onBindSteam?: () => void
   onOrderCreated?: (order: AwardOrder) => void
@@ -21,14 +22,14 @@ const PENDING_STORAGE_KEY = 'steamnest.awards.pendingCheckout'
 const PENDING_SELECTION_KEY = 'steamnest.awards.pendingSelection'
 const EMPTY_IDS: ReadonlySet<string> = new Set()
 function catalogOf(offer: AwardOffer): AwardCatalogItem[] {
-  if (offer.award_catalog?.length > 0) return offer.award_catalog.map((award) => ({ ...award, obtained: Boolean(award.obtained) }))
-  return (offer.awards ?? []).map((award) => ({ ...award, obtained: false }))
+  if (offer.award_catalog?.length > 0) return offer.award_catalog
+  return offer.awards ?? []
 }
 export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   const auth = useAuthStore()
   const assets = useAwardAssetsStore()
   const steamBinding = useSteamBindingStore()
-  const token = computed(() => auth.session?.accessToken ?? null)
+  const token = computed(() => auth.validatedSession?.accessToken ?? null)
   const showcase = ref<AwardShowcase | null>(null)
   const showcaseLoading = ref(false)
   const showcaseError = ref('')
@@ -62,7 +63,8 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   const bindingLoading = computed(() => steamBinding.status === 'loading')
   const bindingError = computed(() => (steamBinding.status === 'error' ? steamBinding.error : ''))
   const accessState = computed<AwardAccessState>(() =>
-    !token.value ? 'anonymous' : steamBinding.status === 'bound' ? 'ready' : steamBinding.status === 'unbound' ? 'unbound' : steamBinding.status === 'error' ? 'error' : 'loading',
+    auth.sessionStatus === 'validating' ? 'loading'
+      : !token.value ? 'anonymous' : steamBinding.status === 'bound' ? 'ready' : steamBinding.status === 'unbound' ? 'unbound' : steamBinding.status === 'error' ? 'error' : 'loading',
   )
   const orderPoller = useBackoffPolling({
     delays: [1200, 2000, 3000, 4500],
@@ -106,17 +108,16 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   const providers = computed<AwardProviderView[]>(() =>
     offer.value
       ? offer.value.providers.map((provider) => ({ ...provider, reserved_points: provider.reserved_points ?? null, personalized: true }))
-      : (showcase.value?.providers ?? []).map((provider) => ({ ...provider, reserved_points: null, personalized: false, giftable_reactionids: null, gifted_reactionids: null })),
+      : (showcase.value?.providers ?? []).map((provider) => ({ ...provider, reserved_points: null, personalized: false, ordered_reactionids: null, giftable_reactionids: null, gifted_reactionids: null })),
   )
   const pricing = computed<AwardPricingView | null>(() => {
     const source = offer.value ?? showcase.value?.pricing
     return source ? { currency: source.currency, price_cents_per_1000_points: source.price_cents_per_1000_points } : null
   })
   const catalog = computed<AwardCatalogItem[]>(() =>
-    offer.value ? catalogOf(offer.value) : showcase.value ? showcase.value.award_catalog.map((award) => ({ ...award, obtained: false })) : [],
+    offer.value ? catalogOf(offer.value) : showcase.value ? showcase.value.award_catalog : [],
   )
-  const available = computed(() => catalog.value.filter((award) => !award.obtained))
-  const availableById = computed(() => new Map(available.value.map((award) => [award.reactionid, award])))
+  const availableById = computed(() => new Map(catalog.value.map((award) => [award.reactionid, award])))
   const selectedSummary = computed(() => {
     const items = [...selected.value].map((id) => availableById.value.get(id)).filter((award): award is AwardCatalogItem => Boolean(award))
     return { items, points: items.reduce((total, award) => total + award.points_cost, 0) }
@@ -131,10 +132,11 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   const giftedIds = computed<ReadonlySet<string>>(() =>
     currentProvider.value?.gifted_reactionids ? new Set(currentProvider.value.gifted_reactionids) : EMPTY_IDS,
   )
-  const orderedIds = computed<ReadonlySet<string>>(() =>
-    offer.value?.ordered_reactionids?.length ? new Set(offer.value.ordered_reactionids) : EMPTY_IDS,
-  )
-  /** 后端权威可赠送集合；无 offer 时按公开点数与目录做预算预览，不推断“已获得/已赠送”。 */
+  const orderedIds = computed<ReadonlySet<string>>(() => {
+    const ids = currentProvider.value?.ordered_reactionids
+    return ids?.length ? new Set(ids) : EMPTY_IDS
+  })
+  /** 后端权威可赠送集合；无 offer 时按公开点数与目录做预算预览，不推断“已赠送”。 */
   const giftableIds = computed<ReadonlySet<string>>(() => {
     const provider = currentProvider.value
     if (!provider) return EMPTY_IDS
@@ -144,7 +146,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     }
     if (providerHardBlocked(provider) || provider.available_points === null) return EMPTY_IDS
     const budget = provider.available_points
-    return new Set(available.value.filter((award) => award.points_cost <= budget).map((award) => award.reactionid))
+    return new Set(catalog.value.filter((award) => award.points_cost <= budget).map((award) => award.reactionid))
   })
   const dotPending = computed(() => accessState.value === 'ready' && offerLoading.value && !offer.value)
   const remainingBudget = computed(() => currentProvider.value ? providerPoints.value - selectedPoints.value : null)
@@ -154,6 +156,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     for (const provider of providers.value) {
       if (dotPending.value) states[provider.steam_id] = 'pending'
       else if (!hasOffer) states[provider.steam_id] = 'unknown'
+      else if (provider.reason === 'all_ordered') states[provider.steam_id] = 'all_ordered'
       else states[provider.steam_id] = (provider.giftable_reactionids?.length ?? 0) > 0 && !providerHardBlocked(provider) ? 'available' : 'unavailable'
     }
     return states
@@ -197,6 +200,9 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   })
   function setNotice(type: AwardNoticeType, text: string): void { notice.value = { type, text } }
   function errorMessage(error: unknown): string { return error instanceof ApiError ? error.message : '请求失败，请稍后重试。' }
+  function currentFocusTarget(): HTMLElement | null {
+    return typeof document !== 'undefined' && typeof HTMLElement !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null
+  }
   const storageGet = (key: string): string | null => { try { return sessionStorage.getItem(key) } catch { return null } }
   const storageSet = (key: string, value: string): void => { try { sessionStorage.setItem(key, value) } catch { /* 隐私模式或存储配额失败时只保留内存状态 */ } }
   const storageRemove = (key: string): void => { try { sessionStorage.removeItem(key) } catch { /* 忽略不可用的 sessionStorage */ } }
@@ -237,7 +243,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   }
   function seedSelection(): void {
     if (restoredSelection) {
-      const availableIds = new Set(available.value.filter((award) => !orderedIds.value.has(award.reactionid)).map((award) => award.reactionid))
+      const availableIds = new Set(catalog.value.filter((award) => !orderedIds.value.has(award.reactionid)).map((award) => award.reactionid))
       selected.value = new Set([...restoredSelection].filter((id) => availableIds.has(id)))
       restoredSelection = null
       selectionInitialized = true
@@ -329,15 +335,18 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     }
   }
   async function initialize(): Promise<void> {
-    if (started || disposed || !options.enabled.value) return
+    if (disposed || !options.enabled.value) return
+    if (options.isActive && !options.isActive()) return
+    const firstRun = !started
     started = true
-    restorePendingCheckout()
+    if (firstRun) restorePendingCheckout()
     const showcaseTask = loadShowcase()
     if (!token.value) return void (await showcaseTask)
+    const myToken = token.value
     await resolveBinding()
-    if (disposed) return
+    if (disposed || token.value !== myToken) return
     if (steamBinding.status === 'bound') {
-      await refreshOffer({ silent: true })
+      if (!offer.value) await refreshOffer({ silent: true })
       if (!disposed) resumePendingCheckout()
     } else promptBindIfPending()
     void showcaseTask
@@ -345,19 +354,22 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
   function resumeAfterAuth(): Promise<void> {
     if (!options.enabled.value || !token.value) return Promise.resolve()
     if (resumePromise) return resumePromise
-    resumePromise = (async () => {
+    const myToken = token.value
+    const task = (async () => {
       await resolveBinding()
-      if (disposed) return
+      if (disposed || token.value !== myToken) return
       if (steamBinding.status !== 'bound') return void promptBindIfPending()
       if (!offer.value) {
         await refreshOffer({ silent: true })
-        if (disposed) return
+        if (disposed || token.value !== myToken) return
       }
       resumePendingCheckout()
-    })().finally(() => {
-      resumePromise = null
+    })()
+    resumePromise = task
+    void task.finally(() => {
+      if (resumePromise === task) resumePromise = null
     })
-    return resumePromise
+    return task
   }
   async function refreshOffer(params: { silent?: boolean } = {}): Promise<void> {
     if (!options.enabled.value || !token.value || steamBinding.status !== 'bound') return
@@ -421,7 +433,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     if (!selectionValid.value || !offer.value || !currentProvider.value) return
     confirmAwards.value = selectedAwards.value.slice()
     dialogError.value = ''
-    lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    lastFocused = currentFocusTarget()
     dialogStep.value = 'confirm'
   }
   async function guardCheckout(): Promise<void> {
@@ -476,25 +488,27 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       options.onRequireAuth()
       return
     }
-    lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const providerSteamId = currentProvider.value.steam_id
+    lastFocused = currentFocusTarget()
     confirmAwards.value = awardsToOrder
     submitting.value = true
     dialogError.value = ''
     notice.value = null
     try {
-      const order = await createAwardOrder(tokenValue, currentProvider.value.steam_id, reactionids)
+      const order = await createAwardOrder(tokenValue, providerSteamId, reactionids)
       if (disposed) return
       if (order.status !== 'cancelled' && order.status !== 'refunded' && offer.value) {
-        const orderedSet = new Set(offer.value.ordered_reactionids ?? [])
-        for (const item of order.items) orderedSet.add(item.reactionid)
-        for (const id of reactionids) orderedSet.add(id)
+        const addedSet = new Set(reactionids)
+        for (const item of order.items) addedSet.add(item.reactionid)
         offer.value = {
-          ...offer.value, ordered_reactionids: [...orderedSet],
-          providers: offer.value.providers.map((provider) => ({
-            ...provider, giftable_reactionids: provider.giftable_reactionids.filter((id) => !orderedSet.has(id)),
-          })),
+          ...offer.value,
+          providers: offer.value.providers.map((provider) => provider.steam_id !== providerSteamId ? provider : {
+            ...provider,
+            ordered_reactionids: [...new Set([...(provider.ordered_reactionids ?? []), ...addedSet])].sort(),
+            giftable_reactionids: provider.giftable_reactionids.filter((id) => !addedSet.has(id)),
+          }),
         }
-        selected.value = new Set([...selected.value].filter((id) => !orderedSet.has(id)))
+        selected.value = new Set([...selected.value].filter((id) => !addedSet.has(id)))
       }
       pruneSelection(false)
       lastOrder.value = order
@@ -515,13 +529,13 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
       if (!disposed) submitting.value = false
     }
   }
-  watch(token, (value, previous) => {
-    if (!value) {
-      stopOrderPolling()
-      if (previous) resetPersonalState(false)
-      return
-    }
-    if (!previous && started) void resumeAfterAuth()
+  watch(() => auth.sessionKey, (key, previousKey) => {
+    if (key === previousKey) return
+    stopOrderPolling()
+    resumePromise = null
+    if (previousKey) resetPersonalState(false)
+    if (!key) return
+    if (started && options.enabled.value && (options.isActive?.() ?? true)) void resumeAfterAuth()
   })
   const successText = computed(() => {
     const status = lastOrder.value?.status

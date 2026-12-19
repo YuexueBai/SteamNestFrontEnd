@@ -1,8 +1,8 @@
-.award-card { display:flex; align-items:center; gap:10px; min-height:84px; padding:14px; border-radius:12px; }
+.award-card { position:relative; isolation:isolate; overflow:hidden; display:flex; align-items:center; gap:10px; min-height:84px; padding:14px; border-radius:12px; }
 .award-card--selected { background:var(--sn-step-2, #232325); }
 .award-card--disabled { background:transparent; color:#5c5c60; cursor:default; }
-/* 已获得保留原来的透明灰；已赠送与已下单复用柔和石墨卡片底色，避免发黑也避免栅格错位；其余禁用态稍微再淡一点。 */
-.award-card--disabled:not(.award-card--obtained):not(.award-card--gifted):not(.award-card--ordered) { opacity:0.55; }
+/* 已赠送与已下单复用柔和石墨卡片底色，避免发黑也避免栅格错位；其余禁用态稍微再淡一点。 */
+.award-card--disabled:not(.award-card--gifted):not(.award-card--ordered) { opacity:0.55; }
 .award-card--gifted, .award-card--ordered { background:var(--sn-bg, #141415); color:var(--sn-text-2, #a1a1a6); }
 .award-card--disabled:focus-visible { outline:none; }
 .award-card__info { display:flex; flex-direction:column; gap:5px; min-width:0; flex:1; }
@@ -11,11 +11,14 @@
 .award-card--disabled .award-card__cost { color:#5c5c60; }
 .award-card--gifted .award-card__cost, .award-card--ordered .award-card__cost { color:var(--sn-text-3, #85858b); }
 .award-card__coin { flex:none; width:13px; height:13px; }
-/* 禁用/已获得时把官方彩色点数图标压成中性灰，保持原有的弱化层级。 */
+/* 禁用时把官方彩色点数图标压成中性灰，保持原有的弱化层级。 */
 .award-card--disabled .award-card__coin { filter:grayscale(1); }
 /* 已赠送与已下单保留轻度点数图标色彩，与覆灰蒙版的荣誉图标层级保持一致。 */
 .award-card--gifted .award-card__coin, .award-card--ordered .award-card__coin { filter:saturate(0.55); opacity:0.78; }
 .award-card__reason { font-size:12px; color:var(--sn-text-3, #85858b); }
+.award-card__ribbon { position:absolute; z-index:1; top:11px; left:-19px; display:flex; align-items:center; justify-content:center; width:76px; height:16px; transform:rotate(-45deg); pointer-events:none; font-size:10px; line-height:16px; white-space:nowrap; color:var(--sn-paper, #ededed); }
+.award-card__ribbon--ordered { background:var(--sn-success, #4cc38a); }
+.award-card__ribbon--gifted { background:var(--sn-accent, #e2603c); }
 .award-card__check { flex:none; width:18px; height:18px; border-radius:5px; background:var(--sn-step-3, #2a2a2d); transition:background-color 160ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
 .award-card--selected .award-card__check, .award-card--ordered .award-card__check { background:var(--sn-success, #4cc38a); }
 .award-card--gifted .award-card__check { background:var(--sn-accent, #e2603c); }

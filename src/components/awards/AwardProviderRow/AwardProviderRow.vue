@@ -24,7 +24,7 @@ const {
 
 <template>
   <div class="award-provider-row sn-focus"
-    :class="{ 'award-provider-row--selected': props.selected, 'award-provider-row--disabled': isHardBlocked, 'award-provider-row--pending': props.dotState === 'pending', 'award-provider-row--available': props.dotState === 'available', 'award-provider-row--unavailable': props.dotState === 'unavailable', }"
+    :class="{ 'award-provider-row--selected': props.selected, 'award-provider-row--disabled': isHardBlocked, 'award-provider-row--pending': props.dotState === 'pending', 'award-provider-row--available': props.dotState === 'available', 'award-provider-row--unavailable': props.dotState === 'unavailable', 'award-provider-row--all_ordered': props.dotState === 'all_ordered' }"
     role="radio" :tabindex="isHardBlocked ? -1 : 0" :aria-checked="props.selected" :aria-label="rowAriaLabel" :aria-disabled="isHardBlocked || undefined" :title="tooltipText" @click="handleSelectProvider"
     @keydown="handleRowKeydown">
     <span class="award-provider-row__avatar" aria-hidden="true">

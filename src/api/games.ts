@@ -25,6 +25,7 @@ export interface GameOptionTargetPayload {
   targetAppId?: number | null
   optionName?: string | null
   providerSteamId?: string | null
+  ownedSnapshotId?: string | null
 }
 /** 统一把前端 camelCase 购买项参数转为后端 snake_case 请求体。 */
 export function toGameOptionBody(
@@ -40,6 +41,7 @@ export function toGameOptionBody(
   if (payload.targetAppId) body.target_app_id = payload.targetAppId
   if (payload.optionName) body.option_name = payload.optionName
   if (payload.providerSteamId) body.provider_steam_id = payload.providerSteamId
+  if (payload.ownedSnapshotId) body.owned_snapshot_id = payload.ownedSnapshotId
   return body
 }
 export function fetchGamePricing(): Promise<GamePricing> {
@@ -59,18 +61,33 @@ export async function searchGames(
   if (query) search.set('query', query)
   return normalizeList(await apiRequest<RawGameList>(`/steam/games?${search.toString()}`, { token: token ?? null }))
 }
+export interface FetchGameOptionsConfig { progressive?: boolean; retry?: boolean; signal?: AbortSignal }
 /** 读取单个 Steam 商店页的全部可购项（游戏版本 / 捆绑包 / DLC）。 */
-export function fetchGameOptions(token: string | null | undefined, appId: number, providerId?: string | null): Promise<GameStorePageOptions> {
+export function fetchGameOptions(
+  token: string | null | undefined, appId: number, providerId?: string | null, config: FetchGameOptionsConfig = {},
+): Promise<GameStorePageOptions> {
   const params = buildProviderQuery(providerId)
+  if (config.progressive) params.set('progressive', '1')
+  if (config.retry) params.set('retry', '1')
   const suffix = params.toString() ? `?${params.toString()}` : ''
-  return apiRequest<GameStorePageOptions>(`/steam/games/${appId}/options${suffix}`, { token: token ?? null })
+  return apiRequest<GameStorePageOptions>(`/steam/games/${appId}/options${suffix}`, {
+    token: token ?? null,
+    signal: config.signal,
+  })
 }
 /** 解析 Steam 商店链接（/app/、/sub/、/bundle/）并返回该页可购项。 */
-export function resolveStoreInput(token: string | null | undefined, input: string, providerId?: string | null): Promise<GameStorePageOptions> {
+export function resolveStoreInput(
+  token: string | null | undefined, input: string, providerId?: string | null, config: FetchGameOptionsConfig = {},
+): Promise<GameStorePageOptions> {
   return apiRequest<GameStorePageOptions>('/steam/games/resolve', {
     method: 'POST',
     token: token ?? null,
-    body: { input: input.trim(), ...(providerId ? { provider_steam_id: providerId } : {}) },
+    body: {
+      input: input.trim(),
+      ...(providerId ? { provider_steam_id: providerId } : {}),
+      ...(config.progressive ? { progressive: true } : {}),
+    },
+    signal: config.signal,
   })
 }
 export interface QuoteGameOptionPayload {
@@ -83,6 +100,7 @@ export interface QuoteGameOptionPayload {
   listPriceCents?: number | null
   providerSteamId?: string | null
   refresh?: boolean
+  ownedSnapshotId?: string | null
 }
 /** 按收礼账号实时试算权威价格（CTS 按库扣减）并预检本体/拥有状态。 */
 export function quoteGameOption(token: string, payload: QuoteGameOptionPayload): Promise<GameGiftQuote> {
