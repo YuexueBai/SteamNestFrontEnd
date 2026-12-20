@@ -38,17 +38,24 @@
   .account-card { height:100%; min-height:0; border-radius:0; background:none; box-shadow:none; }
   .account-card__header { padding:22px 24px 0; }
   .account-card__body { padding:18px 24px 24px; }
-  .account-card__content { flex:1; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; -ms-overflow-style:none; }
+  /* 滚动区预留 4px 焦点环槽，避免外描边被 overflow-y 裁切。 */
+  .account-card__content { flex:1; margin:-4px; padding:4px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; -ms-overflow-style:none; }
   .account-card__content::-webkit-scrollbar { width:0; height:0; }
   .account-card__actions { margin-top:auto; padding-top:16px; border-top:1px solid rgba(237, 237, 237, 0.07); }
   .account-card__guest-body { padding:18px 24px 24px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; -ms-overflow-style:none; }
   .account-card__guest-body::-webkit-scrollbar { width:0; height:0; }
   .orders-section { height:100%; padding:22px 24px 24px; border-radius:0; border-left:1px solid rgba(237, 237, 237, 0.07); background:none; box-shadow:none; overflow:hidden; }
 }
-@media (max-width:700px) {
-  .account-center { padding:20px 20px 40px; }
-  .account-center__header { margin-bottom:20px; }
-  .account-center__title { font-size:30px; }
+@media (min-width:900px) and (max-width:1199px) {
+  .account-center__workbench { display:grid; grid-template-columns:minmax(280px, 320px) minmax(0, 1fr); gap:16px; align-items:start; }
+  .account-card { position:sticky; top:72px; }
+}
+@media (max-width:899px) {
+  .account-center { padding:12px 12px calc(32px + env(safe-area-inset-bottom)); }
+  .account-center__header { margin-bottom:12px; }
+  .account-center__title { font-size:24px; }
+  .orders-tabs__item { height:42px; }
+  .action-button { height:42px; }
   .account-card__header { padding:14px 16px 0; }
   .account-card__body { padding:16px; }
   .account-card__guest-body { padding:16px; }

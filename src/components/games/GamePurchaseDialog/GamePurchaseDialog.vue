@@ -18,7 +18,7 @@ const {
 </script>
 
 <template>
-  <BaseDialog :open="props.open" :busy="props.submitting" :aria-labelledby="titleElementId" @close="handleRequestClose" @opened="handleDialogOpened">
+  <BaseDialog :open="props.open" :busy="props.submitting" :aria-labelledby="titleElementId" dialog-class="sn-mobile-sheet" @close="handleRequestClose" @opened="handleDialogOpened">
     <div class="game-purchase-dialog__panel sn-dialog-surface">
       <header class="game-purchase-dialog__header">
         <h2 :id="titleElementId" class="game-purchase-dialog__title">{{ isResultStep ? resultTitle : '确认订购' }}</h2>

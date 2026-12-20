@@ -11,3 +11,6 @@
 .steam-bind-flow__back-button { margin-right:auto; }
 .steam-bind-flow__button { height:38px; padding:0 16px; border-radius:9px; font-size:12.5px; }
 .steam-bind-flow__button--ghost { padding:0 10px; }
+@media (max-width:640px) {
+  .steam-bind-flow__input { font-size:16px; }
+}

@@ -4,14 +4,12 @@ import type { RouteLocationRaw } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useAwardAssetsStore } from '@/stores/awardAssets'
 import type { AwardAccessState, AwardTarget } from '@/types/awards'
-import type { SteamAccount } from '@/types/steam'
 
 export interface AwardsTargetBarProps {
   mode: AwardAccessState
   loading?: boolean
   error?: string
   target: AwardTarget | null
-  account: SteamAccount | null
   profileUrl?: string
   avatarTo?: RouteLocationRaw
 }
@@ -33,8 +31,10 @@ export function useAwardsTargetBarLogic(
   const isLoading = computed(() => props.loading || props.mode === 'loading')
   const isError = computed(() => props.mode === 'error')
   const isUnbound = computed(() => props.mode === 'unbound')
-  const steamId = computed(() => isUnbound.value || isError.value ? '' : (props.target?.steam_id || props.account?.steam_id || ''))
-  const avatarSrc = computed(() => isUnbound.value || isError.value ? null : (props.target?.avatar_url ?? null))
+  const steamId = computed(() => isUnbound.value || isError.value ? '' : (props.target?.steam_id || ''))
+  const avatarSrc = computed(() =>
+    isUnbound.value || isError.value ? null : (props.target?.avatar_url || awardAssetsStore.userAvatar(steamId.value) || null),
+  )
   const displayName = computed(() => {
     if (isUnbound.value || isError.value) return authStore.session?.username?.trim() || '当前账号'
     return props.target?.personaname || awardAssetsStore.userName(steamId.value) || steamId.value || '已绑定的 Steam 账号'

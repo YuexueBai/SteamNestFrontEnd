@@ -5,6 +5,7 @@ import { ApiError } from '@/api/http'
 import type LoginCard from '@/components/auth/LoginCard/LoginCard.vue'
 import type AwardsTargetBar from '@/components/awards/AwardsTargetBar/AwardsTargetBar.vue'
 import { useAwardOrders } from '@/composables/useAwardOrders'
+import { useBoundSteamProfile } from '@/composables/useBoundSteamProfile'
 import { useGameOrders } from '@/composables/useGameOrders'
 import { useIdentityGate } from '@/composables/useIdentityGate'
 import { useToast } from '@/framework'
@@ -38,6 +39,7 @@ export function useAccountCenterPageLogic() {
   const accountEmail = computed(() => authStore.session?.email?.trim() || '')
   const steamBindingStatus = computed(() => steamBindingStore.status)
   const boundSteamAccount = computed(() => steamBindingStore.account)
+  const targetProfile = useBoundSteamProfile()
   const steamBindingError = computed(() => steamBindingStore.error)
   const steamProfileUrl = computed(() => {
     const steamId = boundSteamAccount.value?.steam_id
@@ -175,7 +177,7 @@ export function useAccountCenterPageLogic() {
   function handleRefreshGameOrders(): void { if (sessionKey.value && activeOrderTab.value === 'game') void loadGameOrders() }
   return {
     isAuthenticated, accountEmail, activeOrderTab, isUnbindDialogOpen, isUnbindPending, unbindErrorMessage,
-    isLogoutPending, steamBindingStatus, boundSteamAccount, steamBindingError, steamProfileUrl, targetBarMode,
+    isLogoutPending, steamBindingStatus, targetProfile, steamBindingError, steamProfileUrl, targetBarMode,
     isTargetBarLoading, gameOrders, gameOrdersStatus, gameOrdersError, gameOrdersActionError, gameOrdersBusy,
     gameOrdersLoaded, awardOrders, awardOrdersLoaded, awardOrdersLoading, awardOrdersBusy, areOrdersLocked,
     awardOrdersStatusLine, selectOrderTab, handleBack, handleOrdersUnlock, handleRefreshAwardOrders,

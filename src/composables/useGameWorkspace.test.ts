@@ -6,6 +6,7 @@ import * as featuresApi from '@/api/features'
 import * as gamesApi from '@/api/games'
 import * as ordersApi from '@/api/orders'
 import * as steamApi from '@/api/steam'
+import { useAwardAssetsStore } from '@/stores/awardAssets'
 import { useAuthStore } from '@/stores/auth'
 import { useSteamBindingStore } from '@/stores/steamBinding'
 import type { AwardProviderView } from '@/types/awards'
@@ -211,16 +212,16 @@ describe('useGameWorkspace session gating', () => {
     const authed = calls[1]
     expect(authed).toBeDefined()
     if (!authed) return
-    expect(workspace.gameSettle.value.friendActions).toEqual({})
+    expect(workspace.gameSettle.value.rowContents).toEqual({})
 
     anonymous.resolve([
       providerOf('76561198000000101', 'Svc1'),
       providerOf('76561198000000102', 'Svc2'),
     ])
     await flush()
-    expect(workspace.gameSettle.value.friendActions).toEqual({})
-    for (const action of Object.values(workspace.gameSettle.value.friendActions)) {
-      expect(action.label).not.toBe('已是好友')
+    expect(workspace.gameSettle.value.rowContents).toEqual({})
+    for (const content of Object.values(workspace.gameSettle.value.rowContents)) {
+      expect(content.friendAction?.label).not.toBe('已是好友')
     }
     expect(workspace.gameSettle.value.providers).toEqual([])
 
@@ -229,14 +230,35 @@ describe('useGameWorkspace session gating', () => {
       providerOf('76561198000000102', 'Svc2', { reason: 'not_friend' }),
     ])
     await flush()
-    const actions = workspace.gameSettle.value.friendActions
-    expect(actions['76561198000000101']?.label).toBe('添加好友')
-    expect(actions['76561198000000102']?.label).toBe('添加好友')
-    expect(Object.values(actions).every((action) => action.label === '添加好友')).toBe(true)
-    expect(workspace.gameSettle.value.states).toEqual({
-      '76561198000000101': 'unavailable',
-      '76561198000000102': 'unavailable',
-    })
+    const contents = workspace.gameSettle.value.rowContents
+    expect(contents['76561198000000101']?.friendAction?.label).toBe('添加好友')
+    expect(contents['76561198000000102']?.friendAction?.label).toBe('添加好友')
+    expect(Object.values(contents).every((content) => content.friendAction?.label === '添加好友')).toBe(true)
+    expect(contents['76561198000000101']?.dotState).toBe('unavailable')
+    expect(contents['76561198000000102']?.dotState).toBe('unavailable')
+  })
+
+  it('服务账号缺昵称时回退头像清单中的 providerName，再回退 SteamID', async () => {
+    const auth = useAuthStore()
+    auth.session = sessionOf('tok-a')
+    auth.sessionStatus = 'authenticated'
+    auth.restored = true
+    auth.sessionEpoch = 1
+    useSteamBindingStore().setBound({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z' })
+    const steamId = '76561198000000101'
+    const assets = useAwardAssetsStore()
+    assets.providers = { [steamId]: { name: '清单中的服务账号', path: '' } }
+    vi.mocked(gamesApi.fetchGiftProviders).mockResolvedValue([providerOf(steamId, '', { reason: 'not_friend' })])
+    const workspace = useGameWorkspace({ isActive: () => true, fallbackProviders: () => [] })
+    await workspace.ensureLoaded()
+    await flush()
+    const content = workspace.gameSettle.value.rowContents[steamId]
+    expect(content?.displayName).toBe('清单中的服务账号')
+    expect(content?.tooltip).toContain('清单中的服务账号：')
+    expect(content?.ariaLabel.startsWith('清单中的服务账号，')).toBe(true)
+
+    assets.providers = {}
+    expect(workspace.gameSettle.value.rowContents[steamId]?.displayName).toBe(steamId)
   })
 
   it('公开库点击订购到确认订购只携带库存快照下单，不触发实时试算', async () => {
@@ -335,8 +357,8 @@ describe('useGameWorkspace session gating', () => {
       providerOf('76561198000000102', 'Svc2'),
     ])
     await flush()
-    expect(workspace.gameSettle.value.friendActions).toEqual({})
-    expect(workspace.gameSettle.value.tooltips['76561198000000101']).toContain('正在读取…')
+    expect(Object.values(workspace.gameSettle.value.rowContents).every((content) => content.friendAction === null)).toBe(true)
+    expect(workspace.gameSettle.value.rowContents['76561198000000101']?.tooltip).toContain('正在读取…')
 
     useSteamBindingStore().setBound({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z' })
     auth.sessionStatus = 'authenticated'
@@ -349,13 +371,13 @@ describe('useGameWorkspace session gating', () => {
     authed.reject(new Error('network down'))
     await flush()
 
-    const settle = workspace.gameSettle.value
-    expect(settle.friendActions).toEqual({})
-    expect(settle.states['76561198000000101']).toBe('unknown')
-    expect(settle.tooltips['76561198000000101']).toContain('读取好友状态失败')
-    expect(settle.tooltips['76561198000000101']).not.toContain('绑定 Steam 后查看好友状态')
-    for (const action of Object.values(settle.friendActions)) {
-      expect(action.label).not.toBe('已是好友')
+    const contents = workspace.gameSettle.value.rowContents
+    expect(Object.values(contents).every((content) => content.friendAction === null)).toBe(true)
+    expect(contents['76561198000000101']?.dotState).toBe('unknown')
+    expect(contents['76561198000000101']?.tooltip).toContain('读取好友状态失败')
+    expect(contents['76561198000000101']?.tooltip).not.toContain('绑定 Steam 后查看好友状态')
+    for (const content of Object.values(contents)) {
+      expect(content.friendAction?.label).not.toBe('已是好友')
     }
   })
 

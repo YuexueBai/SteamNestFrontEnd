@@ -62,3 +62,9 @@ export function avatarNameOf(entries: AvatarEntries, steamId: string | null | un
   if (!steamId) return ''
   return entries[steamId]?.name ?? ''
 }
+/** 名称与本地路径同时存在才算完整；缺任一字段时需要重新拉取清单补齐。 */
+export function isAvatarEntryComplete(entries: AvatarEntries, steamId: string | null | undefined): boolean {
+  if (!steamId) return false
+  const entry = entries[steamId]
+  return Boolean(entry?.name && entry.path)
+}

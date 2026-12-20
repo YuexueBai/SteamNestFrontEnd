@@ -18,11 +18,11 @@ const emit = defineEmits<{
 const {
   headingId, searchInput, hasSearchInput, isSearchKeyboardFocus, isInitialLoading, isResolvingUrl,
   optionsCoverUrl, isEmptyError, isEmpty, hasIncrementalError, emptyMessage, visibleGames,
-  remainingGameCount, hasMoreGames, isScrollOverflowing, canScrollUp, canScrollDown, scrollThumbStyle,
+  remainingGameCount, hasMoreGames, showEndOfListHint, showBackToTop, isScrollOverflowing, canScrollUp, canScrollDown, scrollThumbStyle,
   handleSearchFocus, handleSearchBlur, handleSearchPointerdown, handleSearchSubmit, handleClearSearchInput,
   handleSearchKeydown, handleShowFeatured, handleSelectGame, handleExitOptions, handleSelectOption,
   handleRetryQuote, handleRetryPage, handleRetryHydration, handleRetry, handleLogin, handleRecheckFeatures,
-  handleLoadMoreGames,
+  handleLoadMoreGames, handleBackToTop,
 } = useGameSelectionPanelLogic(props, emit)
 </script>
 
@@ -33,7 +33,7 @@ const {
         <h2 :id="headingId" class="game-selection-panel__title">选择游戏</h2>
         <span v-if="props.items.length > 0" class="game-selection-panel__count">{{ props.items.length }} 个</span>
       </div>
-      <div v-if="!props.isInOptionsView" class="game-selection-panel__toolbar">
+      <div v-if="!props.isInOptionsView" class="game-selection-panel__toolbar sn-toolbar-track">
         <form class="game-selection-panel__search-form" :class="{ 'is-keyboard-focus': isSearchKeyboardFocus }" @submit.prevent="handleSearchSubmit">
           <span class="game-selection-panel__search-icon" aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -93,6 +93,7 @@ const {
             <button class="game-selection-panel__load-more-button sn-btn sn-focus" type="button" @click="handleLoadMoreGames">下滑加载更多（剩余 {{
               remainingGameCount }} 个）</button>
           </div>
+          <p v-else-if="showEndOfListHint" class="game-selection-panel__end-hint">已显示全部 {{ props.items.length }} 款游戏</p>
 </template>
         <div v-else-if="isEmpty" class="game-selection-panel__empty">
           <p class="game-selection-panel__empty-text">{{ emptyMessage }}</p>
@@ -104,6 +105,11 @@ const {
         <span class="sn-scroll-thumb" :style="scrollThumbStyle" />
       </span>
     </div>
+    <button v-if="showBackToTop" class="game-selection-panel__back-top sn-focus" type="button" aria-label="回到顶部" title="回到顶部" @click="handleBackToTop">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 19V5" /><path d="m5 12 7-7 7 7" />
+      </svg>
+    </button>
   </section>
 </template>
 

@@ -5,6 +5,9 @@ import AwardConfirmDialog from '../AwardConfirmDialog/AwardConfirmDialog.vue'
 import AwardsSelectionPanel from '../AwardsSelectionPanel/AwardsSelectionPanel.vue'
 import AwardsSettlePanel from '../AwardsSettlePanel/AwardsSettlePanel.vue'
 import AwardsTargetBar from '../AwardsTargetBar/AwardsTargetBar.vue'
+import MobileCheckoutDock from '../MobileCheckoutDock/MobileCheckoutDock.vue'
+import MobileProviderBar from '../MobileProviderBar/MobileProviderBar.vue'
+import MobileProviderSheet from '../MobileProviderSheet/MobileProviderSheet.vue'
 
 import type { CommunityAwardsPageEmit, CommunityAwardsPageProps } from './CommunityAwardsPage'
 import { useCommunityAwardsPageLogic } from './CommunityAwardsPage'
@@ -16,15 +19,14 @@ const props = withDefaults(defineProps<CommunityAwardsPageProps>(), { enabled: t
 const emit = defineEmits<CommunityAwardsPageEmit>()
 const {
   activeTab, isGamesTab, setActiveTab, showcase, showcaseError, offer, offerError, catalog, selected,
-  awardStates, addableCount, accessState, bindingAccount, bindingError, selectedPoints, submitting,
+  awardStates, addableCount, accessState, bindingError, selectedPoints, submitting,
   dialogError, confirmAwards, successAwards, lastOrder, activeNotice, currentProvider, successText,
   successDetail, refresh, resumeAfterAuth, cancelPendingCheckout, refreshOffer, toggleAward, selectAll,
   clearSelection, closeDialog, confirmOrder, initialErrorMessage, hasWorkspaceError, isSelectionLoading,
-  isSettleLoading, isCatalogEmpty, isTargetLoading, settle, payablePriceText, selectedGamePayableText,
+  isSettleLoading, isCatalogEmpty, isTargetLoading, targetProfile, settle, payablePriceText, selectedGamePayableText,
   gameDiscountRateLabel, gameDiscountRateTooltip, priceAriaLabel, buyButtonLabel, buyButtonTooltip,
-  isBuyButtonDisabled, isBuyButtonBusy, isDialogOpen, activeDialogStep, showGameRefreshEligibilityAction,
-  isGameEligibilityRefreshing, handleSelectSettleProvider, handleAddProviderFriend,
-  handleCopyProviderFriendCode, handleRefreshGameEligibility, handleBuyClick, handleRequireAuth,
+  isBuyButtonDisabled, isBuyButtonBusy, isDialogOpen, activeDialogStep, handleSelectSettleProvider,
+  handleAddProviderFriend, handleCopyProviderFriendCode, handleBuyClick, handleRequireAuth,
   handleBindSteam, handleRetryBinding, handleRetryOffer, boundSteamId, selectedGame, activeStorePage,
   activeCoverUrl, storePageStatus, storePageError, hydrationError, isInOptionsView, selectedOptionKey,
   selectedGameOption, gameOrders, gameQuote, gameQuoteStatus, gameQuoteError, selectedGameProviderName,
@@ -32,19 +34,29 @@ const {
   shopQuery, shopItems, shopStatus, shopError, shouldShowShopPending, shouldShowShopClosed, retryShop,
   handleSelectGame, handleExitOptions, handleSelectOption, handleRetryQuote, retryStorePage, retryHydration,
   handleShowFeaturedGames, handleShopSearch, handleRecheckFeatures, handleClosePurchaseDialog, handlePurchaseSubmit,
+  isMobileLayout, isProviderSheetOpen, selectedProvider, selectedProviderContent, isMobileDockVisible,
+  mobileDockSummaryText, mobileDockStatusHint, handleDisabledBuyTap, awardToggleAllLabel,
+  isAwardToggleAllDisabled, handleAwardToggleAll, openProviderSheet, closeProviderSheet,
 } = useCommunityAwardsPageLogic(props, emit)
 defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
 </script>
 
 <template>
-  <section class="community-awards-page">
+  <section class="community-awards-page" :class="{ 'community-awards-page--dock-visible': isMobileDockVisible }">
     <div class="community-awards-page__frame">
       <header class="community-awards-page__header">
         <div class="community-awards-page__heading">
           <h1 class="community-awards-page__title" role="tablist" aria-label="切换荣誉或游戏">
             <button v-for="tab in (['games', 'awards'] as const)" :key="tab" type="button" role="tab" class="community-awards-page__mode-tab sn-focus sn-focus--4"
-              :class="{ 'community-awards-page__mode-tab--active': activeTab === tab }" :aria-selected="activeTab === tab" @click="setActiveTab(tab)">{{ tab === 'awards' ? '荣誉' : '游戏' }}</button>
+              :class="{ 'community-awards-page__mode-tab--active': activeTab === tab }" :aria-selected="activeTab === tab" @click="setActiveTab(tab)">
+              <span class="community-awards-page__mode-tab-label">{{ tab === 'awards' ? '荣誉' : '游戏' }}</span>
+              <span class="community-awards-page__mode-tab-sizer" aria-hidden="true">{{ tab === 'awards' ? '荣誉' : '游戏' }}</span>
+            </button>
           </h1>
+        </div>
+        <div v-if="isMobileLayout" class="community-awards-page__header-aside">
+          <span v-if="isGamesTab && gameDiscountRateLabel" class="community-awards-page__header-discount" :title="gameDiscountRateTooltip">{{ gameDiscountRateLabel }}</span>
+          <button v-else-if="!isGamesTab" class="community-awards-page__header-toggle sn-btn sn-btn--secondary sn-focus sn-focus--3" type="button" :disabled="isAwardToggleAllDisabled" @click="handleAwardToggleAll">{{ awardToggleAllLabel }}</button>
         </div>
       </header>
       <div class="community-awards-page__body">
@@ -60,22 +72,21 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
             <p class="community-awards-page__empty-message">暂无可赠送的荣誉。</p>
           </div>
           <div v-else class="community-awards-page__workbench">
-            <AwardsSelectionPanel v-if="!isGamesTab" :awards="catalog" :selected-ids="selected" :award-states="awardStates" :addable-count="addableCount" :loading="isSelectionLoading" @toggle="toggleAward"
+            <div v-if="isMobileLayout" class="community-awards-page__provider-sticky">
+              <MobileProviderBar :provider="selectedProvider" :content="selectedProviderContent" :provider-count="settle.providers.length" :loading="isSettleLoading" :is-games-tab="isGamesTab"
+                @open-sheet="openProviderSheet" />
+            </div>
+            <AwardsSelectionPanel v-if="!isGamesTab" :awards="catalog" :selected-ids="selected" :award-states="awardStates" :addable-count="addableCount" :loading="isSelectionLoading" :hide-toolbar="isMobileLayout" @toggle="toggleAward"
               @select-all="selectAll" @clear="clearSelection" />
             <GameSelectionPanel v-else embedded :items="shopItems" :status="shopStatus" :error="shopError" :mode="shopMode" :query="shopQuery" :active-store-page="activeStorePage" :active-cover-url="activeCoverUrl"
               :is-in-options-view="isInOptionsView" :store-page-status="storePageStatus" :store-page-error="storePageError" :hydration-error="hydrationError" :selected-option-key="selectedOptionKey" :quote="gameQuote"
               :quote-status="gameQuoteStatus" :quote-error="gameQuoteError" :orders="boundSteamId ? gameOrders : []" :recipient-steam-id="boundSteamId" :owned-app-ids="ownedAppIds" :shop-pending="shouldShowShopPending"
               :shop-closed="shouldShowShopClosed" @search="handleShopSearch" @show-featured="handleShowFeaturedGames" @select="handleSelectGame" @exit-options="handleExitOptions" @select-option="handleSelectOption"
               @retry-quote="handleRetryQuote" @retry-page="retryStorePage" @retry-hydration="retryHydration" @retry="retryShop" @login="handleRequireAuth" @recheck-features="handleRecheckFeatures" />
-            <AwardsSettlePanel :list-key="activeTab" :announcement-kind="isGamesTab ? 'games' : 'awards'" :providers="settle.providers" :provider-id="settle.providerId" :provider-states="settle.states"
-              :provider-subtitles="settle.subtitles" :provider-tooltips="settle.tooltips" :provider-disabled="settle.disabled" :provider-friend-actions="settle.friendActions" :loading="isSettleLoading"
+            <AwardsSettlePanel v-if="!isMobileLayout" :providers="settle.providers" :provider-id="settle.providerId" :row-contents="settle.rowContents" :loading="isSettleLoading"
               @select-provider="handleSelectSettleProvider" @add-friend="handleAddProviderFriend" @copy-friend-code="handleCopyProviderFriendCode">
-              <template v-if="showGameRefreshEligibilityAction" #providers-actions>
-                <button class="community-awards-page__friend-action sn-btn sn-btn--secondary sn-focus" type="button" :disabled="isGameEligibilityRefreshing" :aria-busy="isGameEligibilityRefreshing || undefined"
-                  @click="handleRefreshGameEligibility">{{ isGameEligibilityRefreshing ? '刷新中…' : '刷新状态' }}</button>
-</template>
               <template #target>
-                <AwardsTargetBar :mode="accessState" :loading="isTargetLoading" :error="bindingError" :target="isGamesTab ? null : (offer?.target ?? null)" :account="bindingAccount" avatar-to="/account"
+                <AwardsTargetBar :mode="accessState" :loading="isTargetLoading" :error="bindingError" :target="targetProfile" avatar-to="/account"
                   @login="handleRequireAuth" @bind="handleBindSteam" @retry="handleRetryBinding">
                   <template #target-actions>
                     <output v-if="!isGamesTab || selectedGamePayableText || gameDiscountRateLabel" class="community-awards-page__target-price" :aria-label="priceAriaLabel"
@@ -94,6 +105,14 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
                 </AwardsTargetBar>
               </template>
             </AwardsSettlePanel>
+            <template v-else>
+              <MobileProviderSheet :open="isProviderSheetOpen" :providers="settle.providers" :provider-id="settle.providerId" :row-contents="settle.rowContents" :loading="isSettleLoading"
+                @close="closeProviderSheet" @select-provider="handleSelectSettleProvider" @add-friend="handleAddProviderFriend" @copy-friend-code="handleCopyProviderFriendCode" />
+              <MobileCheckoutDock v-if="isMobileDockVisible" :mode="accessState" :loading="isSettleLoading" :binding-error="bindingError" :is-games-tab="isGamesTab"
+                :price-text="isGamesTab ? selectedGamePayableText : payablePriceText" :discount-label="gameDiscountRateLabel || undefined" :summary-text="mobileDockSummaryText"
+                :status-hint="mobileDockStatusHint" :price-aria-label="priceAriaLabel" :buy-label="buyButtonLabel" :buy-tooltip="buyButtonTooltip" :buy-disabled="isBuyButtonDisabled"
+                :buy-busy="isBuyButtonBusy" @login="handleRequireAuth" @bind="handleBindSteam" @retry="handleRetryBinding" @buy="handleBuyClick" @disabled-buy-tap="handleDisabledBuyTap" />
+            </template>
           </div>
         </template>
       </div>

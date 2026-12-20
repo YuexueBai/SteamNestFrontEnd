@@ -163,6 +163,42 @@ describe('useCommunityAwardsPageLogic session gating', () => {
     expect(awardsApi.fetchAwardOffer).toHaveBeenCalledWith('tok-a')
   })
 
+  it('直达 /games 不请求 offer，targetProfile 来自绑定账号并在荣誉页与游戏页保持一致', async () => {
+    const auth = useAuthStore()
+    auth.session = sessionOf('tok-a')
+    auth.sessionStatus = 'authenticated'
+    auth.restored = true
+    auth.sessionEpoch = 1
+    useSteamBindingStore().setBound({
+      steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z',
+      personaname: '绑定昵称', avatar_url: 'https://avatars.example/bound.png',
+    })
+    const logic = useCommunityAwardsPageLogic(propsOf('games'), emit)
+    mountedHooks.callbacks.at(-1)?.()
+    await flush()
+    expect(awardsApi.fetchAwardOffer).not.toHaveBeenCalled()
+    expect(logic.targetProfile.value).toEqual({
+      steam_id: '76561198000000001', personaname: '绑定昵称',
+      avatar_url: 'https://avatars.example/bound.png', profile_public: true,
+    })
+
+    const offer = makeProviderOffer()
+    offer.target = {
+      steam_id: '76561198000000001', personaname: 'Offer 最新昵称',
+      avatar_url: 'https://avatars.example/offer.png', profile_public: true,
+    }
+    offerByToken['tok-a'] = offer
+    logic.setActiveTab('awards')
+    await flush()
+    expect(awardsApi.fetchAwardOffer).toHaveBeenCalledWith('tok-a')
+    const rewardsProfile = logic.targetProfile.value
+    expect(rewardsProfile).toEqual(offer.target)
+
+    logic.setActiveTab('games')
+    await flush()
+    expect(logic.targetProfile.value).toEqual(rewardsProfile)
+  })
+
   it('User A -> User B 切换先清空旧 offer 与订单，再以新 token 加载', async () => {
     const auth = useAuthStore()
     auth.session = sessionOf('tok-a')
@@ -248,7 +284,7 @@ describe('useCommunityAwardsPageLogic session gating', () => {
     const logic = useCommunityAwardsPageLogic(propsOf('awards'), emit)
     mountedHooks.callbacks.at(-1)?.()
     await flush()
-    expect(logic.settle.value.states[PROVIDER_A]).toBe('all_ordered')
-    expect(logic.settle.value.states[PROVIDER_B]).toBe('available')
+    expect(logic.settle.value.rowContents[PROVIDER_A]?.dotState).toBe('all_ordered')
+    expect(logic.settle.value.rowContents[PROVIDER_B]?.dotState).toBe('available')
   })
 })

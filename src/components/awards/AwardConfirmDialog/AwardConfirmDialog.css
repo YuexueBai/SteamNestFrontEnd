@@ -19,6 +19,10 @@
   .award-confirm-dialog { width:calc(100vw - 24px); padding:20px; }
   .award-confirm-dialog__preview, .award-confirm-dialog__preview-row { gap:8px; }
 }
+@media (max-width:640px) {
+  .award-confirm-dialog { width:100vw; max-height:88dvh; border-radius:16px 16px 0 0; padding-bottom:calc(20px + env(safe-area-inset-bottom)); }
+  .award-confirm-dialog__button { height:44px; }
+}
 @media (prefers-reduced-motion:reduce) {
   .award-confirm-dialog__spinner { animation:none; }
   .award-confirm-dialog__button { transition:none; }

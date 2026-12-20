@@ -1,13 +1,19 @@
-import { computed, onMounted, ref, toRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 
 import { useAwardOrders } from '@/composables/useAwardOrders'
 import { useCommunityAwards } from '@/composables/useCommunityAwards'
 import { useGameWorkspace } from '@/composables/useGameWorkspace'
+import { useBoundSteamProfile } from '@/composables/useBoundSteamProfile'
 import { useIdentityGate } from '@/composables/useIdentityGate'
+import { useMobileViewport } from '@/composables/useMobileViewport'
+import { useToast } from '@/framework'
+import { useAwardAssetsStore } from '@/stores/awardAssets'
 import { useAuthStore } from '@/stores/auth'
 import { useSteamBindingStore } from '@/stores/steamBinding'
-import type { AwardOrder } from '@/types/awards'
-import { formatCents, listPriceCents } from '@/utils/awards'
+import type { AwardOrder, AwardProviderView } from '@/types/awards'
+import { formatCents, formatPoints, listPriceCents } from '@/utils/awards'
+
+import { ProviderRowContent } from '../AwardProviderRow/ProviderRowContent'
 
 export type CommunityAwardsTab = 'awards' | 'games'
 export interface CommunityAwardsPageProps {
@@ -31,13 +37,18 @@ type CommunityAwardsPageEmitFn = {
   (event: 'tab-change', tab: CommunityAwardsTab): void
 }
 const MAX_PENDING_ORDERS_PER_TYPE = 3
+const MOBILE_DOCK_OFFSET = '64px'
 export function useCommunityAwardsPageLogic(
   props: Readonly<Required<CommunityAwardsPageProps>>,
   emit: CommunityAwardsPageEmitFn,
 ) {
   const authStore = useAuthStore()
   const bindingStore = useSteamBindingStore()
+  const awardAssetsStore = useAwardAssetsStore()
   const identityGate = useIdentityGate()
+  const toast = useToast()
+  const isMobileLayout = useMobileViewport()
+  const isProviderSheetOpen = ref(false)
   const activeTab = ref<CommunityAwardsTab>(props.initialTab)
   const isGamesTab = computed(() => activeTab.value === 'games')
   const sessionKey = computed(() => authStore.sessionKey)
@@ -45,7 +56,7 @@ export function useCommunityAwardsPageLogic(
     useAwardOrders({ onUnauthorized: () => identityGate.handleUnauthorized() })
   const {
     showcase, showcaseLoading, showcaseError, offer, offerLoading, offerError, providers, pricing, catalog,
-    selected, providerStates, awardStates, addableCount, providerId, accessState, bindingAccount, bindingError,
+    selected, providerStates, awardStates, addableCount, providerId, accessState, bindingError,
     selectedPoints, cta, submitting, dialogStep, dialogError, confirmAwards, successAwards, lastOrder,
     notice: awardNotice, currentProvider, successText, successDetail, initialize, refresh, resumeAfterAuth,
     cancelPendingCheckout, guardCheckout, refreshOffer, selectProvider, toggleAward, selectAll, clearSelection,
@@ -66,12 +77,12 @@ export function useCommunityAwardsPageLogic(
     selectedOptionKey, gameQuote, gameQuoteStatus, gameQuoteError, selectedGameProviderName,
     isPurchaseDialogOpen, dialogRequiresQuote, ownedAppIds, isPurchaseSubmitting, purchaseErrorMessage, lastCreatedGameOrder, shopMode,
     shopQuery, shopItems, shopStatus, shopError, shouldShowShopPending, shouldShowShopClosed, retryShop,
-    gameSettle, isGameBuyDisabled, isGamePendingLimitReached, gameStatusHint, showGameRefreshEligibilityAction,
-    isGameEligibilityRefreshing, isGameSettleLoading, selectedGamePayableText, gameDiscountRateLabel,
+    gameSettle, isGameBuyDisabled, isGamePendingLimitReached, gameStatusHint, isGameSettleLoading,
+    selectedGamePayableText, gameDiscountRateLabel,
     gameDiscountRateTooltip, ensureLoaded: ensureGamesLoaded, selectEligibilityProvider, handleSelectGame,
     handleExitOptions, selectOption: handleSelectOption, handleRetryQuote, retryStorePage, retryHydration,
     handleShowFeaturedGames, handleShopSearch, handleRecheckFeatures, handleClosePurchaseDialog, submitPurchase: handlePurchaseSubmit,
-    startGamePurchase, handleAddProviderFriend, handleCopyProviderFriendCode, handleRefreshGameEligibility,
+    startGamePurchase, handleAddProviderFriend, handleCopyProviderFriendCode,
   } = useGameWorkspace({ isActive: () => isGamesTab.value, fallbackProviders: () => providers.value })
   function setActiveTab(tab: CommunityAwardsTab): void {
     if (activeTab.value === tab) return
@@ -110,10 +121,61 @@ export function useCommunityAwardsPageLogic(
   const isSettleLoading = computed(() => (isGamesTab.value ? isGameSettleLoading.value : isInitialLoading.value))
   const isCatalogEmpty = computed(() => !isGamesTab.value && !isInitialLoading.value && !initialErrorMessage.value && catalog.value.length === 0)
   const isTargetLoading = isIdentityPending
-  const settle = computed(() => isGamesTab.value ? gameSettle.value : {
-    providers: providers.value, providerId: providerId.value, states: providerStates.value,
-    subtitles: undefined, tooltips: undefined, disabled: undefined, friendActions: undefined,
+  const targetProfile = useBoundSteamProfile(() => offer.value?.target ?? null)
+  const awardSettle = computed(() => {
+    const rowContents: Record<string, ProviderRowContent> = {}
+    const states = providerStates.value
+    for (const provider of providers.value) {
+      const displayName = provider.nickname || awardAssetsStore.providerName(provider.steam_id) || provider.steam_id
+      rowContents[provider.steam_id] = ProviderRowContent.forAwards(provider, states[provider.steam_id] ?? 'unknown', displayName)
+    }
+    return { providers: providers.value, providerId: providerId.value, rowContents }
   })
+  const settle = computed(() => isGamesTab.value ? gameSettle.value : awardSettle.value)
+  const selectedProvider = computed<AwardProviderView | null>(() => {
+    const { providers: providerList, providerId: activeProviderId } = settle.value
+    return providerList.find((provider) => provider.steam_id === activeProviderId) ?? providerList[0] ?? null
+  })
+  const selectedProviderContent = computed<ProviderRowContent | null>(() => {
+    const provider = selectedProvider.value
+    return provider ? (settle.value.rowContents[provider.steam_id] ?? null) : null
+  })
+  const isMobileDockVisible = computed(() => isMobileLayout.value && (!isGamesTab.value || isInOptionsView.value))
+  const mobileDockSummaryText = computed(() => {
+    if (isGamesTab.value) return selectedGameOption.value?.name || '请选择购买项'
+    return selected.value.size > 0 ? `已选 ${selected.value.size} 项 · ${formatPoints(selectedPoints.value)} 点` : '请选择要赠送的荣誉'
+  })
+  const mobileDockStatusHint = computed(() => {
+    if (isGamesTab.value) return gameStatusHint.value
+    if (isAwardPendingLimitReached.value) return '已经预定到上限'
+    return cta.value.disabled ? cta.value.label : ''
+  })
+  const awardToggleAllLabel = computed(() => (selected.value.size > 0 ? '清空' : '全选'))
+  const isAwardToggleAllDisabled = computed(() => selected.value.size === 0 && addableCount.value === 0)
+  watch(isMobileLayout, (isMobile) => {
+    if (!isMobile) closeProviderSheet()
+  })
+  function openProviderSheet(): void {
+    isProviderSheetOpen.value = true
+  }
+  function closeProviderSheet(): void {
+    isProviderSheetOpen.value = false
+  }
+  watch(isMobileDockVisible, (visible) => {
+    if (typeof document === 'undefined') return
+    document.documentElement.style.setProperty('--sn-mobile-dock-offset', visible ? MOBILE_DOCK_OFFSET : '0px')
+  }, { immediate: true })
+  onBeforeUnmount(() => {
+    if (typeof document !== 'undefined') document.documentElement.style.removeProperty('--sn-mobile-dock-offset')
+  })
+  function handleDisabledBuyTap(): void {
+    if (buyButtonTooltip.value) toast.show(buyButtonTooltip.value, 'info')
+  }
+  function handleAwardToggleAll(): void {
+    if (isAwardToggleAllDisabled.value) return
+    if (selected.value.size > 0) clearSelection()
+    else selectAll()
+  }
   const pendingAwardOrderCount = computed(() => isAuthenticated.value ? awardOrders.value.filter((order) => order.status === 'pending_payment').length : 0)
   const isAwardPendingLimitReached = computed(() => pendingAwardOrderCount.value >= MAX_PENDING_ORDERS_PER_TYPE)
   const listPriceAmountCents = computed(() => (pricing.value ? listPriceCents(selectedPoints.value, pricing.value) : 0))
@@ -157,15 +219,14 @@ export function useCommunityAwardsPageLogic(
   }
   return {
     activeTab, isGamesTab, setActiveTab, showcase, showcaseError, offer, offerError, catalog, selected,
-    awardStates, addableCount, accessState, bindingAccount, bindingError, selectedPoints, submitting,
+    awardStates, addableCount, accessState, bindingError, selectedPoints, submitting,
     dialogError, confirmAwards, successAwards, lastOrder, activeNotice, currentProvider, successText,
     successDetail, refresh, resumeAfterAuth, cancelPendingCheckout, refreshOffer, toggleAward, selectAll,
     clearSelection, closeDialog, confirmOrder, initialErrorMessage, hasWorkspaceError, isSelectionLoading,
-    isSettleLoading, isCatalogEmpty, isTargetLoading, settle, payablePriceText, selectedGamePayableText,
+    isSettleLoading, isCatalogEmpty, isTargetLoading, targetProfile, settle, payablePriceText, selectedGamePayableText,
     gameDiscountRateLabel, gameDiscountRateTooltip, priceAriaLabel, buyButtonLabel, buyButtonTooltip,
-    isBuyButtonDisabled, isBuyButtonBusy, isDialogOpen, activeDialogStep, showGameRefreshEligibilityAction,
-    isGameEligibilityRefreshing, handleSelectSettleProvider, handleAddProviderFriend,
-    handleCopyProviderFriendCode, handleRefreshGameEligibility, handleBuyClick,
+    isBuyButtonDisabled, isBuyButtonBusy, isDialogOpen, activeDialogStep, handleSelectSettleProvider,
+    handleAddProviderFriend, handleCopyProviderFriendCode, handleBuyClick,
     handleRequireAuth: () => emit('require-auth'), handleBindSteam: () => emit('bind-steam'),
     handleRetryBinding: () => void bindingStore.load(true), handleRetryOffer: () => void refreshOffer(),
     boundSteamId, selectedGame, activeStorePage, activeCoverUrl, storePageStatus, storePageError,
@@ -176,5 +237,8 @@ export function useCommunityAwardsPageLogic(
     handleSelectOption, handleRetryQuote, retryStorePage, retryHydration, handleShowFeaturedGames,
     handleShopSearch, handleRecheckFeatures,
     handleClosePurchaseDialog, handlePurchaseSubmit,
+    isMobileLayout, isProviderSheetOpen, selectedProvider, selectedProviderContent, isMobileDockVisible,
+    mobileDockSummaryText, mobileDockStatusHint, handleDisabledBuyTap, awardToggleAllLabel,
+    isAwardToggleAllDisabled, handleAwardToggleAll, openProviderSheet, closeProviderSheet,
   }
 }

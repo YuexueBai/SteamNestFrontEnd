@@ -102,6 +102,10 @@
 .game-orders-section__button.is-paper:hover { background:var(--sn-paper-hover, #f7f7f7); }
 .game-orders-section__button:focus-visible { outline:2px solid var(--sn-accent, #e2603c); outline-offset:2px; }
 .award-orders-section__empty { margin:0; padding:16px 0; font-size:12.5px; color:var(--sn-text-3, #85858b); }
+@media (max-width:899px) {
+  .sn-scroll-body.game-orders-section__scroll-body, .sn-scroll-body.award-orders-section__scroll-body { overflow:visible; overscroll-behavior:auto; margin:0; padding:0; }
+  .game-orders-section__scroll-frame .sn-scroll-fade, .award-orders-section__scroll-frame .sn-scroll-fade, .game-orders-section__scroll-frame .sn-scroll-rail, .award-orders-section__scroll-frame .sn-scroll-rail { display:none; }
+}
 @media (max-width:640px) {
   .game-order-item__summary, .award-order-item__summary { grid-template-columns:auto minmax(0, 1fr) auto 14px; grid-template-rows:auto auto; row-gap:4px; }
   .game-order-item__id, .award-order-item__id { grid-row:1; grid-column:1; }
@@ -114,6 +118,7 @@
   .award-order-item__entries { grid-template-columns:repeat(auto-fill, minmax(136px, 1fr)); gap:6px; }
   .award-order-item__entry { padding:7px 8px; }
   .game-orders-section__columns, .award-orders-section__columns { display:none; }
+  .game-order-item__action, .award-order-item__button { height:38px; padding:0 14px; font-size:12.5px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .game-order-item, .award-order-item, .game-order-item__summary, .award-order-item__summary, .game-order-item__chevron, .award-order-item__chevron, .game-order-item__action, .award-order-item__button, .award-order-item__entry, .game-orders-section__refresh, .award-orders-section__refresh, .award-orders-section__unlock { transition:none; }

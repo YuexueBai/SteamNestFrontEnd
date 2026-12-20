@@ -73,6 +73,9 @@
   .login-card__code-button, .login-card--embedded .login-card__code-button { height:46px; min-width:104px; padding:0 12px; font-size:13px; }
   .login-card__submit, .login-card--embedded .login-card__submit { height:50px; font-size:15px; }
 }
+@media (max-width:640px) {
+  .login-card__input, .login-card--embedded .login-card__input, .login-card :deep(.password-field__input), .login-card--embedded :deep(.password-field__input) { font-size:16px; }
+}
 @media (prefers-reduced-motion:reduce) {
   .login-card, .login-card__remember input:checked::after, .login-card__spinner { animation:none; }
   .login-card__tab, .login-card__remember input, .login-card__submit, .login-card__back-button, .login-card__code-button, .login-card-step-forward-enter-active, .login-card-step-forward-leave-active, .login-card-step-back-enter-active, .login-card-step-back-leave-active, .login-card-back-fade-enter-active, .login-card-back-fade-leave-active { transition:none; }

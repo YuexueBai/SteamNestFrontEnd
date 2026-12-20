@@ -1,4 +1,6 @@
 /* 跨组件共享样式：面板、滚动指示、按钮、输入框、卡片、提示、焦点与公用关键帧。 */
+/* 游戏搜索栏与荣誉工具栏共享同高轨道：标签切换时内容首行不发生垂直位移。 */
+.sn-toolbar-track { display:flex; align-items:center; min-height:40px; margin-bottom:14px; }
 .sn-sr-only { position:absolute; top:0; left:0; width:1px; height:1px; margin:-1px; padding:0; border:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 /* 键盘焦点统一余烬橙；offset 由语义间距档位决定。 */
 .sn-focus:focus-visible { outline:2px solid var(--sn-accent, #e2603c); outline-offset:2px; }
@@ -34,7 +36,9 @@
 .sn-input--invalid, .sn-input--invalid:hover:not(:disabled) { background:var(--sn-danger-soft, rgba(229, 72, 77, 0.14)); }
 /* 可选卡片：游戏卡 / 荣誉卡共用底色、悬停与键盘焦点。 */
 .sn-card { width:100%; border:0; background:var(--sn-step-1, #0f0f10); color:var(--sn-text, #ededed); font:inherit; text-align:left; cursor:pointer; transition:background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
-.sn-card:hover:not(:disabled):not([aria-disabled="true"]) { background:#151517; }
+@media (hover:hover) {
+  .sn-card:hover:not(:disabled):not([aria-disabled="true"]) { background:#151517; }
+}
 .sn-card:focus-visible { outline:2px solid var(--sn-accent, #e2603c); outline-offset:2px; }
 .sn-alert { display:flex; align-items:flex-start; gap:8px; padding:10px 12px; border-radius:8px; background:var(--sn-danger-soft, rgba(229, 72, 77, 0.14)); color:var(--sn-danger-text, #f0a3a6); font-size:12px; line-height:1.5; }
 .sn-alert-mark { display:grid; flex:none; place-items:center; width:16px; height:16px; margin-top:1px; border:1px solid currentColor; border-radius:3px; font-family:var(--sn-mono, ui-monospace, Consolas, monospace); font-size:10px; font-weight:600; line-height:1; }
@@ -72,6 +76,12 @@
   0% { animation-timing-function:steps(6, end); transform:rotate(42deg) scale(0.45); opacity:0.35; }
   67% { animation-timing-function:steps(3, end); transform:rotate(42deg) scale(1.12); opacity:1; }
   100% { transform:rotate(42deg) scale(1); opacity:1; }
+}
+/* 移动端 16px 输入字号避免 iOS Safari 聚焦自动放大；外溢滚动条只保留在底部抽屉内部。 */
+@media (max-width:899px) {
+  .sn-input { font-size:16px; }
+  .sn-scroll-rail { display:none; }
+  .sn-sheet-dialog .sn-scroll-rail { display:block; }
 }
 @media (prefers-reduced-motion:reduce) {
   .sn-btn, .sn-icon-btn, .sn-input, .sn-card, .sn-scroll-fade { transition:none; }

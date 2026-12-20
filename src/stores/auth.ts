@@ -5,6 +5,7 @@ import { login as loginRequest, logout as logoutRequest, me as meRequest, regist
 import { ApiError } from '@/api/http'
 import { useSteamBindingStore } from '@/stores/steamBinding'
 import type { AuthSession } from '@/types/auth'
+import type { SteamAccount } from '@/types/steam'
 
 /** 沿用旧前端的键名，保证与 vanilla 版本互通。 */
 const STORAGE_KEYS = { token: 'steamnest.token', username: 'steamnest.username', expiresAt: 'steamnest.expiresAt' } as const
@@ -79,7 +80,7 @@ function hydrateSession(): AuthSession | null {
   }
   return stored.session
 }
-function syncBindingFromUser(user: { steam_account?: { steam_id: string; bound_at: string } | null }): void {
+function syncBindingFromUser(user: { steam_account?: SteamAccount | null }): void {
   if (!('steam_account' in user)) return
   const steamBinding = useSteamBindingStore()
   if (user.steam_account) steamBinding.setBound(user.steam_account)

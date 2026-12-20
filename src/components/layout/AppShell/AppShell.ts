@@ -1,4 +1,5 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 import { provideIdentityGate, type IdentityGate, type PromptBindOptions } from '@/composables/useIdentityGate'
 import { useToast } from '@/framework'
@@ -8,10 +9,13 @@ import { useFeaturesStore } from '@/stores/features'
 import { useSteamBindingStore } from '@/stores/steamBinding'
 import { useSteamLibraryStore } from '@/stores/steamLibrary'
 import type { SteamAccount } from '@/types/steam'
+import { isAvatarEntryComplete } from '@/utils/avatars'
 
 type SteamBindingProbeResult = 'bound' | 'unbound' | 'error' | 'unknown'
+type MobileAccountState = 'loading' | 'anonymous' | 'bound' | 'unbound' | 'error'
 /** 应用外壳：响应全局 401 与登录/Steam 绑定门控，预热功能开关与媒资清单。 */
 export function useAppShellLogic() {
+  const route = useRoute()
   const authStore = useAuthStore()
   const steamBindingStore = useSteamBindingStore()
   const steamLibraryStore = useSteamLibraryStore()
@@ -28,9 +32,31 @@ export function useAppShellLogic() {
   let activePromptBindTask: Promise<SteamAccount | null> | null = null
   const boundSteamId = computed(() => steamBindingStore.account?.steam_id ?? '')
   const accessToken = computed(() => authStore.validatedSession?.accessToken ?? '')
-  // 绑定状态晚于应用启动时，清单可能还没有该用户的头像/名称：补拉一次。
+  // 顶栏右侧只读投影：会话校验中与绑定读取中一律保持 loading，error 绝不当成 unbound。
+  const mobileAccountState = computed<MobileAccountState>(() => {
+    if (authStore.sessionStatus === 'validating') return 'loading'
+    if (authStore.sessionStatus !== 'authenticated' || !authStore.validatedSession) return 'anonymous'
+    if (steamBindingStore.status === 'bound' && steamBindingStore.account) return 'bound'
+    if (steamBindingStore.status === 'unbound') return 'unbound'
+    if (steamBindingStore.status === 'error') return 'error'
+    return 'loading'
+  })
+  const isAccountRoute = computed(() => route.name === 'account')
+  const mobileAccount = computed(() => (mobileAccountState.value === 'bound' ? steamBindingStore.account : null))
+  const mobileAccountSteamId = computed(() => mobileAccount.value?.steam_id ?? '')
+  const mobileAccountAvatarSrc = computed(() => {
+    const account = mobileAccount.value
+    if (!account) return null
+    return account.avatar_url || awardAssetsStore.userAvatar(account.steam_id) || null
+  })
+  const mobileAccountName = computed(() => {
+    const account = mobileAccount.value
+    if (!account) return ''
+    return account.personaname || awardAssetsStore.userName(account.steam_id) || account.steam_id
+  })
+  // 绑定状态晚于应用启动时，清单条目可能只有名称或只有路径：缺任一字段都补拉一次。
   watch(() => boundSteamId.value, (steamId) => {
-    if (steamId && !awardAssetsStore.users[steamId]) void awardAssetsStore.refreshAvatars()
+    if (steamId && !isAvatarEntryComplete(awardAssetsStore.users, steamId)) void awardAssetsStore.refreshAvatars()
   }, { immediate: true })
   // 网站加载恢复会话、登录或新绑定 Steam 后，立即在后台同步一次当前访问的公开游戏库存。
   watch(
@@ -143,6 +169,8 @@ export function useAppShellLogic() {
   provideIdentityGate(identityGate)
   return {
     accessToken, isLoginDialogOpen, isSteamBindDialogOpen, steamBindContext, handleLoginSuccess,
+    isAccountRoute, mobileAccountState, mobileAccountSteamId, mobileAccountAvatarSrc, mobileAccountName,
+    handleMobileLogin: () => void openLogin(),
     handleLoginClose: () => settleLoginDialog(false),
     handleSteamBindCompleted: (account: SteamAccount) => {
       steamBindingStore.setBound(account)

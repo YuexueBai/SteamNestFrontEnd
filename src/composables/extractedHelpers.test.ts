@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { fieldsFrom422, resolveFocusKey, validateEmail, validatePassword, validateUsername, validateVerificationCode } from '@/components/auth/LoginCard/loginCardHelpers'
-import { steamId64ToFriendCode } from '@/composables/useGameFriends'
+import { steamId64ToFriendCode } from '@/utils/steam'
 import { appendOrderTimeRow, formatRefundReason, type OrderDetailRow } from '@/composables/useOrderItemShell'
 
 describe('extracted shared helpers', () => {

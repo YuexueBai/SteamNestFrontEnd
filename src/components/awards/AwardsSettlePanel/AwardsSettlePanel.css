@@ -1,17 +1,17 @@
 .awards-settle-panel { padding:24px; }
 .awards-settle-panel__divider { height:1px; margin:18px 0; background:rgba(237, 237, 237, 0.07); }
 .awards-settle-panel__section + .awards-settle-panel__section { margin-top:16px; }
-.awards-settle-panel__label-row { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:18px; margin-bottom:10px; }
+.awards-settle-panel__label-row { display:flex; align-items:center; justify-content:space-between; gap:8px; height:24px; margin-bottom:10px; }
 .awards-settle-panel__label-group { display:inline-flex; align-items:baseline; gap:8px; min-width:0; }
 .awards-settle-panel__label-row .awards-settle-panel__label { margin:0; }
 .awards-settle-panel__label { margin:0 0 10px; font-size:12px; line-height:1.5; font-weight:var(--sn-w-medium, 460); color:var(--sn-text-3, #85858b); }
 .awards-settle-panel__count { font-size:12px; line-height:1.5; font-weight:var(--sn-w-body, 380); color:var(--sn-text-3, #85858b); font-variant-numeric:tabular-nums; }
 .awards-settle-panel__provider-scroll { min-width:0; }
-.awards-settle-panel__provider-list { display:flex; flex-direction:column; gap:8px; max-height:300px; padding:2px 4px; margin:0 -4px; }
-.awards-settle-panel__provider-items { display:flex; flex-direction:column; gap:8px; }
+.awards-settle-panel__provider-list { display:flex; flex-direction:column; gap:10px; max-height:300px; padding:8px; margin:0 -8px; }
+.awards-settle-panel__provider-items { display:flex; flex-direction:column; gap:10px; }
 .awards-settle-panel__load-more { flex:none; align-self:center; height:28px; margin-top:2px; padding:0 12px; border-radius:7px; background:var(--sn-step-1, #0f0f10); color:var(--sn-text-3, #85858b); font-size:11.5px; font-variant-numeric:tabular-nums; }
 .awards-settle-panel__load-more:hover { background:var(--sn-step-2, #232325); color:var(--sn-text-2, #a1a1a6); }
-.awards-settle-panel__skeleton { display:block; flex:none; height:58px; border-radius:10px; background:var(--sn-step-1, #0f0f10); animation:sn-pulse 1.4s var(--sn-step-pulse, steps(42, end)) infinite alternate; }
+.awards-settle-panel__skeleton { display:block; flex:none; height:62px; border-radius:10px; background:var(--sn-step-1, #0f0f10); animation:sn-pulse 1.4s var(--sn-step-pulse, steps(42, end)) infinite alternate; }
 .awards-settle-panel__empty { margin:0; padding:12px 0; font-size:12.5px; line-height:1.6; color:var(--sn-text-3, #85858b); }
 .awards-settle-panel__target-section { flex:none; }
 /* 1200px 起：3/8 结算栏占满工作台高度，收礼账号固定在底部。 */
@@ -24,6 +24,17 @@
   .awards-settle-panel__target-section .awards-settle-panel__label { margin-bottom:6px; }
   .awards-settle-panel__provider-scroll { flex:1; min-height:0; display:flex; flex-direction:column; }
   .awards-settle-panel__provider-list { flex:1; min-height:0; max-height:none; }
+}
+@media (min-width:900px) and (max-width:1199px) {
+  .awards-settle-panel { display:flex; flex-direction:column; max-height:calc(100dvh - 88px); padding:20px; overflow:hidden; }
+  .awards-settle-panel__providers-section { display:flex; flex:1; flex-direction:column; min-height:0; }
+  .awards-settle-panel__provider-scroll { display:flex; flex:1; flex-direction:column; min-height:0; }
+  .awards-settle-panel__provider-list { flex:1; min-height:0; max-height:none; }
+}
+@media (max-width:899px) {
+  .awards-settle-panel { padding:0; border-radius:0; background:none; box-shadow:none; }
+  .awards-settle-panel__label-row { display:none; }
+  .awards-settle-panel__provider-list { max-height:54dvh; padding:4px 4px 8px; margin:0 -4px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .awards-settle-panel__skeleton { animation:none; }

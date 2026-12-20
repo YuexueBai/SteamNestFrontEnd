@@ -2,9 +2,9 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue'
 
 import { useProgressiveList } from '@/composables/useProgressiveList'
 import { useScrollCue } from '@/composables/useScrollCue'
-import type { AwardProviderView, ProviderDotState } from '@/types/awards'
+import type { AwardProviderView } from '@/types/awards'
 
-import type { ProviderFriendAction } from '../AwardProviderRow/AwardProviderRow'
+import type { ProviderRowContent } from '../AwardProviderRow/ProviderRowContent'
 
 const INITIAL_PROVIDER_COUNT = 8
 const PROVIDER_BATCH_SIZE = 8
@@ -13,14 +13,8 @@ const PROVIDER_SCROLL_THROTTLE_MS = 200
 export interface AwardsSettlePanelProps {
   providers: AwardProviderView[]
   providerId: string | null
-  providerStates: Record<string, ProviderDotState>
+  rowContents: Record<string, ProviderRowContent>
   loading?: boolean
-  providerSubtitles?: Record<string, string>
-  providerTooltips?: Record<string, string>
-  providerDisabled?: Record<string, boolean>
-  providerFriendActions?: Record<string, ProviderFriendAction>
-  listKey?: string
-  announcementKind?: 'awards' | 'games'
 }
 export type AwardsSettlePanelEmit = {
   'select-provider': [steamId: string]
@@ -40,7 +34,8 @@ export function useAwardsSettlePanelLogic(
   const providerListRef = useTemplateRef<HTMLElement>('providerListRef')
   const { overflowing, canScrollUp, canScrollDown, thumbStyle, update } = useScrollCue(providerListRef)
   const providerList = computed(() => props.providers)
-  const providerResetKey = computed(() => props.listKey ?? '')
+  // 只有服务账号集合或顺序真正变化时才重置滚动位置，标签切换共用同一批账号不跳回顶部。
+  const providerResetKey = computed(() => props.providers.map((provider) => provider.steam_id).join('\u001f'))
   const selectedProviderIndex = computed(() => props.providerId ? props.providers.findIndex((provider) => provider.steam_id === props.providerId) : -1)
   const { visibleItems: visibleProviders, remainingCount: remainingProviderCount, hasMore: hasMoreProviders, loadMore: loadMoreProviders } =
     useProgressiveList({
@@ -54,20 +49,18 @@ export function useAwardsSettlePanelLogic(
       ensureVisibleIndex: selectedProviderIndex,
       observeWindow: false,
     })
+  const visibleRows = computed(() => visibleProviders.value.flatMap((provider) => {
+    const content = props.rowContents[provider.steam_id]
+    return content ? [{ provider, content }] : []
+  }))
   // 已渲染账号增删只改变列表内容高度，容器尺寸不变：手动重算一次。
   watch(() => [visibleProviders.value.length, hasMoreProviders.value] as const, async () => {
     await nextTick()
     update()
   })
   return {
-    isInitialLoading, visibleProviders, remainingProviderCount, hasMoreProviders, overflowing, canScrollUp,
+    isInitialLoading, visibleRows, remainingProviderCount, hasMoreProviders, overflowing, canScrollUp,
     canScrollDown, thumbStyle,
-    getProviderDotState: (steamId: string) => props.providerStates[steamId] ?? 'unknown',
-    getProviderSubtitle: (steamId: string) => props.providerSubtitles?.[steamId] ?? null,
-    getProviderTooltip: (steamId: string) => props.providerTooltips?.[steamId] ?? null,
-    getProviderDisabled: (steamId: string) =>
-      props.providerDisabled && steamId in props.providerDisabled ? Boolean(props.providerDisabled[steamId]) : null,
-    getProviderFriendAction: (steamId: string) => props.providerFriendActions?.[steamId] ?? null,
     handleSelectProvider: (steamId: string) => emit('select-provider', steamId),
     handleAddFriend: (steamId: string) => emit('add-friend', steamId),
     handleCopyFriendCode: (steamId: string) => emit('copy-friend-code', steamId),

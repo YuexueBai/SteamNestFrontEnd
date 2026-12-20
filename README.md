@@ -22,7 +22,8 @@ SteamNest 前端的 Vue 重构工程。当前页面与能力：
 - Token 沿用旧 vanilla 前端的键名：勾选「记住我」写 `localStorage`，否则写 `sessionStorage`（关闭标签页失效）。
 - 启动恢复顺序 `sessionStorage` → `localStorage`；有未过期 Token 时同步水合、按已登录渲染，随后由 `GET /auth/me` 校验，401 时原地降级为匿名。
 - 会话状态分为 `anonymous | validating | authenticated`：只有 `validatedSession` 非空（登录成功或 `/auth/me` 校验通过）时，受保护接口（`http.ts` 默认 Token、绑定、订单、资格、公开库存、个人 offer）才携带 Token 或开始加载；`validating` 期间页面只拉公开数据，避免 tokenless 401 风暴。
-- `GET /auth/me` 顺带返回绑定的 Steam 账号，用于水合 `steamBinding`，避免冷启动再串行请求 `/steam/binding`；`login()` 也等待这次同步完成，避免与 `AppShell` 重复拉取竞态。
+- `GET /auth/me` 顺带返回绑定的 Steam 账号（含后端解析的 `personaname` / `avatar_url`），用于水合 `steamBinding`，避免冷启动再串行请求 `/steam/binding`；`login()` 也等待这次同步完成，避免与 `AppShell` 重复拉取竞态。
+- 绑定用户资料统一由 `useBoundSteamProfile` 投影：`offer.target`（最新值）→ `steamBinding.account` 的 `personaname` / `avatar_url` → `/avatars/manifest.json` 回退 → SteamID；荣誉页、游戏页与账号中心共用同一优先级。
 - 持久化写入是幂等的（值一致时不写、只清非目标存储域、附属字段先于 token 写入），跨标签事件不会回环触发 `/auth/me` 或重复写入。
 - `LoginCard` 只负责卡片（props / emits / expose 见组件类型），不依赖路由或大厅；`LoginDialog` 是原生 `<dialog>` 薄封装。宿主只挂一个实例，登录成功后关闭遮罩并调用页面的 `resumeAfterAuth()`。
 
@@ -52,7 +53,8 @@ SteamNest 前端的 Vue 重构工程。当前页面与能力：
 - 登录/绑定成功后宿主调用 `resumeAfterAuth()`：重读绑定 → 拉个人化 offer → 若仍有下单意图且选择有效，打开确认弹层。
 - 浏览中 401：清个人状态，保留公开目录与选择，显示“登录状态已失效”，不自动弹登录。
 - 归属归一化：`providers = offer?.providers ?? showcase?.providers ?? []`；公开目录没有 `reserved_points` 与个人化赠送集合，个人化 `ordered_reactionids` / `giftable_reactionids` / `gifted_reactionids` 均按当前服务账号独立返回。
-- 服务账号圆点：`pending` 橙色呼吸、`available` 绿色、`unavailable` 橙色静态、`all_ordered` 灰色（该账号已为当前目标下单全部奖励）、`unknown` 灰色；选中态由整行绿色光圈承担。
+- 服务账号圆点：`pending` 橙色呼吸、`available` 绿色、`unavailable` 橙色静态、`all_ordered` 灰色（该账号已为当前目标下单全部奖励）、`unknown` 灰色；选中与键盘焦点共用同一套 2px 描边 + 2px 偏移几何：选中未聚焦为成功绿，`:focus-visible` 为余烬橙并覆盖选中绿，不叠加也不改变行几何。
+- 服务账号行（荣誉 / 游戏）共用 `AwardProviderRow/ProviderRowContent.ts` 纯展示模型生成点数、余额、好友操作、圆点与 tooltip / aria 摘要；组件只渲染统一 `ProviderRowContent`，切换标签不重置列表滚动位置，共用同高工具栏轨道与固定行几何。
 - 卡片状态优先级：`gifted`（后端权威 `gifted_reactionids`）→ `ordered`（当前服务账号的 `ordered_reactionids`）→ 已选（永远可取消）→ `blocked` → `insufficient` → `enabled`。全选从空预算起按目录顺序贪心装填，切换服务账号时重新剪枝并保留仍可负担的项。
 - 奖励订单只在 `/account` 展示与操作；本页创建成功后静默刷新 offer。
 
@@ -100,7 +102,7 @@ npm run dev:joint    # 同时拉起 Python、Rust、用户端 Vite 与管理端 
 
 ## 视觉与实现约束
 
-- 设计 token 只在 `src/styles/graphite.css`（`--sn-*`），仅在 `main.ts` 引入一次。主按钮纸白；选中态（卡片勾选、服务账号光圈、复选框、Tab 激活、输入框聚焦）使用成功绿 `--sn-success`；键盘 `:focus-visible` 与小面积强调保留余烬橙 `--sn-accent`。
+- 设计 token 只在 `src/styles/graphite.css`（`--sn-*`），仅在 `main.ts` 引入一次。主按钮纸白；选中态（卡片勾选、服务账号选中描边、复选框、Tab 激活、输入框聚焦）使用成功绿 `--sn-success`；键盘 `:focus-visible` 与小面积强调保留余烬橙 `--sn-accent`。
 - 勾选/选中标记统一用全局 `.sn-tick`：组件只负责底色、尺寸与动效，勾号由 `::after` 自动居中，不要手写 `left/top` 偏移。
 - 原生 `<dialog>` 必须写 `width: fit-content`（不能用 `width: auto`）：fixed 定位下 `auto` 会撑满视口，`margin: auto` 失效导致面板贴左。
 - 渐进式可用：页面框架先渲染；loading / error 下沉到面板；已有数据时刷新不阻塞输入；图片先占位后替换。

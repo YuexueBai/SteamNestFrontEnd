@@ -7,10 +7,8 @@ import { useAwardsSettlePanelLogic } from './AwardsSettlePanel'
 const props = defineProps<AwardsSettlePanelProps>()
 const emit = defineEmits<AwardsSettlePanelEmit>()
 const {
-  isInitialLoading, visibleProviders, remainingProviderCount, hasMoreProviders, overflowing, canScrollUp,
-  canScrollDown, thumbStyle, getProviderDotState, getProviderSubtitle, getProviderTooltip,
-  getProviderDisabled, getProviderFriendAction, handleSelectProvider, handleAddFriend,
-  handleCopyFriendCode, handleLoadMoreProviders,
+  isInitialLoading, visibleRows, remainingProviderCount, hasMoreProviders, overflowing, canScrollUp,
+  canScrollDown, thumbStyle, handleSelectProvider, handleAddFriend, handleCopyFriendCode, handleLoadMoreProviders,
 } = useAwardsSettlePanelLogic(props, emit)
 </script>
 
@@ -22,7 +20,6 @@ const {
           <h3 class="awards-settle-panel__label">服务账号</h3>
           <span v-if="overflowing || hasMoreProviders" class="awards-settle-panel__count">{{ props.providers.length }}</span>
         </div>
-        <slot name="providers-actions" />
       </header>
       <div class="sn-scroll-frame awards-settle-panel__provider-scroll" :class="{ 'can-up': canScrollUp, 'can-down': canScrollDown }" :aria-busy="isInitialLoading">
         <div v-if="isInitialLoading" class="sn-scroll-list awards-settle-panel__provider-list" aria-hidden="true">
@@ -31,10 +28,8 @@ const {
         <p v-else-if="props.providers.length === 0" class="awards-settle-panel__empty">暂无可用服务账号</p>
         <div v-else ref="providerListRef" class="sn-scroll-list awards-settle-panel__provider-list">
           <div class="awards-settle-panel__provider-items" role="radiogroup" aria-label="服务账号">
-            <AwardProviderRow v-for="provider in visibleProviders" :key="provider.steam_id" :provider="provider" :selected="provider.steam_id === props.providerId" :dot-state="getProviderDotState(provider.steam_id)"
-              :subtitle-override="getProviderSubtitle(provider.steam_id)" :tooltip-override="getProviderTooltip(provider.steam_id)" :disabled-override="getProviderDisabled(provider.steam_id)"
-              :friend-action="getProviderFriendAction(provider.steam_id)" :announcement-kind="props.announcementKind ?? 'awards'" @select="handleSelectProvider" @add-friend="handleAddFriend"
-              @copy-friend-code="handleCopyFriendCode" />
+            <AwardProviderRow v-for="row in visibleRows" :key="row.provider.steam_id" :provider="row.provider" :content="row.content" :selected="row.provider.steam_id === props.providerId"
+              @select="handleSelectProvider" @add-friend="handleAddFriend" @copy-friend-code="handleCopyFriendCode" />
           </div>
           <button v-if="hasMoreProviders" class="awards-settle-panel__load-more sn-btn sn-focus" type="button" @click="handleLoadMoreProviders">
             下滑加载更多（剩余 {{ remainingProviderCount }} 个）

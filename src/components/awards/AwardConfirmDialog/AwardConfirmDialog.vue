@@ -15,7 +15,7 @@ const {
 </script>
 
 <template>
-  <BaseDialog :open="props.open" :busy="props.submitting" :aria-labelledby="titleId" @close="handleCloseRequest" @opened="handleDialogOpened">
+  <BaseDialog :open="props.open" :busy="props.submitting" :aria-labelledby="titleId" dialog-class="sn-mobile-sheet" @close="handleCloseRequest" @opened="handleDialogOpened">
     <article ref="dialogCardRef" tabindex="-1" class="award-confirm-dialog">
       <template v-if="props.step === 'confirm'">
         <header>

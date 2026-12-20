@@ -8,6 +8,27 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* 触屏点击不闪系统高亮；移动端禁用双击缩放手势并阻止页面纵向橡皮筋。 */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (max-width: 899px) {
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+}
+
 html,
 body,
 #app {

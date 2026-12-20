@@ -1,32 +1,48 @@
-.award-provider-row { position:relative; display:flex; align-items:center; gap:10px; width:100%; padding:14px; border:0; border-radius:10px; background:var(--sn-step-1, #0f0f10); color:var(--sn-text, #ededed); font:inherit; text-align:left; cursor:pointer; transition:background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)), box-shadow 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
-.award-provider-row--selected { background:var(--sn-step-2, #232325); box-shadow:0 0 0 2px rgba(76, 195, 138, 0.62), 0 0 0 6px rgba(76, 195, 138, 0.14); }
+/* 四列稳定几何：头像 / 信息 / 固定操作槽 / 状态圆点；荣誉与游戏共用同一行高，切换标签不改变布局。 */
+.award-provider-row { position:relative; display:grid; grid-template-columns:30px minmax(0, 1fr) 88px 16px; align-items:center; column-gap:10px; width:100%; height:62px; padding:14px; border:0; border-radius:10px; background:var(--sn-step-1, #0f0f10); color:var(--sn-text, #ededed); font:inherit; text-align:left; cursor:pointer; transition:background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
+.award-provider-row--selected { background:var(--sn-step-2, #232325); }
+/* 选中与键盘焦点共用 2px outline + 2px offset 的同一套几何；focus-visible 完全替换选中绿，不叠加。 */
+.award-provider-row[aria-checked="true"] { outline:2px solid var(--sn-success, #4cc38a); outline-offset:2px; }
+.award-provider-row.sn-focus:focus-visible { outline:2px solid var(--sn-accent, #e2603c); outline-offset:2px; }
 .award-provider-row--disabled { opacity:0.5; cursor:not-allowed; }
 .award-provider-row__avatar { display:grid; flex:none; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--sn-step-3, #2a2a2d); color:var(--sn-text-2, #a1a1a6); font-size:12px; font-weight:var(--sn-w-medium, 460); overflow:hidden; }
 .award-provider-row__avatar img { display:block; width:100%; height:100%; object-fit:cover; }
-.award-provider-row__details { display:flex; flex-direction:column; gap:3px; min-width:0; flex:1; }
-.award-provider-row__name { font-size:13px; font-weight:var(--sn-w-medium, 460); line-height:1.35; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.award-provider-row__points { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:var(--sn-w-body, 380); color:var(--sn-text-3, #85858b); font-variant-numeric:tabular-nums; }
+.award-provider-row__details { display:flex; flex-direction:column; gap:2px; min-width:0; overflow:hidden; }
+.award-provider-row__name { display:block; min-width:0; font-size:13px; font-weight:var(--sn-w-medium, 460); line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.award-provider-row__points { display:flex; align-items:center; gap:5px; min-width:0; font-size:12px; font-weight:var(--sn-w-body, 380); line-height:1.25; color:var(--sn-text-3, #85858b); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.award-provider-row__metric-text { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .award-provider-row__coin { flex:none; width:13px; height:13px; }
-.award-provider-row__friend-btn { flex:none; height:26px; padding:0 9px; border-radius:6px; background:var(--sn-step-3, #2a2a2d); color:var(--sn-text, #ededed); font-size:11.5px; }
-.award-provider-row__friend-btn:hover:not(:disabled) { background:var(--sn-success, #4cc38a); color:#ffffff; }
+.award-provider-row__action { display:flex; align-items:center; justify-content:flex-end; min-width:0; width:100%; height:100%; }
+.award-provider-row__friend-btn { flex:none; max-width:100%; height:26px; padding:0 9px; border-radius:6px; background:var(--sn-step-3, #2a2a2d); color:var(--sn-text, #ededed); font-size:11.5px; }
 .award-provider-row__friend-btn--warn { background:rgba(226, 96, 60, 0.14); color:#f0a188; }
-.award-provider-row__friend-btn--warn:hover:not(:disabled) { background:var(--sn-accent, #e2603c); color:#ffffff; }
 .award-provider-row__friend-btn--ok { background:var(--sn-success-soft, rgba(76, 195, 138, 0.14)); color:var(--sn-success, #4cc38a); }
-.award-provider-row__friend-btn--ok:hover:not(:disabled) { background:var(--sn-success-soft, rgba(76, 195, 138, 0.22)); color:var(--sn-success, #4cc38a); }
-.award-provider-row__friend-tag { flex:none; display:inline-flex; align-items:center; justify-content:center; height:24px; padding:0 8px; border-radius:6px; font-size:11.5px; font-weight:var(--sn-w-medium, 460); line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap; }
+@media (hover:hover) {
+  .award-provider-row__friend-btn:hover:not(:disabled) { background:var(--sn-success, #4cc38a); color:#ffffff; }
+  .award-provider-row__friend-btn--warn:hover:not(:disabled) { background:var(--sn-accent, #e2603c); color:#ffffff; }
+  .award-provider-row__friend-btn--ok:hover:not(:disabled) { background:var(--sn-success-soft, rgba(76, 195, 138, 0.22)); color:var(--sn-success, #4cc38a); }
+}
+.award-provider-row__friend-tag { flex:none; display:inline-flex; align-items:center; justify-content:center; max-width:100%; height:24px; padding:0 8px; border-radius:6px; font-size:11.5px; font-weight:var(--sn-w-medium, 460); line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.award-provider-row__friend-text { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .award-provider-row__friend-tag--sent { background:rgba(237, 237, 237, 0.08); color:var(--sn-text-2, #a1a1a6); }
 .award-provider-row__friend-tag--ok { background:var(--sn-success-soft, rgba(76, 195, 138, 0.12)); color:var(--sn-success, #4cc38a); }
 .award-provider-row__friend-tag--warn { background:rgba(226, 96, 60, 0.14); color:#f0a188; }
 .award-provider-row__friend-tag--muted { background:var(--sn-step-3, #2a2a2d); color:var(--sn-text-2, #a1a1a6); }
 .award-provider-row__indicator { flex:none; width:16px; height:16px; border-radius:50%; background:var(--sn-step-3, #2a2a2d); transition:background-color 180ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
-/* 圆点常态展示该账号的可赠送状态；选中状态由整行绿色光圈承担。
+/* 圆点常态展示该账号的可赠送状态；选中与焦点态由整行外描边承担。
 圆点用实心色，避免内环把颜色压缩成一圈细边、看起来发灰。 */
 .award-provider-row--available .award-provider-row__indicator { background:var(--sn-success, #4cc38a); }
 .award-provider-row--unavailable .award-provider-row__indicator, .award-provider-row--pending .award-provider-row__indicator { background:var(--sn-accent, #e2603c); }
 .award-provider-row--all_ordered .award-provider-row__indicator { background:var(--sn-step-3, #2a2a2d); }
 /* 个人化数据未回：橙色呼吸，数据到达即停。 */
 .award-provider-row--pending .award-provider-row__indicator { animation:sn-breathe 1.15s var(--sn-step-breathe, steps(34, end)) infinite alternate; }
+@media (max-width:899px) {
+  .award-provider-row { grid-template-columns:32px minmax(0, 1fr) auto 14px; column-gap:8px; height:auto; min-height:58px; padding:10px 12px; }
+  .award-provider-row__action { width:auto; }
+  .award-provider-row__friend-btn { height:32px; padding:0 10px; font-size:12px; }
+  .award-provider-row__friend-tag { height:26px; padding:0 8px; }
+  .award-provider-row__indicator { width:14px; height:14px; }
+}
 @media (prefers-reduced-motion:reduce) {
-  .award-provider-row__indicator { transition:none; }
+  .award-provider-row, .award-provider-row__indicator { transition:none; }
   .award-provider-row--pending .award-provider-row__indicator { animation:none; opacity:0.55; }
 }

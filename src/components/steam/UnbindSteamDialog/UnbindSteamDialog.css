@@ -18,3 +18,8 @@
   .unbind-steam-dialog__content { padding:12px 20px 0; }
   .unbind-steam-dialog__actions { padding:18px 20px 20px; }
 }
+@media (max-width:640px) {
+  .unbind-steam-dialog__body { width:100vw; max-height:88dvh; border-radius:16px 16px 0 0; padding-bottom:calc(20px + env(safe-area-inset-bottom)); }
+  .unbind-steam-dialog__button { height:44px; }
+}
+

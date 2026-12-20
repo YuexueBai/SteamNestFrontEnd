@@ -8,7 +8,7 @@ import { safeImageUrl } from '@/utils/games'
 
 const INITIAL_GAME_COUNT = 6
 const GAME_BATCH_SIZE = 6
-const GAME_SCROLL_THRESHOLD_PX = 180
+const GAME_SCROLL_THRESHOLD_PX = 240
 const GAME_SCROLL_THROTTLE_MS = 200
 
 export interface GameSelectionPanelProps {
@@ -78,6 +78,20 @@ export function useGameSelectionPanelLogic(props: Readonly<GameSelectionPanelPro
     return safeImageUrl(props.items.find((item) => item.app_id === appId)?.image_url)
   })
   const savedListScrollTop = ref(0)
+  const savedWindowScrollY = ref(0)
+  const showBackToTop = ref(false)
+  const showEndOfListHint = computed(() => !hasMoreGames.value && props.items.length > INITIAL_GAME_COUNT)
+  function updateShowBackToTop(): void {
+    if (typeof window === 'undefined') return
+    showBackToTop.value = !props.isInOptionsView && window.scrollY > 360
+  }
+  function handleWindowScroll(): void { updateShowBackToTop() }
+  function handleBackToTop(): void {
+    if (typeof window === 'undefined') return
+    const prefersReducedMotion = typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+  }
   watch(() => [visibleGames.value.length, hasMoreGames.value] as const, async () => {
     await nextTick()
     updateScrollCue()
@@ -86,19 +100,39 @@ export function useGameSelectionPanelLogic(props: Readonly<GameSelectionPanelPro
     const el = scrollBodyElement.value
     if (inOptions && !wasInOptions && el) {
       savedListScrollTop.value = el.scrollTop
-      await nextTick()
+      if (typeof window !== 'undefined' && el.scrollHeight <= el.clientHeight + 1) {
+        savedWindowScrollY.value = window.scrollY
+        await nextTick()
+        window.scrollTo({ top: 0, behavior: 'auto' })
+      } else {
+        await nextTick()
+      }
       el.scrollTop = 0
     } else if (!inOptions && wasInOptions && el) {
       await nextTick()
       el.scrollTop = savedListScrollTop.value
+      if (typeof window !== 'undefined' && el.scrollHeight <= el.clientHeight + 1) {
+        window.scrollTo({ top: savedWindowScrollY.value, behavior: 'auto' })
+      }
     } else await nextTick()
     updateScrollCue()
+    updateShowBackToTop()
   })
   watch(listResetKey, async () => {
     savedListScrollTop.value = 0
+    savedWindowScrollY.value = 0
     await nextTick()
     if (scrollBodyElement.value) scrollBodyElement.value.scrollTop = 0
     updateScrollCue()
+  })
+  onMounted(() => {
+    if (typeof window === 'undefined') return
+    window.addEventListener('scroll', handleWindowScroll, { passive: true })
+    updateShowBackToTop()
+  })
+  onBeforeUnmount(() => {
+    if (typeof window === 'undefined') return
+    window.removeEventListener('scroll', handleWindowScroll)
   })
 
   function handleSearchSubmit(): void { emit('search', searchInput.value) }
@@ -130,13 +164,14 @@ export function useGameSelectionPanelLogic(props: Readonly<GameSelectionPanelPro
   return {
     headingId, searchInput, hasSearchInput, isSearchKeyboardFocus, isInitialLoading, isResolvingUrl, optionsCoverUrl,
     isEmptyError, isEmpty, hasIncrementalError, emptyMessage, visibleGames, remainingGameCount, hasMoreGames,
-    isScrollOverflowing, canScrollUp, canScrollDown, scrollThumbStyle, handleSearchFocus, handleSearchBlur,
+    showEndOfListHint, showBackToTop, isScrollOverflowing, canScrollUp, canScrollDown, scrollThumbStyle,
+    handleSearchFocus, handleSearchBlur,
     handleSearchPointerdown, handleSearchSubmit, handleClearSearchInput, handleSearchKeydown, handleShowFeatured,
     handleSelectGame: (game: GameSummary) => emit('select', game), handleExitOptions: () => emit('exit-options'),
     handleSelectOption: (option: GamePurchaseOption) => emit('select-option', option),
     handleRetryQuote: () => emit('retry-quote'), handleRetryPage: () => emit('retry-page'),
     handleRetryHydration: () => emit('retry-hydration'), handleRetry: () => emit('retry'),
     handleLogin: () => emit('login'), handleRecheckFeatures: () => emit('recheck-features'),
-    handleLoadMoreGames: () => loadMoreGames(),
+    handleLoadMoreGames: () => loadMoreGames(), handleBackToTop,
   }
 }

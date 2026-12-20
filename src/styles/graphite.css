@@ -48,6 +48,9 @@
 
   /* 动效：全局样式动画帧率上限 30 FPS（steps 离散化让合成器在帧间隙跳过无变化提交） */
   --sn-motion-fps: 30;
+  --sn-mobile-header-h: 48px;
+  --sn-mobile-provider-h: 44px;
+  --sn-mobile-dock-offset: 0px;
   --sn-ease: steps(4, end);
   --sn-ease-like: steps(9, end);
   --sn-step-fast: steps(4, end); /* ≤ 160ms 过渡与轻提示入场（≤ 28.6 FPS） */

@@ -73,10 +73,12 @@ export function useProgressiveList<T>(options: UseProgressiveListOptions<T>): Pr
   function isUnderflowing(): boolean {
     const el = options.container.value
     if (!el || typeof window === 'undefined' || el.clientHeight <= 0 || el.scrollHeight > el.clientHeight + 1) return false
-    const style = window.getComputedStyle(el)
-    if (style.overflowY !== 'auto' && style.overflowY !== 'scroll') return false
     const rect = el.getBoundingClientRect()
-    return rect.height > 0 && rect.top < window.innerHeight && rect.bottom <= window.innerHeight + 1
+    if (rect.height <= 0 || rect.top >= window.innerHeight) return false
+    const style = window.getComputedStyle(el)
+    if (style.overflowY === 'auto' || style.overflowY === 'scroll') return rect.bottom <= window.innerHeight + 1
+    // 移动端释放为整页原生滚动后容器不再内部溢出，按容器底边距视口底部的阈值补批，首屏才能自然延伸出屏外。
+    return observeWindow && rect.bottom <= window.innerHeight + thresholdPx
   }
   function scheduleUnderflowCheck(): void {
     fillTimer = clearTimer(fillTimer)

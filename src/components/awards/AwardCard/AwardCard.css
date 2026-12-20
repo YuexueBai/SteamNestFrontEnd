@@ -23,6 +23,15 @@
 .award-card--selected .award-card__check, .award-card--ordered .award-card__check { background:var(--sn-success, #4cc38a); }
 .award-card--gifted .award-card__check { background:var(--sn-accent, #e2603c); }
 .award-card--selected .award-card__check::after { animation:sn-tick-pop 300ms var(--sn-step-enter, steps(9, end)) both; }
+@media (max-width:640px) {
+  .award-card { --sn-art-box-override:40px; min-height:68px; padding:10px; gap:8px; border-radius:10px; }
+  .award-card__info { gap:4px; }
+  .award-card__title { padding-right:20px; font-size:13px; line-height:1.3; }
+  .award-card__cost { font-size:11.5px; }
+  .award-card__reason { font-size:11px; }
+  .award-card__check { position:absolute; top:8px; right:8px; width:16px; height:16px; border-radius:4px; --sn-tick-w:3.5px; --sn-tick-h:7px; }
+  .award-card__ribbon { top:8px; left:-17px; width:64px; height:14px; font-size:9px; line-height:14px; }
+}
 @media (prefers-reduced-motion:reduce) {
   .award-card__check { transition:none; }
   .award-card--selected .award-card__check::after { animation:none; }

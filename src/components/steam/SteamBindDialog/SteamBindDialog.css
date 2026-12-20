@@ -3,3 +3,6 @@
 @media (max-width:480px) {
   .steam-bind-dialog__body { width:calc(100vw - 24px); max-height:calc(100vh - 24px); padding:20px; }
 }
+@media (max-width:640px) {
+  .steam-bind-dialog__body { max-height:calc(100dvh - 24px); }
+}

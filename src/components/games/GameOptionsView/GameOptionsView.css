@@ -30,7 +30,8 @@
 .game-options-view__row:hover:not(.is-selected) { background:#151517; }
 .game-options-view__row.is-selected { background:var(--sn-step-2, #232325); border-color:rgba(76, 195, 138, 0.45); }
 .game-options-view__row.is-muted .game-options-view__row-name, .game-options-view__row.is-muted .game-options-view__price-current { color:var(--sn-text-3, #85858b); }
-.game-options-view__bundle-card { border-radius:10px; background:var(--sn-step-1, #0f0f10); border:1px solid transparent; overflow:hidden; transition:background-color 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)), border-color 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
+/* 卡片内首行是满宽焦点按钮，外层不能裁切其外描边。 */
+.game-options-view__bundle-card { border-radius:10px; background:var(--sn-step-1, #0f0f10); border:1px solid transparent; transition:background-color 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)), border-color 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
 .game-options-view__bundle-card.is-selected { background:var(--sn-step-2, #232325); border-color:rgba(76, 195, 138, 0.45); }
 .game-options-view__row--bundle { border:0; border-radius:0; background:transparent; }
 .game-options-view__row--bundle.is-selected, .game-options-view__row--bundle:hover:not(.is-selected) { background:transparent; border-color:transparent; }
@@ -91,4 +92,11 @@
   .game-options-view__game-name { font-size:16px; }
   .game-options-view__row { flex-wrap:wrap; }
   .game-options-view__row-price { width:100%; padding-left:25px; }
+}
+@media (max-width:640px) {
+  .game-options-view__hero { min-height:136px; gap:20px; padding:12px 14px 14px; }
+  .game-options-view__hero-pill { height:36px; padding:0 12px; font-size:12.5px; }
+  .game-options-view__game-name { font-size:16px; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; }
+  .game-options-view__row { min-height:48px; padding:12px; }
+  .game-options-view__dlc-filter { height:40px; font-size:16px; }
 }

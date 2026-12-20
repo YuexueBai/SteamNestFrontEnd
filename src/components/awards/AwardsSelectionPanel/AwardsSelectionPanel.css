@@ -1,5 +1,5 @@
 .awards-selection-panel { display:flex; flex-direction:column; min-height:0; padding:24px; }
-.awards-selection-panel__header { display:flex; flex:none; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:18px; }
+.awards-selection-panel__header { flex:none; flex-wrap:wrap; gap:12px; }
 .awards-selection-panel__toolbar { display:flex; gap:8px; margin-left:auto; }
 .awards-selection-panel__action-button { height:36px; padding:0 14px; border-radius:9px; font-size:12.5px; color:var(--sn-text-2, #a1a1a6); }
 .awards-selection-panel__action-button:disabled { color:var(--sn-text-3, #85858b); cursor:default; opacity:0.6; }
@@ -22,6 +22,15 @@
 与 v3 设计稿一致，也避免卡片内文字被挤扁。 */
 @media (min-width:1400px) {
   .awards-selection-panel__grid { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width:899px) {
+  .awards-selection-panel { padding:0; border-radius:0; background:none; box-shadow:none; }
+  .awards-selection-panel__scroll-body { overflow:visible; overscroll-behavior:auto; margin:0; padding:0; }
+  .awards-selection-panel__scroll-frame .sn-scroll-fade, .awards-selection-panel__scroll-frame .sn-scroll-rail { display:none; }
+}
+@media (max-width:700px) {
+  .awards-selection-panel__grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+  .awards-selection-panel__skeleton { height:68px; border-radius:10px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .awards-selection-panel__skeleton { animation:none; }

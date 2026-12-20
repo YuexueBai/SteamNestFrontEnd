@@ -3,20 +3,10 @@ import { ref } from 'vue'
 import { ApiError, apiErrorCode, readErrorDetail } from '@/api/http'
 import { fetchServiceFriendRequest, requestServiceAccountFriend } from '@/api/steam'
 import type { AwardNoticeType } from '@/composables/useCommunityAwards'
+import { FriendshipContent, type FriendRequestBlockReason, type ProviderFriendAction } from '@/components/awards/AwardProviderRow/ProviderRowContent'
 import type { GiftProvider } from '@/types/gifts'
 import type { ServiceFriendRequest } from '@/types/steam'
-import { formatGameDateTime } from '@/utils/games'
-
-export type FriendRequestBlockReason = 'ignored' | 'blocked'
-const STEAM_ID64_BASE = 76561197960265728n
-const STEAM_ID64_RE = /^7656\d{13}$/
-/** 将 17 位 SteamID64 换算为 Steam 好友代码（AccountID = SteamID64 - 76561197960265728）。 */
-export function steamId64ToFriendCode(steamId: string | null | undefined): string | null {
-  const raw = steamId?.trim() ?? ''
-  if (!STEAM_ID64_RE.test(raw)) return null
-  const accountId = BigInt(raw) - STEAM_ID64_BASE
-  return accountId > 0n ? accountId.toString() : null
-}
+import { steamId64ToFriendCode } from '@/utils/steam'
 /** 兼容 HTTPS（Clipboard API）与 HTTP（execCommand）环境的文本复制。 */
 async function copyTextToClipboard(text: string): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -70,11 +60,12 @@ export interface UseGameFriendsOptions {
   refreshProvider: (steamId: string) => Promise<void>
   loadEligibility: (refresh?: boolean) => Promise<void>
 }
-export interface PlayerFriendAction {
-  kind: 'add' | 'sending' | 'sent' | 'days' | 'copy-code'
-  label: string
-  tone?: 'ok' | 'warn' | 'muted'
-  tooltip?: string
+export interface FriendshipContentContext {
+  actionEnabled?: boolean
+  authenticated?: boolean
+  signedIn?: boolean
+  sessionValidating?: boolean
+  providersError?: boolean
 }
 export function useGameFriends(options: UseGameFriendsOptions) {
   // 每个服务账号各自维护好友请求，避免多个服务账号依次加好友时“已发送”互相覆盖。
@@ -278,74 +269,31 @@ export function useGameFriends(options: UseGameFriendsOptions) {
     lastFocusRefreshAt = now
     void handleRefreshEligibility()
   }
+  function friendshipContentFor(
+    item: { steam_id: string; nickname: string | null },
+    provider: GiftProvider | null,
+    context: FriendshipContentContext = {},
+  ): FriendshipContent {
+    const steamId = item.steam_id
+    return new FriendshipContent({
+      steamId,
+      displayName: item.nickname || steamId,
+      provider,
+      actionEnabled: context.actionEnabled ?? true,
+      authenticated: context.authenticated ?? true,
+      signedIn: context.signedIn ?? true,
+      sessionValidating: context.sessionValidating ?? false,
+      providersError: context.providersError ?? false,
+      friendRequest: friendRequestsByService.value[steamId] ?? null,
+      sending: friendRequestSendingId.value === steamId,
+      blockedReason: friendRequestBlockedReasons.value[steamId] ?? null,
+      copied: copiedFriendCodeId.value === steamId,
+      nowMs: friendRequestNowMs.value,
+    })
+  }
   /** 按 GiftEligibilityReason 穷尽投影；未核验与不可用必须 fail-closed 返回 null，绝不兜底成“已是好友”。 */
-  function actionFor(item: { steam_id: string; nickname: string | null }, provider: GiftProvider): PlayerFriendAction | null {
-    const displayName = item.nickname || item.steam_id
-    switch (provider.reason) {
-      case 'eligible': {
-        if (provider.friendship_days !== null) {
-          const days = provider.friendship_days
-          const required = provider.required_friend_days
-          return {
-            kind: 'days', label: `好友 ${days} 天`, tone: 'ok',
-            tooltip: required > 0 ? `已成为好友 ${days} 天（已满 ${required} 天，可赠送）` : `已成为好友 ${days} 天`,
-          }
-        }
-        return { kind: 'days', label: '已是好友', tone: 'ok', tooltip: '已是好友，满足赠送条件' }
-      }
-      case 'check_disabled':
-        return { kind: 'days', label: '已是好友', tone: 'ok', tooltip: '已是好友，已关闭好友时长检查' }
-      case 'friendship_too_recent': {
-        const days = provider.friendship_days
-        const required = provider.required_friend_days
-        if (days !== null) {
-          return required > 0
-            ? { kind: 'days', label: `好友 ${days}/${required} 天`, tone: 'warn', tooltip: `已成为好友 ${days} 天，需满 ${required} 天才可赠送` }
-            : { kind: 'days', label: `好友 ${days} 天`, tone: 'warn', tooltip: `已成为好友 ${days} 天` }
-        }
-        return { kind: 'days', label: '时长不足', tone: 'warn', tooltip: '好友时长不足，暂时无法赠送' }
-      }
-      case 'friend_since_unknown':
-        return { kind: 'days', label: '时长未知', tone: provider.eligible ? 'ok' : 'warn', tooltip: '已是好友，暂无法确认成为好友时间' }
-      case 'not_friend': {
-        const req = friendRequestsByService.value[item.steam_id] ?? null
-        const isPending = req?.status === 'pending' && req.service_steam_id === item.steam_id &&
-          (!req.expires_at || Date.parse(req.expires_at) > friendRequestNowMs.value)
-        const blockedReason = friendRequestBlockedReasons.value[item.steam_id] ?? null
-        if (friendRequestSendingId.value === item.steam_id) return { kind: 'sending', label: '发送中…', tone: 'muted', tooltip: '正在发送好友申请…' }
-        if (isPending) {
-          const expiresText = formatGameDateTime(req.expires_at)
-          return {
-            kind: 'sent', label: '已发送', tone: 'muted',
-            tooltip: expiresText ? `好友申请已发送，请在 Steam 中通过（${expiresText} 前有效）` : '好友申请已发送，请在 Steam 中通过',
-          }
-        }
-        if (blockedReason) {
-          const friendCode = steamId64ToFriendCode(item.steam_id)
-          const isCopied = copiedFriendCodeId.value === item.steam_id
-          const codeHint = friendCode ? `好友代码 ${friendCode}` : '好友代码'
-          return {
-            kind: 'copy-code', label: isCopied ? '已复制' : blockedReason === 'ignored' ? '手动添加' : '已被屏蔽',
-            tone: isCopied ? 'ok' : 'warn',
-            tooltip: blockedReason === 'ignored'
-              ? `你曾在 Steam 忽略过「${displayName}」的好友邀请，点击复制${codeHint}并在 Steam 客户端手动添加`
-              : `与「${displayName}」存在屏蔽关系，点击复制${codeHint}并在 Steam 客户端搜索解除屏蔽`,
-          }
-        }
-        return { kind: 'add', label: '添加好友', tone: 'muted', tooltip: `由「${displayName}」向你发送 Steam 好友申请` }
-      }
-      case 'target_is_provider':
-        return { kind: 'days', label: '不可自赠', tone: 'warn', tooltip: '收礼账号不能同时作为服务账号' }
-      case 'unchecked':
-        return null
-      case 'unavailable':
-        return null
-      default: {
-        const exhaustive: never = provider.reason
-        void exhaustive
-        return null
-      }
-    }
+  function actionFor(item: { steam_id: string; nickname: string | null }, provider: GiftProvider): ProviderFriendAction | null {
+    return friendshipContentFor(item, provider).action
   }
   function dispose(): void {
     clearExpiryTimer()
@@ -354,6 +302,6 @@ export function useGameFriends(options: UseGameFriendsOptions) {
   return {
     friendRequestsByService, friendRequestSendingId, friendRequestBlockedReasons, copiedFriendCodeId, friendRequestNowMs,
     syncBlockedFromRow, syncRequestsFromProviders, clear, load, handleVisibilityRefresh, handleAdd, handleCopyFriendCode,
-    handleRefreshEligibility, actionFor, dispose,
+    friendshipContentFor, actionFor, dispose,
   }
 }

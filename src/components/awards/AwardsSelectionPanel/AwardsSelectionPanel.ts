@@ -9,6 +9,7 @@ export interface AwardsSelectionPanelProps {
   awardStates: Record<string, AwardAvailability>
   addableCount: number
   loading?: boolean
+  hideToolbar?: boolean
 }
 export type AwardsSelectionPanelEmit = {
   toggle: [reactionid: string]

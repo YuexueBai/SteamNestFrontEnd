@@ -12,6 +12,17 @@
 .game-card__price-current { color:var(--sn-text, #ededed); font-weight:var(--sn-w-medium, 460); }
 .game-card__discount { padding:1px 5px; border-radius:4px; background:var(--sn-success-soft, rgba(76, 195, 138, 0.12)); color:var(--sn-success, #4cc38a); font-size:11px; line-height:1.4; }
 .game-card__block-reason { color:var(--sn-danger-text, #f0a3a6); font-size:12px; line-height:1.5; }
+@media (max-width:640px) {
+  .game-card { flex-direction:row; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; }
+  .game-card__cover { flex:none; width:112px; aspect-ratio:16 / 9; border-radius:7px; }
+  .game-card__body { flex:1; min-width:0; padding:0; gap:4px; }
+  .game-card__name { min-height:0; font-size:13.5px; line-height:1.32; }
+  .game-card__price { gap:5px; font-size:13px; }
+  .game-card__block-reason { font-size:11px; line-height:1.35; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+}
+@media (min-width:390px) and (max-width:640px) {
+  .game-card__cover { width:120px; }
+}
 @media (prefers-reduced-motion:reduce) {
   .game-card { transition:none; }
 }

@@ -11,7 +11,7 @@ import { useAccountCenterPageLogic } from './AccountCenterPage'
 const GameOrdersSection = defineAsyncComponent(() => import('@/components/games/GameOrdersSection/GameOrdersSection.vue'))
 const {
   isAuthenticated, accountEmail, activeOrderTab, isUnbindDialogOpen, isUnbindPending, unbindErrorMessage,
-  isLogoutPending, steamBindingStatus, boundSteamAccount, steamBindingError, steamProfileUrl, targetBarMode,
+  isLogoutPending, steamBindingStatus, targetProfile, steamBindingError, steamProfileUrl, targetBarMode,
   isTargetBarLoading, gameOrders, gameOrdersStatus, gameOrdersError, gameOrdersActionError, gameOrdersBusy,
   gameOrdersLoaded, awardOrders, awardOrdersLoaded, awardOrdersLoading, awardOrdersBusy, areOrdersLocked,
   awardOrdersStatusLine, selectOrderTab, handleBack, handleOrdersUnlock, handleRefreshAwardOrders,
@@ -42,8 +42,8 @@ const {
             </header>
             <div v-if="isAuthenticated" class="account-card__body">
               <div class="account-card__content">
-                <AwardsTargetBar ref="targetBarRef" class="account-card__target" :mode="targetBarMode" :loading="isTargetBarLoading" :error="steamBindingStatus === 'error' ? steamBindingError : ''" :target="null"
-                  :account="boundSteamAccount" :profile-url="steamProfileUrl" @bind="handleBindSteam" @retry="handleRetrySteamBinding" />
+                <AwardsTargetBar ref="targetBarRef" class="account-card__target" :mode="targetBarMode" :loading="isTargetBarLoading" :error="steamBindingStatus === 'error' ? steamBindingError : ''" :target="targetProfile"
+                  :profile-url="steamProfileUrl" @bind="handleBindSteam" @retry="handleRetrySteamBinding" />
                 <dl v-if="accountEmail" class="account-card__meta">
                   <div class="account-card__meta-row"><dt>注册邮箱</dt><dd>{{ accountEmail }}</dd></div>
                 </dl>

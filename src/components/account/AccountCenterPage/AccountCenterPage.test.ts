@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as awardsApi from '@/api/awards'
 import * as ordersApi from '@/api/orders'
 import * as steamApi from '@/api/steam'
+import { useAwardAssetsStore } from '@/stores/awardAssets'
 import { useAuthStore } from '@/stores/auth'
 import { useSteamBindingStore } from '@/stores/steamBinding'
 import type { AwardOrder } from '@/types/awards'
@@ -110,6 +111,32 @@ describe('useAccountCenterPageLogic session gating', () => {
     await flush()
     expect(awardsApi.fetchAwardOrders).toHaveBeenLastCalledWith('tok-b')
     expect(logic.awardOrders.value.map((order) => order.id)).toEqual([2])
+  })
+
+  it('账号中心 targetProfile 复用绑定账号资料投影并回退头像清单', async () => {
+    const auth = useAuthStore()
+    auth.session = sessionOf('tok-a')
+    auth.sessionStatus = 'authenticated'
+    auth.restored = true
+    auth.sessionEpoch = 1
+    const binding = useSteamBindingStore()
+    binding.setBound({
+      steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z',
+      personaname: '绑定昵称', avatar_url: 'https://avatars.example/bound.png',
+    })
+    const logic = useAccountCenterPageLogic()
+    await flush()
+    expect(logic.targetProfile.value).toEqual({
+      steam_id: '76561198000000001', personaname: '绑定昵称',
+      avatar_url: 'https://avatars.example/bound.png', profile_public: true,
+    })
+
+    useAwardAssetsStore().users = { '76561198000000001': { name: '清单昵称', path: 'users/76561198000000001.jpg' } }
+    binding.setBound({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z', personaname: null, avatar_url: null })
+    expect(logic.targetProfile.value).toEqual({
+      steam_id: '76561198000000001', personaname: '清单昵称',
+      avatar_url: '/avatars/users/76561198000000001.jpg', profile_public: true,
+    })
   })
 
   it('游戏订单页签只加载游戏订单，不请求奖励订单；未登录时锁定', async () => {

@@ -14,7 +14,7 @@ const {
 
 <template>
   <section class="awards-selection-panel sn-panel" aria-label="选择荣誉" :aria-busy="isInitialLoading">
-    <header class="awards-selection-panel__header">
+    <header v-if="!props.hideToolbar" class="awards-selection-panel__header sn-toolbar-track">
       <div class="awards-selection-panel__toolbar">
         <button class="awards-selection-panel__action-button sn-btn sn-btn--secondary sn-focus" type="button" :disabled="isToggleActionDisabled" @click="handleToggleAll">{{ toggleActionLabel }}</button>
       </div>

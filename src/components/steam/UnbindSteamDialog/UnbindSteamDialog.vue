@@ -12,7 +12,7 @@ const { handleDialogOpened, requestClose, requestConfirm } = useUnbindSteamDialo
 </script>
 
 <template>
-  <BaseDialog :open="props.open" :busy="props.busy" :aria-labelledby="UNBIND_STEAM_DIALOG_TITLE_ID" @close="requestClose" @opened="handleDialogOpened">
+  <BaseDialog :open="props.open" :busy="props.busy" :aria-labelledby="UNBIND_STEAM_DIALOG_TITLE_ID" dialog-class="sn-mobile-sheet" @close="requestClose" @opened="handleDialogOpened">
     <section class="unbind-steam-dialog__body sn-dialog-surface">
       <header class="unbind-steam-dialog__header">
         <h3 :id="UNBIND_STEAM_DIALOG_TITLE_ID" class="unbind-steam-dialog__title">解绑 Steam 账号</h3>

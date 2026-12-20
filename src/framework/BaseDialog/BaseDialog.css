@@ -1,2 +1,14 @@
 .modal-dialog { width:fit-content; height:fit-content; max-width:none; max-height:none; margin:auto; padding:0; border:0; background:transparent; color-scheme:dark; overflow:visible; }
 .modal-dialog::backdrop { background:rgba(0, 0, 0, 0.62); }
+/* 底部抽屉修饰类：dialog 保持 fit-content，由内部面板按视口宽度撑开并贴底。 */
+.modal-dialog.sn-sheet-dialog { width:fit-content; max-width:100vw; margin:auto auto 0; animation:sn-sheet-up 300ms var(--sn-step-enter, steps(9, end)) both; }
+@keyframes sn-sheet-up {
+  from { opacity:0; transform:translateY(24px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@media (max-width:640px) {
+  .modal-dialog.sn-mobile-sheet { margin:auto auto 0; max-width:100vw; animation:sn-sheet-up 300ms var(--sn-step-enter, steps(9, end)) both; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .modal-dialog.sn-sheet-dialog, .modal-dialog.sn-mobile-sheet { animation:none; }
+}

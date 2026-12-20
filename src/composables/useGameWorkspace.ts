@@ -10,40 +10,26 @@ import { useIdentityGate } from '@/composables/useIdentityGate'
 import type { AwardNotice, AwardNoticeType } from '@/composables/useCommunityAwards'
 import type { AwardAccessState, AwardProviderView, ProviderDotState } from '@/types/awards'
 import type { GameGiftQuote, GamePricing, GameSummary } from '@/types/games'
-import type { GiftEligibilityReason, GiftProvider } from '@/types/gifts'
 import type { GameOrder } from '@/types/orders'
-import type { ProviderFriendAction } from '@/components/awards/AwardProviderRow/AwardProviderRow'
+import { BalanceContent, ProviderRowContent } from '@/components/awards/AwardProviderRow/ProviderRowContent'
+import { useAwardAssetsStore } from '@/stores/awardAssets'
 import { useAuthStore } from '@/stores/auth'
 import { useFeaturesStore } from '@/stores/features'
 import { useSteamBindingStore } from '@/stores/steamBinding'
 import { useSteamLibraryStore } from '@/stores/steamLibrary'
-import { formatCents } from '@/utils/awards'
 import {
   blockingGameOrderMessage, checkOptionLibraryBlock, findBlockingGameOrder, formatGameDiscountRate,
   gamePayablePriceText, isStoreLinkInput, requiresLiveQuoteAtCheckout, shouldAutoQuoteOption,
   type SteamLibrarySnapshot,
 } from '@/utils/games'
 
-const GIFT_PROVIDER_REASON_LABELS: Record<GiftEligibilityReason, (provider: GiftProvider, authed: boolean) => string> = {
-  eligible: (p) => p.friendship_days !== null ? `好友 ${p.friendship_days} 天 · 可赠送` : '可赠送',
-  check_disabled: (p) => p.eligible ? '已关闭好友时长检查 · 可赠送' : '已关闭好友时长检查',
-  not_friend: () => '尚未添加你为好友',
-  friendship_too_recent: (p) => `好友 ${p.friendship_days ?? 0} 天 · 需满 ${p.required_friend_days} 天`,
-  friend_since_unknown: (p) => p.eligible ? '好友时长未知 · 可赠送' : '好友时长未知',
-  target_is_provider: () => '收礼账号与服务账号相同',
-  unchecked: (_p, authed) => authed ? '正在核验好友状态' : '登录后查看好友状态',
-  unavailable: () => '暂时不可用',
-}
-function giftProviderStatusLabel(provider: GiftProvider, authed: boolean): string {
-  const labeler = GIFT_PROVIDER_REASON_LABELS[provider.reason] as ((p: GiftProvider, a: boolean) => string) | undefined
-  return labeler ? labeler(provider, authed) : '好友状态未知'
-}
 /** 游戏赠送工作台：商店、资格、好友请求、试算与购买弹层；仅在游戏页签下按需加载。 */
 export function useGameWorkspace(options: {
   isActive: () => boolean
   fallbackProviders: () => AwardProviderView[]
 }) {
   const authStore = useAuthStore()
+  const awardAssetsStore = useAwardAssetsStore()
   const bindingStore = useSteamBindingStore()
   const steamLibraryStore = useSteamLibraryStore()
   const featuresStore = useFeaturesStore()
@@ -257,53 +243,42 @@ export function useGameWorkspace(options: {
     const pendingProviders = loadingProviders || eligibilityStatus.value === 'loading'
     const authed = isAuthenticated.value && isSteamBound.value
     const providersReadyForAuth = authed && isProvidersContextCurrent.value && !loadingProviders
-    const subtitles: Record<string, string> = {}
-    const tooltips: Record<string, string> = {}
-    const disabled: Record<string, boolean> = {}
-    const states: Record<string, ProviderDotState> = {}
-    const friendActions: Record<string, ProviderFriendAction> = {}
-    function tooltipStatus(gp: GiftProvider | undefined): string {
-      if (!authed) {
-        if (gp?.reason === 'unchecked') {
-          return isSessionValidating.value ? '正在读取…' : isAuthenticated.value ? '绑定 Steam 后查看好友状态' : '登录后查看好友状态'
-        }
-        return gp ? giftProviderStatusLabel(gp, false) : ''
-      }
-      if (!providersReadyForAuth || !gp || gp.reason === 'unchecked') {
-        return eligibilityProvidersStatus.value === 'error' ? '读取好友状态失败' : '正在读取好友状态…'
-      }
-      return giftProviderStatusLabel(gp, true)
+    const providersError = eligibilityProvidersStatus.value === 'error'
+    const friendshipContext = {
+      actionEnabled: providersReadyForAuth,
+      authenticated: authed,
+      signedIn: isAuthenticated.value,
+      sessionValidating: isSessionValidating.value,
+      providersError,
     }
+    const rowContents: Record<string, ProviderRowContent> = {}
     for (const item of views) {
       const id = item.steam_id
-      const gp = map.get(id)
-      const name = item.nickname || id
-      const balance = gp?.available_formatted ?? gp?.balance_formatted
-      const subtitle = gp ? gp.balance_status === 'ready' && balance ? `可用余额 ${balance}` : gp.reason === 'unavailable' ? '可用余额 不可用' : '可用余额 —'
-        : loadingProviders ? '可用余额 读取中…' : '可用余额 —'
-      subtitles[id] = subtitle
-      const status = tooltipStatus(gp)
-      const reserved = gp?.reserved_cents && gp.reserved_cents > 0 ? `（已预扣 ${formatCents(gp.reserved_cents, gp.balance_currency ?? 'CNY')}）` : ''
-      const base = status ? `${name}：${subtitle}${reserved} · ${status}` : `${name}：${subtitle}${reserved}`
-      tooltips[id] = gp?.error ? `${base}（${gp.error}）` : base
-      disabled[id] = gp ? gp.reason === 'unavailable' || gp.reason === 'target_is_provider' : false
+      const gp = map.get(id) ?? null
+      const disabled = gp ? gp.reason === 'unavailable' || gp.reason === 'target_is_provider' : false
+      let dotState: ProviderDotState
       if (!authed) {
-        states[id] = 'unknown'
+        dotState = 'unknown'
       } else if (!providersReadyForAuth || !gp || gp.reason === 'unchecked') {
-        states[id] = eligibilityProvidersStatus.value === 'error' ? 'unknown' : 'pending'
+        dotState = providersError ? 'unknown' : 'pending'
       } else {
-        states[id] = gp.reason === 'unavailable'
+        dotState = gp.reason === 'unavailable'
           ? 'unknown'
           : pendingProviders && gp.steam_id === eligibilityProviderId.value
             ? 'pending'
             : gp.eligible ? 'available' : 'unavailable'
-        if (gp.reason !== 'unavailable') {
-          const action = friends.actionFor(item, gp)
-          if (action) friendActions[id] = action
-        }
       }
+      rowContents[id] = new ProviderRowContent({
+        displayName: item.nickname || awardAssetsStore.providerName(id) || id,
+        metric: new BalanceContent({ provider: gp, loading: !gp && loadingProviders }),
+        friendship: friends.friendshipContentFor(item, gp, friendshipContext),
+        dotState,
+        disabled,
+        announcementKind: 'games',
+        errorText: gp?.error ?? null,
+      })
     }
-    return { providers: views, providerId: eligibilityProviderId.value ?? views[0]?.steam_id ?? null, states, subtitles, tooltips, disabled, friendActions }
+    return { providers: views, providerId: eligibilityProviderId.value ?? views[0]?.steam_id ?? null, rowContents }
   })
   const hasGameSelection = computed(() => isInOptionsView.value && Boolean(selectedGameOption.value))
   const isGameQuoting = computed(() => gameQuoteStatus.value === 'loading')
@@ -342,7 +317,6 @@ export function useGameWorkspace(options: {
     return accessState.value === 'loading' || accessState.value === 'error' ? true
       : !isSteamBound.value ? false : eligibilityView.value.loading || isGameEligibilityBlocked.value || isGameQuoteWaiting.value
   })
-  const isGameEligibilityRefreshing = computed(() => eligibilityStatus.value === 'loading' || eligibilityProvidersStatus.value === 'loading')
   const activeGameDisplayPrice = computed(() => (hasGameSelection.value ? effectiveGamePrice.value : null))
   const selectedGamePayableText = computed(() => options.isActive() && hasGameSelection.value && activeGameDisplayPrice.value ? gamePayablePriceText(activeGameDisplayPrice.value) : '')
   const effectiveGameDiscountRateBps = computed(() => gamePricing.value?.rate_bps ?? activeGameDisplayPrice.value?.discount_rate_bps ?? null)
@@ -466,17 +440,12 @@ export function useGameWorkspace(options: {
     selectedOptionKey, gameQuote, gameQuoteStatus, gameQuoteError, selectedGameProviderName, isPurchaseDialogOpen,
     dialogRequiresQuote, ownedAppIds, isPurchaseSubmitting, purchaseErrorMessage, lastCreatedGameOrder, shopMode, shopQuery, shopItems, shopStatus,
     shopError, shouldShowShopPending, shouldShowShopClosed, retryShop, gameSettle, isGameBuyDisabled,
-    isGamePendingLimitReached, gameStatusHint, isGameEligibilityRefreshing, isGameSettleLoading,
+    isGamePendingLimitReached, gameStatusHint, isGameSettleLoading,
     selectedGamePayableText, gameDiscountRateLabel, gameDiscountRateTooltip, ensureLoaded, clearAuthenticatedState,
     selectEligibilityProvider, handleSelectGame, handleExitOptions, selectOption: selectGameOption, handleRetryQuote,
     retryStorePage, retryHydration, handleShowFeaturedGames, handleShopSearch, handleClosePurchaseDialog,
     submitPurchase, startGamePurchase,
-    showGameRefreshEligibilityAction: computed(() => options.isActive() && isAuthenticated.value && isSteamBound.value),
     handleRecheckFeatures: () => void featuresStore.load(true), handleAddProviderFriend: friends.handleAdd,
     handleCopyProviderFriendCode: friends.handleCopyFriendCode,
-    handleRefreshGameEligibility: () => {
-      void steamLibraryStore.load(true)
-      friends.handleRefreshEligibility()
-    },
   }
 }
