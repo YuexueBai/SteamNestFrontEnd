@@ -1,12 +1,12 @@
 ﻿import { createRouter, createWebHistory } from 'vue-router'
 
-import AwardsRoute from '@/components/awards/AwardsRoute/AwardsRoute.vue'
+const AwardsRoute = () => import('@/components/awards/AwardsRoute/AwardsRoute.vue')
 
 /**
  * HTML5 History 路由（无 `#`）：生产由 Nginx `try_files $uri $uri/ /index.html` 回落，
  * 开发由 Vite SPA fallback 处理，刷新任意子路由都不会 404。
- * 首页 `/` 默认重定向至 `/rewards`（兼容历史 `/?tab=games` 书签跳转至 `/games`）；
- * 账号中心按路由动态分包加载，游戏工作台面板在组件内按需异步加载。
+ * 首页 `/` 默认重定向至 `/games`（兼容历史 `/?tab=rewards` 书签跳转至 `/rewards`）；
+ * 工作台与账号中心均按路由动态分包加载，游戏工作台面板在组件内按需异步加载。
  */
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),

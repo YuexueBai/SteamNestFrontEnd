@@ -5,31 +5,34 @@ import { useAwardAssetsStore } from '@/stores/awardAssets'
 
 function deferred<T>() {
   let resolve!: (value: T) => void
-  let reject!: (reason?: unknown) => void
-  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej })
-  return { promise, resolve, reject }
+  const promise = new Promise<T>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
 }
-function jsonResponse(payload: unknown): Response {
-  return { ok: true, status: 200, json: async () => payload } as Response
-}
+const jsonResponse = (payload: unknown): Response => ({
+  ok: true,
+  status: 200,
+  json: async () => payload,
+} as Response)
 
 describe('useAwardAssetsStore', () => {
-  let manifestCalls = 0
   beforeEach(() => {
     setActivePinia(createPinia())
-    manifestCalls = 0
     vi.stubGlobal('window', {
       setTimeout: globalThis.setTimeout.bind(globalThis),
       clearTimeout: globalThis.clearTimeout.bind(globalThis),
     })
   })
+
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })
 
-  it('ensureLoaded 与 refreshAvatars 并发时合并为同一次 manifest 请求', async () => {
+  it('coalesces concurrent current.json and manifest.json hydration across ensureLoaded and refreshAvatars', async () => {
     const pendingManifest = deferred<Response>()
+    let manifestCalls = 0
     const fetchMock = vi.fn((input: string | URL) => {
       const url = String(input)
       if (url.endsWith('/manifest.json')) {
@@ -42,16 +45,16 @@ describe('useAwardAssetsStore', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     const store = useAwardAssetsStore()
-    const first = store.ensureLoaded()
-    const second = store.refreshAvatars()
-    const third = store.refreshAvatars()
+
+    const tasks = [store.ensureLoaded(), store.refreshAvatars(), store.refreshAvatars()]
     expect(manifestCalls).toBe(1)
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/current.json'))).toHaveLength(1)
+
     pendingManifest.resolve(jsonResponse({
       users: { u1: { path: 'users/u1-a.png', name: 'Alice' } },
       providers: { p1: { path: 'providers/p1-a.png', name: 'Shop' } },
     }))
-    await Promise.all([first, second, third])
+    await Promise.all(tasks)
     expect(store.loaded).toBe(true)
     expect(store.avatarsLoaded).toBe(true)
     expect(store.providerName('p1')).toBe('Shop')
@@ -61,17 +64,14 @@ describe('useAwardAssetsStore', () => {
     expect(manifestCalls).toBe(2)
   })
 
-  it('并发 ensureLoaded 只请求一次 current.json 与 manifest.json', async () => {
-    const manifestCallsBefore = manifestCalls
-    const fetchMock = vi.fn((input: string | URL) => {
-      const url = String(input)
-      if (url.endsWith('/manifest.json')) manifestCalls += 1
-      return Promise.resolve(jsonResponse(url.endsWith('/manifest.json') ? { users: {}, providers: {} } : { icon_version: 'v3' }))
-    })
+  it('serves subsequent ensureLoaded calls from memory without extra requests', async () => {
+    const fetchMock = vi.fn((input: string | URL) => Promise.resolve(jsonResponse(
+      String(input).endsWith('/manifest.json') ? { users: {}, providers: {} } : { icon_version: 'v3' },
+    )))
     vi.stubGlobal('fetch', fetchMock)
     const store = useAwardAssetsStore()
+
     await Promise.all([store.ensureLoaded(), store.ensureLoaded(), store.ensureLoaded()])
-    expect(manifestCalls - manifestCallsBefore).toBe(1)
     expect(fetchMock).toHaveBeenCalledTimes(2)
     await store.ensureLoaded()
     expect(fetchMock).toHaveBeenCalledTimes(2)

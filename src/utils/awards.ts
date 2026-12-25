@@ -1,5 +1,5 @@
 import { backendMessage } from '@/api/http'
-import { avatarFileUrl, type AvatarEntries } from '@/utils/avatars'
+import { AVATAR_BASE, avatarFileUrl, type AvatarEntries } from '@/utils/avatars'
 import type { Award, AwardAccessState, AwardAvailability, AwardCatalogItem, AwardItemStatus, AwardOrder, AwardOrderStatus, AwardProviderView, AwardPricingView, ProviderReason, PublicAwardProvider } from '@/types/awards'
 
 /** 本地媒体根；开发由 Vite 中间件映射，生产由 Nginx alias 到发布目录。 */
@@ -10,9 +10,23 @@ export const awardImageUrl = (reactionid: string, animated = false, version = ''
   return `${AWARD_IMAGE_BASE}/${animated ? 'animated' : 'still'}/${reactionid}.png${query}`
 }
 /** 服务账号头像优先用 `/avatars/manifest.json` 的本地路径，缺失时回落远端 avatar_url。 */
-export const providerAvatarUrl = (steamId: string, remoteUrl: string | null, providers: AvatarEntries = {}): string => {
+const providerAvatarUrl = (steamId: string, remoteUrl: string | null, providers: AvatarEntries = {}): string => {
   const local = providers[steamId]?.path
   return local ? avatarFileUrl(local) : (remoteUrl ?? '')
+}
+/** 服务账号头像候选与就绪条件只维护一处：接口本地路径优先，其余情况本地清单优先。 */
+export function providerAvatarImages(
+  provider: Pick<AwardProviderView, 'steam_id' | 'avatar_url'> | null,
+  providers: AvatarEntries,
+  avatarsLoaded: boolean,
+): { sources: string[]; ready: boolean } {
+  const apiUrl = provider?.avatar_url ?? ''
+  const localUrl = providerAvatarUrl(provider?.steam_id ?? '', null, providers)
+  const apiIsLocal = Boolean(apiUrl) && apiUrl.startsWith(`${AVATAR_BASE}/`)
+  return {
+    sources: apiIsLocal ? [apiUrl, localUrl] : [localUrl, apiUrl],
+    ready: Boolean(provider) && (apiIsLocal || avatarsLoaded),
+  }
 }
 export const AWARD_ORDER_STATUS_LABELS: Record<AwardOrderStatus, string> = {
   pending_payment: '待线下审批', paid: '已审批 · 排队交付', delivering: '交付中…', delivered: '已交付',

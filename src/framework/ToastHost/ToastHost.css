@@ -2,5 +2,5 @@
 .toast-banner--success { background:#1b2a23; color:var(--sn-success, #4cc38a); }
 .toast-banner--error { background:#2f1b1d; color:var(--sn-danger-text, #f0a3a6); }
 @media (max-width:899px) {
-  .toast-banner { bottom:calc(var(--sn-mobile-dock-offset, 0px) + 14px + env(safe-area-inset-bottom)); }
+  .toast-banner { bottom:calc(var(--sn-mobile-dock-offset, 0px) + 14px + var(--sn-safe-bottom, 0px)); }
 }

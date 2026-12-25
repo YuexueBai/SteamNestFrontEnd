@@ -20,7 +20,6 @@
 .orders-section { display:flex; flex-direction:column; min-width:0; min-height:0; padding:24px; }
 .orders-tabs { display:flex; flex:none; gap:22px; margin-bottom:14px; box-shadow:inset 0 -1px 0 var(--sn-step-2, #232325); }
 .orders-tabs__item { position:relative; height:36px; padding:0 2px; border:0; background:none; color:var(--sn-text-3, #85858b); font:inherit; font-size:13.5px; cursor:pointer; transition:color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
-.orders-tabs__item:hover { color:var(--sn-text-2, #a1a1a6); }
 .orders-tabs__item[aria-selected="true"] { color:var(--sn-text, #ededed); font-weight:var(--sn-w-medium, 460); }
 .orders-tabs__item[aria-selected="true"]::after { content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; border-radius:1px; /* 单状态选中统一用 success 绿，对齐荣誉卡勾选。 */ background:var(--sn-success, #4cc38a); }
 .orders-section__panel { flex:1; min-height:0; }
@@ -51,17 +50,21 @@
   .account-card { position:sticky; top:72px; }
 }
 @media (max-width:899px) {
-  .account-center { padding:12px 12px calc(32px + env(safe-area-inset-bottom)); }
+  .account-center { padding:12px calc(12px + var(--sn-safe-right, 0px)) calc(32px + var(--sn-safe-bottom, 0px)) calc(12px + var(--sn-safe-left, 0px)); }
   .account-center__header { margin-bottom:12px; }
   .account-center__title { font-size:24px; }
-  .orders-tabs__item { height:42px; }
-  .action-button { height:42px; }
+  .orders-tabs__item { height:44px; }
+  .action-button { height:44px; }
+  .account-card__back { height:44px; padding:0 12px 0 10px; }
   .account-card__header { padding:14px 16px 0; }
   .account-card__body { padding:16px; }
   .account-card__guest-body { padding:16px; }
   .account-card__actions { flex-direction:column; }
   .account-card__body .action-button { width:100%; margin-left:0; }
   .orders-section { padding:16px; }
+}
+@media (hover:hover) {
+  .orders-tabs__item:hover:not([aria-selected="true"]) { color:var(--sn-text-2, #a1a1a6); }
 }
 @media (prefers-reduced-motion:reduce) {
   .account-card__back, .action-button, .orders-tabs__item { transition:none; }

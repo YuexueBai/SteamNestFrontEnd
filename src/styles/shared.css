@@ -16,27 +16,28 @@
 .sn-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:0; font:inherit; font-weight:var(--sn-w-medium, 460); line-height:1; white-space:nowrap; cursor:pointer; transition:background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)), color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)), transform 140ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
 .sn-btn:active:not(:disabled) { transform:translateY(1px); }
 .sn-btn--paper { background:var(--sn-paper, #ededed); color:var(--sn-paper-ink, #101011); }
-.sn-btn--paper:hover:not(:disabled) { background:var(--sn-paper-hover, #f7f7f7); }
 .sn-btn--secondary { background:var(--sn-step-2, #232325); color:var(--sn-text, #ededed); }
-.sn-btn--secondary:hover:not(:disabled) { background:var(--sn-step-4, #333336); }
 .sn-btn--danger { background:var(--sn-danger-soft, rgba(229, 72, 77, 0.14)); color:var(--sn-danger-text, #f0a3a6); }
-.sn-btn--danger:hover:not(:disabled) { background:rgba(229, 72, 77, 0.22); }
 .sn-btn--ghost { background:transparent; color:var(--sn-text-2, #a1a1a6); }
-.sn-btn--ghost:hover:not(:disabled) { background:var(--sn-step-2, #232325); color:var(--sn-text, #ededed); }
 .sn-btn:disabled { background:var(--sn-step-2, #232325); color:var(--sn-text-3, #85858b); cursor:not-allowed; }
 .sn-icon-btn { display:grid; place-items:center; padding:0; border:0; border-radius:8px; background:var(--sn-step-1, #0f0f10); color:var(--sn-text-2, #a1a1a6); cursor:pointer; transition:background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)), color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
-.sn-icon-btn:hover:not(:disabled) { background:var(--sn-step-2, #232325); color:var(--sn-text, #ededed); }
 .sn-icon-btn:disabled { opacity:0.5; cursor:default; }
 /* 表单输入框：鼠标聚焦成功绿光圈；可用 --sn-input-* 覆盖背景。 */
 .sn-input { box-sizing:border-box; width:100%; height:44px; padding:0 12px; border:0; border-radius:var(--sn-r-ctl, 8px); background:var(--sn-step-1, #0f0f10); color:var(--sn-text, #ededed); font:inherit; font-size:14px; font-weight:var(--sn-w-body, 380); transition:background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)), box-shadow 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
 .sn-input::placeholder { color:var(--sn-text-3, #85858b); }
-.sn-input:hover:not(:disabled) { background:var(--sn-input-hover, #1d1d1f); }
 .sn-input:focus { outline:none; background:var(--sn-input-focus-bg, #1f1f22); box-shadow:0 0 0 2px var(--sn-success-ring, rgba(76, 195, 138, 0.62)), 0 0 0 6px var(--sn-success-ring-soft, rgba(76, 195, 138, 0.14)); }
 .sn-input:disabled { cursor:default; }
-.sn-input--invalid, .sn-input--invalid:hover:not(:disabled) { background:var(--sn-danger-soft, rgba(229, 72, 77, 0.14)); }
+.sn-input--invalid { background:var(--sn-danger-soft, rgba(229, 72, 77, 0.14)); }
 /* 可选卡片：游戏卡 / 荣誉卡共用底色、悬停与键盘焦点。 */
 .sn-card { width:100%; border:0; background:var(--sn-step-1, #0f0f10); color:var(--sn-text, #ededed); font:inherit; text-align:left; cursor:pointer; transition:background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
 @media (hover:hover) {
+  .sn-btn--paper:hover:not(:disabled) { background:var(--sn-paper-hover, #f7f7f7); }
+  .sn-btn--secondary:hover:not(:disabled) { background:var(--sn-step-4, #333336); }
+  .sn-btn--danger:hover:not(:disabled) { background:rgba(229, 72, 77, 0.22); }
+  .sn-btn--ghost:hover:not(:disabled) { background:var(--sn-step-2, #232325); color:var(--sn-text, #ededed); }
+  .sn-icon-btn:hover:not(:disabled) { background:var(--sn-step-2, #232325); color:var(--sn-text, #ededed); }
+  .sn-input:hover:not(:disabled) { background:var(--sn-input-hover, #1d1d1f); }
+  .sn-input--invalid:hover:not(:disabled) { background:var(--sn-danger-soft, rgba(229, 72, 77, 0.14)); }
   .sn-card:hover:not(:disabled):not([aria-disabled="true"]) { background:#151517; }
 }
 .sn-card:focus-visible { outline:2px solid var(--sn-accent, #e2603c); outline-offset:2px; }

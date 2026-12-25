@@ -11,7 +11,7 @@ import { useAwardAssetsStore } from '@/stores/awardAssets'
 import { useAuthStore } from '@/stores/auth'
 import { useSteamBindingStore } from '@/stores/steamBinding'
 import type { AwardOrder, AwardProviderView } from '@/types/awards'
-import { formatCents, formatPoints, listPriceCents } from '@/utils/awards'
+import { formatCents, formatPoints, listPriceCents, providerAvatarImages } from '@/utils/awards'
 
 import { ProviderRowContent } from '../AwardProviderRow/ProviderRowContent'
 
@@ -108,6 +108,8 @@ export function useCommunityAwardsPageLogic(
     void loadAwardOrders(true)
   }, { immediate: true })
   onMounted(() => {
+    // 页面可能独立挂载，头像清单仍由共享 store 单飞预热；游戏页即使不打开抽屉也能立即显示头像。
+    void awardAssetsStore.ensureLoaded()
     // 荣誉与游戏页签解耦：直达 /games 时不预拉社区荣誉目录或个人 offer。
     if (isGamesTab.value) void ensureGamesLoaded()
     else void initialize()
@@ -140,6 +142,15 @@ export function useCommunityAwardsPageLogic(
     const provider = selectedProvider.value
     return provider ? (settle.value.rowContents[provider.steam_id] ?? null) : null
   })
+  const mobileProviderLoading = computed(() => isSettleLoading.value && !selectedProvider.value)
+  const mobileProviderEmpty = computed(() => !mobileProviderLoading.value && (!selectedProvider.value || !selectedProviderContent.value))
+  const mobileProviderName = computed(() => selectedProviderContent.value?.displayName || selectedProvider.value?.nickname || selectedProvider.value?.steam_id || '服务账号')
+  const mobileProviderAvatar = computed(() => providerAvatarImages(selectedProvider.value, awardAssetsStore.providers, awardAssetsStore.avatarsLoaded))
+  const mobileFriendAction = computed(() => {
+    const action = isGamesTab.value ? selectedProviderContent.value?.friendAction : null
+    return action && (action.kind === 'add' || action.kind === 'copy-code' || action.tone === 'warn') ? action : null
+  })
+  const mobileProviderAriaLabel = computed(() => selectedProviderContent.value ? `当前服务账号 ${selectedProviderContent.value.ariaLabel}，切换服务账号` : '暂无可用服务账号')
   const isMobileDockVisible = computed(() => isMobileLayout.value && (!isGamesTab.value || isInOptionsView.value))
   const mobileDockSummaryText = computed(() => {
     if (isGamesTab.value) return selectedGameOption.value?.name || '请选择购买项'
@@ -150,12 +161,22 @@ export function useCommunityAwardsPageLogic(
     if (isAwardPendingLimitReached.value) return '已经预定到上限'
     return cta.value.disabled ? cta.value.label : ''
   })
+  const mobileDockHeadline = computed(() => {
+    if (accessState.value === 'anonymous') return isGamesTab.value ? '登录后购买并赠送' : '登录后送出'
+    if (accessState.value === 'error') return '读取绑定状态失败'
+    return (isGamesTab.value ? selectedGamePayableText.value : payablePriceText.value) || '—'
+  })
+  const showMobileDockDiscount = computed(() =>
+    accessState.value !== 'anonymous' && accessState.value !== 'error' && Boolean(gameDiscountRateLabel.value),
+  )
+  const mobileDockSecondary = computed(() => mobileDockStatusHint.value || mobileDockSummaryText.value)
   const awardToggleAllLabel = computed(() => (selected.value.size > 0 ? '清空' : '全选'))
   const isAwardToggleAllDisabled = computed(() => selected.value.size === 0 && addableCount.value === 0)
   watch(isMobileLayout, (isMobile) => {
     if (!isMobile) closeProviderSheet()
   })
   function openProviderSheet(): void {
+    if (!isMobileLayout.value || mobileProviderLoading.value || mobileProviderEmpty.value) return
     isProviderSheetOpen.value = true
   }
   function closeProviderSheet(): void {
@@ -212,10 +233,22 @@ export function useCommunityAwardsPageLogic(
     if (isGamesTab.value) selectEligibilityProvider(steamId)
     else selectProvider(steamId)
   }
+  function handleMobileProviderSelect(steamId: string): void {
+    handleSelectSettleProvider(steamId)
+    closeProviderSheet()
+  }
   function handleBuyClick(): void {
     if (isBuyButtonDisabled.value) return
     if (isGamesTab.value) void startGamePurchase()
     else void guardCheckout()
+  }
+  function handleMobileBuyClick(): void {
+    if (isBuyButtonBusy.value) return
+    if (isBuyButtonDisabled.value) {
+      handleDisabledBuyTap()
+      return
+    }
+    handleBuyClick()
   }
   return {
     activeTab, isGamesTab, setActiveTab, showcase, showcaseError, offer, offerError, catalog, selected,
@@ -237,8 +270,10 @@ export function useCommunityAwardsPageLogic(
     handleSelectOption, handleRetryQuote, retryStorePage, retryHydration, handleShowFeaturedGames,
     handleShopSearch, handleRecheckFeatures,
     handleClosePurchaseDialog, handlePurchaseSubmit,
-    isMobileLayout, isProviderSheetOpen, selectedProvider, selectedProviderContent, isMobileDockVisible,
-    mobileDockSummaryText, mobileDockStatusHint, handleDisabledBuyTap, awardToggleAllLabel,
-    isAwardToggleAllDisabled, handleAwardToggleAll, openProviderSheet, closeProviderSheet,
+    isMobileLayout, isProviderSheetOpen, selectedProviderContent, isMobileDockVisible,
+    mobileProviderLoading, mobileProviderEmpty, mobileProviderName, mobileProviderAvatar, mobileFriendAction,
+    mobileProviderAriaLabel, mobileDockHeadline, showMobileDockDiscount, mobileDockSecondary,
+    handleMobileProviderSelect, handleMobileBuyClick, awardToggleAllLabel, isAwardToggleAllDisabled,
+    handleAwardToggleAll, openProviderSheet, closeProviderSheet,
   }
 }

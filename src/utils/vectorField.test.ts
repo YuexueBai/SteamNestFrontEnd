@@ -2,15 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import { computeParticleCount, createVectorFieldGrid, sampleVectorField } from './vectorField'
 
-describe('vectorField', () => {
-  it('returns finite velocities and stays approximately divergence-free', () => {
+describe('vector field', () => {
+  it('returns finite velocity and remains approximately divergence-free', () => {
     const width = 1440
     const height = 900
     const eps = 1e-3
     for (const [x, y] of [[320, 240], [720, 450], [1120, 680]] as const) {
       const center = sampleVectorField(x, y, width, height, 4.2)
-      expect(Number.isFinite(center.vx)).toBe(true)
-      expect(Number.isFinite(center.vy)).toBe(true)
+      expect(Number.isFinite(center.vx) && Number.isFinite(center.vy)).toBe(true)
       expect(Math.hypot(center.vx, center.vy)).toBeGreaterThan(0.05)
       const right = sampleVectorField(x + eps, y, width, height, 4.2)
       const left = sampleVectorField(x - eps, y, width, height, 4.2)
@@ -19,22 +18,25 @@ describe('vectorField', () => {
       expect(Math.abs((right.vx - left.vx) / (2 * eps) + (down.vy - up.vy) / (2 * eps))).toBeLessThan(1e-4)
     }
   })
-  it('adds local tangential swirl near an active pointer and decays at distance', () => {
+
+  it('adds a tangential pointer swirl that decays with distance', () => {
     const base = sampleVectorField(680, 400, 1280, 800, 1.5)
     const swirled = sampleVectorField(680, 400, 1280, 800, 1.5, { x: 600, y: 400, strength: 1 })
-    // 位于指针正右侧时，旋涡扰动主要产生正向 vy。
     expect(Math.abs(swirled.vx - base.vx)).toBeLessThan(1e-6)
     expect(swirled.vy - base.vy).toBeGreaterThan(0.4)
+
     const farBase = sampleVectorField(20, 20, 1280, 800, 1.5)
     const farSwirled = sampleVectorField(20, 20, 1280, 800, 1.5, { x: 1100, y: 700, strength: 1 })
     expect(Math.hypot(farSwirled.vx - farBase.vx, farSwirled.vy - farBase.vy)).toBeLessThan(1e-6)
   })
-  it('clamps particle count for small and ultra-wide viewports', () => {
+
+  it('clamps particle density across mobile and 4K viewports', () => {
     expect(computeParticleCount(375, 667)).toBe(120)
     expect(computeParticleCount(1920, 1080)).toBeGreaterThanOrEqual(350)
     expect(computeParticleCount(3840, 2160)).toBe(440)
   })
-  it('approximates analytical field via bilinear grid lookup and overlays pointer swirl', () => {
+
+  it('approximates analytical samples through the reusable grid and overlays pointer swirl', () => {
     const width = 1440
     const height = 900
     const time = 3.7
@@ -46,10 +48,10 @@ describe('vectorField', () => {
       grid.sampleInto(x, y, width, height, undefined, out)
       expect(Math.hypot(out.vx - exact.vx, out.vy - exact.vy)).toBeLessThan(0.05)
     }
-    const baseOut = { vx: 0, vy: 0 }
-    grid.sampleInto(680, 400, width, height, undefined, baseOut)
+    const base = { vx: 0, vy: 0 }
+    grid.sampleInto(680, 400, width, height, undefined, base)
     grid.sampleInto(680, 400, width, height, { x: 600, y: 400, strength: 1 }, out)
-    expect(Math.abs(out.vx - baseOut.vx)).toBeLessThan(1e-6)
-    expect(out.vy - baseOut.vy).toBeGreaterThan(0.4)
+    expect(Math.abs(out.vx - base.vx)).toBeLessThan(1e-6)
+    expect(out.vy - base.vy).toBeGreaterThan(0.4)
   })
 })

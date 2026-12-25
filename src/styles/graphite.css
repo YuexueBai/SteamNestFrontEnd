@@ -18,6 +18,8 @@
   --sn-text: #ededed;
   --sn-text-2: #a1a1a6;
   --sn-text-3: #85858b;
+  --sn-line-soft: rgba(237, 237, 237, 0.07);
+  --sn-line-strong: rgba(237, 237, 237, 0.18);
 
   /* 主按钮：纸白，不是彩色 */
   --sn-paper: #ededed;
@@ -29,6 +31,8 @@
   --sn-accent-ink: #1b1009;
   --sn-accent-soft: rgba(226, 96, 60, 0.14);
   --sn-accent-glow: rgba(226, 96, 60, 0.055);
+  --sn-focus-ring: rgba(226, 96, 60, 0.62);
+  --sn-focus-ring-soft: rgba(226, 96, 60, 0.14);
 
   /* 语义色（降饱和，融进石墨） */
   --sn-danger: #e5484d;
@@ -36,6 +40,8 @@
   --sn-danger-soft: rgba(229, 72, 77, 0.14);
   --sn-success: #4cc38a;
   --sn-success-soft: rgba(76, 195, 138, 0.12);
+  --sn-success-ring: rgba(76, 195, 138, 0.62);
+  --sn-success-ring-soft: rgba(76, 195, 138, 0.14);
   --sn-warn: #c9a227;
   --sn-warn-soft: rgba(201, 162, 39, 0.14);
 
@@ -48,11 +54,15 @@
 
   /* 动效：全局样式动画帧率上限 30 FPS（steps 离散化让合成器在帧间隙跳过无变化提交） */
   --sn-motion-fps: 30;
+  /* 刘海/横屏安全区统一来源，所有固定或贴边容器共用。 */
+  --sn-safe-top: env(safe-area-inset-top, 0px);
+  --sn-safe-right: env(safe-area-inset-right, 0px);
+  --sn-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --sn-safe-left: env(safe-area-inset-left, 0px);
   --sn-mobile-header-h: 48px;
   --sn-mobile-provider-h: 44px;
   --sn-mobile-dock-offset: 0px;
   --sn-ease: steps(4, end);
-  --sn-ease-like: steps(9, end);
   --sn-step-fast: steps(4, end); /* ≤ 160ms 过渡与轻提示入场（≤ 28.6 FPS） */
   --sn-step-enter: steps(9, end); /* 300–320ms 弹层/勾选入场（≤ 30.0 FPS） */
   --sn-step-spin: steps(21, end); /* 700ms 加载旋转（30.0 FPS） */

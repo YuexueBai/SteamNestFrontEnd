@@ -29,8 +29,8 @@ vi.mock('@/composables/useIdentityGate', () => ({ useIdentityGate: () => gate })
 
 import { useAccountCenterPageLogic } from './AccountCenterPage'
 
-const future = '2099-01-01T00:00:00.000Z'
-const sessionOf = (token: string) => ({ accessToken: token, username: token, expiresAt: future })
+const FUTURE = '2099-01-01T00:00:00.000Z'
+const sessionOf = (token: string) => ({ accessToken: token, username: token, expiresAt: FUTURE })
 const awardOrder = (id: number): AwardOrder => ({ id, status: 'pending_payment', items: [] } as unknown as AwardOrder)
 const gameOrder = (id: number): GameOrder => ({ id, status: 'pending_payment' } as unknown as GameOrder)
 const flush = async (): Promise<void> => {
@@ -39,32 +39,27 @@ const flush = async (): Promise<void> => {
   for (let i = 0; i < 4; i += 1) await Promise.resolve()
 }
 
-describe('useAccountCenterPageLogic session gating', () => {
+describe('useAccountCenterPageLogic', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     route.query = {}
     gate.handleUnauthorized.mockClear()
     vi.spyOn(awardsApi, 'fetchAwardOrders').mockResolvedValue([])
-    vi.spyOn(awardsApi, 'fetchAwardOrder').mockRejectedValue(new Error('unexpected fetchAwardOrder'))
-    vi.spyOn(awardsApi, 'cancelAwardOrder').mockRejectedValue(new Error('unexpected cancelAwardOrder'))
-    vi.spyOn(awardsApi, 'retryAwardOrder').mockRejectedValue(new Error('unexpected retryAwardOrder'))
     vi.spyOn(ordersApi, 'fetchGameOrders').mockResolvedValue([])
-    vi.spyOn(ordersApi, 'cancelGameOrder').mockRejectedValue(new Error('unexpected cancelGameOrder'))
-    vi.spyOn(ordersApi, 'giftGameOrder').mockRejectedValue(new Error('unexpected giftGameOrder'))
-    vi.spyOn(ordersApi, 'createGameOrder').mockRejectedValue(new Error('unexpected createGameOrder'))
     vi.spyOn(steamApi, 'fetchSteamBinding').mockResolvedValue({ bound: false, steam_account: null })
-    vi.spyOn(steamApi, 'unbindSteamAccount').mockResolvedValue(undefined)
   })
+
   afterEach(() => vi.restoreAllMocks())
 
-  it('会话 validating 期间不发起绑定 / 订单请求，校验后按已验证会话加载', async () => {
+  it('waits for a validated session before fetching binding or order data', async () => {
     const auth = useAuthStore()
     auth.session = sessionOf('tok-a')
     auth.sessionStatus = 'validating'
     auth.restored = false
-    vi.spyOn(awardsApi, 'fetchAwardOrders').mockResolvedValue([awardOrder(1)])
+    vi.mocked(awardsApi.fetchAwardOrders).mockResolvedValue([awardOrder(1)])
     const logic = useAccountCenterPageLogic()
     await flush()
+
     expect(awardsApi.fetchAwardOrders).not.toHaveBeenCalled()
     expect(ordersApi.fetchGameOrders).not.toHaveBeenCalled()
     expect(steamApi.fetchSteamBinding).not.toHaveBeenCalled()
@@ -75,13 +70,13 @@ describe('useAccountCenterPageLogic session gating', () => {
     auth.sessionStatus = 'authenticated'
     auth.restored = true
     await flush()
-    expect(awardsApi.fetchAwardOrders).toHaveBeenCalledWith('tok-a')
     expect(awardsApi.fetchAwardOrders).toHaveBeenCalledTimes(1)
+    expect(awardsApi.fetchAwardOrders).toHaveBeenCalledWith('tok-a')
     expect(steamApi.fetchSteamBinding).not.toHaveBeenCalled()
     expect(logic.awardOrders.value.map((order) => order.id)).toEqual([1])
   })
 
-  it('User A -> User B 切换清空旧订单与解绑弹层，再加载新账号订单', async () => {
+  it('clears old orders and dialogs before loading a switched account', async () => {
     const auth = useAuthStore()
     auth.session = sessionOf('tok-a')
     auth.sessionStatus = 'authenticated'
@@ -89,14 +84,14 @@ describe('useAccountCenterPageLogic session gating', () => {
     auth.sessionEpoch = 1
     const binding = useSteamBindingStore()
     binding.setBound({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z' })
-    vi.spyOn(awardsApi, 'fetchAwardOrders').mockImplementation(async (token: string) =>
+    vi.mocked(awardsApi.fetchAwardOrders).mockImplementation(async (token: string) =>
       token === 'tok-a' ? [awardOrder(1)] : [awardOrder(2)])
     const logic = useAccountCenterPageLogic()
     await flush()
     expect(logic.awardOrders.value.map((order) => order.id)).toEqual([1])
+
     logic.openUnbindDialog()
     expect(logic.isUnbindDialogOpen.value).toBe(true)
-
     auth.session = sessionOf('tok-b')
     auth.sessionStatus = 'validating'
     auth.sessionEpoch = 2
@@ -113,7 +108,7 @@ describe('useAccountCenterPageLogic session gating', () => {
     expect(logic.awardOrders.value.map((order) => order.id)).toEqual([2])
   })
 
-  it('账号中心 targetProfile 复用绑定账号资料投影并回退头像清单', async () => {
+  it('reuses the bound profile projection and avatar fallback', async () => {
     const auth = useAuthStore()
     auth.session = sessionOf('tok-a')
     auth.sessionStatus = 'authenticated'
@@ -131,7 +126,9 @@ describe('useAccountCenterPageLogic session gating', () => {
       avatar_url: 'https://avatars.example/bound.png', profile_public: true,
     })
 
-    useAwardAssetsStore().users = { '76561198000000001': { name: '清单昵称', path: 'users/76561198000000001.jpg' } }
+    useAwardAssetsStore().users = {
+      '76561198000000001': { name: '清单昵称', path: 'users/76561198000000001.jpg' },
+    }
     binding.setBound({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z', personaname: null, avatar_url: null })
     expect(logic.targetProfile.value).toEqual({
       steam_id: '76561198000000001', personaname: '清单昵称',
@@ -139,17 +136,17 @@ describe('useAccountCenterPageLogic session gating', () => {
     })
   })
 
-  it('游戏订单页签只加载游戏订单，不请求奖励订单；未登录时锁定', async () => {
+  it('locks orders while anonymous and fetches only the selected order tab once authenticated', async () => {
     const auth = useAuthStore()
     auth.session = null
     auth.sessionStatus = 'anonymous'
     auth.restored = true
     route.query = { orders: 'game' }
-    vi.spyOn(ordersApi, 'fetchGameOrders').mockResolvedValue([gameOrder(7)])
-    const anonymousLogic = useAccountCenterPageLogic()
+    vi.mocked(ordersApi.fetchGameOrders).mockResolvedValue([gameOrder(7)])
+    const logic = useAccountCenterPageLogic()
     await flush()
-    expect(anonymousLogic.areOrdersLocked.value).toBe(true)
-    expect(anonymousLogic.awardOrdersStatusLine.value).toBe('登录后查看订单')
+    expect(logic.areOrdersLocked.value).toBe(true)
+    expect(logic.awardOrdersStatusLine.value).toBe('登录后查看订单')
     expect(ordersApi.fetchGameOrders).not.toHaveBeenCalled()
     expect(awardsApi.fetchAwardOrders).not.toHaveBeenCalled()
 
@@ -160,6 +157,6 @@ describe('useAccountCenterPageLogic session gating', () => {
     await flush()
     expect(ordersApi.fetchGameOrders).toHaveBeenCalledWith('tok-a')
     expect(awardsApi.fetchAwardOrders).not.toHaveBeenCalled()
-    expect(anonymousLogic.gameOrders.value.map((order) => order.id)).toEqual([7])
+    expect(logic.gameOrders.value.map((order) => order.id)).toEqual([7])
   })
 })

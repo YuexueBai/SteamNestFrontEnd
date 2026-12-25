@@ -1,9 +1,7 @@
 .awards-target-bar { display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:10px; background:var(--sn-step-1, #0f0f10); }
 .awards-target-bar--link { cursor:pointer; transition:background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
-.awards-target-bar--link:hover { background:var(--sn-step-2, #232325); }
 .awards-target-bar__row { display:flex; align-items:center; gap:10px; min-width:0; }
 .awards-target-bar__avatar-link { display:inline-flex; flex:none; border-radius:50%; text-decoration:none; transition:transform 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)), box-shadow 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
-.awards-target-bar__avatar-link:hover { transform:scale(1.06); box-shadow:0 0 0 2px var(--sn-step-4, #333336); }
 .awards-target-bar__avatar-link:active { transform:scale(0.98); }
 .awards-target-bar__avatar-placeholder { display:grid; flex:none; place-items:center; width:34px; height:34px; border-radius:50%; background:var(--sn-step-2, #232325); color:var(--sn-text-2, #a1a1a6); font-size:13px; font-weight:var(--sn-w-medium, 460); overflow:hidden; }
 .awards-target-bar__dot { flex:none; width:7px; height:7px; border-radius:50%; background:var(--sn-text-3, #85858b); }
@@ -15,8 +13,16 @@
 .awards-target-bar__actions { display:flex; flex:none; align-items:center; gap:4px; margin-left:auto; }
 .awards-target-bar__button { height:30px; padding:0 12px; border-radius:7px; font-size:12px; white-space:nowrap; }
 .awards-target-bar__button--quiet { color:var(--sn-text-2, #a1a1a6); }
+@media (max-width:899px) {
+  .awards-target-bar__avatar-link { width:44px; height:44px; margin:-5px; }
+  .awards-target-bar__button { height:44px; padding:0 14px; }
+}
+@media (hover:hover) {
+  .awards-target-bar--link:hover { background:var(--sn-step-2, #232325); }
+  .awards-target-bar__avatar-link:hover:not(:active) { transform:scale(1.06); box-shadow:0 0 0 2px var(--sn-step-4, #333336); }
+}
 @media (prefers-reduced-motion:reduce) {
   .awards-target-bar__avatar-link { transition:none; }
-  .awards-target-bar__avatar-link:hover, .awards-target-bar__avatar-link:active { transform:none; }
+  .awards-target-bar__avatar-link:hover:not(:active), .awards-target-bar__avatar-link:active { transform:none; }
 }
 .awards-target-bar__button:active:not(:disabled) { transform:none; }

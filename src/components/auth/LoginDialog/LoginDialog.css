@@ -3,6 +3,9 @@
 @media (max-width:480px) {
   .login-dialog__shell { width:calc(100vw - 24px); max-height:calc(100vh - 24px); }
 }
+@media (max-width:899px) {
+  .login-dialog__close-button { top:8px; right:8px; width:44px; height:44px; }
+}
 @media (max-width:640px) {
-  .login-dialog__shell { max-height:calc(100dvh - 24px); }
+  .login-dialog__shell { max-height:calc(100dvh - 24px - var(--sn-safe-top, 0px) - var(--sn-safe-bottom, 0px)); }
 }

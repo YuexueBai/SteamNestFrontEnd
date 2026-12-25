@@ -1,7 +1,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 
 import { createAwardOrder, fetchAwardOffer, fetchAwardOrder, fetchAwardShowcase } from '@/api/awards'
-import { ApiError } from '@/api/http'
+import { ApiError, isUnauthorizedError } from '@/api/http'
 import { useBackoffPolling } from '@/framework/useBackoffPolling'
 import { useAwardAssetsStore } from '@/stores/awardAssets'
 import { useAuthStore } from '@/stores/auth'
@@ -287,7 +287,7 @@ export function useCommunityAwards(options: UseCommunityAwardsOptions) {
     if (notify && hadPersonal) setNotice('info', '登录状态已失效')
   }
   function handleUnauthorized(error: unknown): boolean {
-    if (!(error instanceof ApiError) || error.status !== 401) return false
+    if (!isUnauthorizedError(error)) return false
     resetPersonalState(true)
     return true
   }

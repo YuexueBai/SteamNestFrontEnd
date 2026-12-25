@@ -19,9 +19,13 @@
   .app-header { gap:10px; padding:0 12px; }
 }
 @media (max-width:899px) {
-  .app-shell { min-height:100dvh; overflow-x:clip; }
-  .app-header { height:var(--sn-mobile-header-h, 48px); padding:0 12px; justify-content:space-between; background:var(--sn-bg, #141415); box-shadow:inset 0 -1px 0 rgba(237, 237, 237, 0.06); }
+  .app-shell { --sn-mobile-header-h:calc(48px + var(--sn-safe-top, 0px)); min-height:100dvh; overflow-x:clip; }
+  .app-header { height:var(--sn-mobile-header-h, 48px); padding:var(--sn-safe-top, 0px) calc(12px + var(--sn-safe-right, 0px)) 0 calc(12px + var(--sn-safe-left, 0px)); justify-content:space-between; background:var(--sn-bg, #141415); box-shadow:inset 0 -1px 0 rgba(237, 237, 237, 0.06); }
+  .app-brand { padding:13px 4px; margin:-13px -4px; }
   .app-header__account { display:flex; }
+  .app-header__login { height:44px; padding:0 14px; font-size:13px; }
+  .app-header__avatar-link { width:44px; height:44px; }
+  .app-header__account-dot { right:6px; bottom:6px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .app-header__account-skeleton { animation:none; }

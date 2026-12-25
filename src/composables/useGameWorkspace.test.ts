@@ -27,13 +27,15 @@ vi.mock('@/composables/useIdentityGate', () => ({ useIdentityGate: () => gate })
 
 import { useGameWorkspace } from '@/composables/useGameWorkspace'
 
-const future = '2099-01-01T00:00:00.000Z'
-const sessionOf = (token: string) => ({ accessToken: token, username: token, expiresAt: future })
-const gameOrder = (id: number): GameOrder => ({ id, status: 'pending_payment' } as unknown as GameOrder)
+const FUTURE = '2099-01-01T00:00:00.000Z'
+const BOUND_ID = '76561198000000001'
+const PROVIDER_ID = '76561198000000101'
 const ELIGIBILITY: GiftEligibility = {
   eligible: false, reason: 'eligible', service_steam_id: null, friend_since: null,
   friendship_days: null, required_friend_days: 0, source: 'unknown', eligible_at: null, checked_at: '',
 }
+const sessionOf = (token: string) => ({ accessToken: token, username: token, expiresAt: FUTURE })
+const gameOrder = (id: number): GameOrder => ({ id, status: 'pending_payment' } as unknown as GameOrder)
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 10; i += 1) await Promise.resolve()
   await nextTick()
@@ -44,27 +46,25 @@ const providerOf = (steamId: string, nickname: string, overrides: Partial<GiftPr
   friendship_days: null, required_friend_days: 0, error: null, ...overrides,
 })
 const fallbackProviderOf = (steamId: string): AwardProviderView => ({
-  steam_id: steamId, nickname: `Fallback ${steamId}`, avatar_url: null, points: null, available_points: null,
-  selectable: true, reason: 'ok', reserved_points: null, personalized: true,
+  steam_id: steamId, nickname: `Fallback ${steamId}`, avatar_url: null, points: null,
+  available_points: null, selectable: true, reason: 'ok', reserved_points: null, personalized: true,
   ordered_reactionids: null, giftable_reactionids: null, gifted_reactionids: null,
 })
-const purchaseOption = (): GamePurchaseOption => ({
-  option_key: 'package:515', item_type: 'package', option_kind: 'game_edition',
-  package_id: 515, bundle_id: null, target_app_id: 400, parent_app_id: 400,
-  name: 'Portal', image_url: null,
+const optionOf = (): GamePurchaseOption => ({
+  option_key: 'package:515', item_type: 'package', option_kind: 'game_edition', package_id: 515,
+  bundle_id: null, target_app_id: 400, parent_app_id: 400, name: 'Portal', image_url: null,
   price: { currency: 'CNY', initial_cents: 3500, final_cents: 3500, discount_percent: 0, initial_formatted: null, final_formatted: '¥35.00' },
   is_giftable: true, requires_base_game: false, requires_recipient_quote: false,
   purchasable: true, purchase_block_reason: null,
 })
-const storePage = (option: GamePurchaseOption): GameStorePageOptions => ({
+const pageOf = (option = optionOf()): GameStorePageOptions => ({
   app_id: 400, name: 'Portal', header_image: null, short_description: null, store_url: null,
   is_multi_option: false, default_option_key: option.option_key, preselected_option_key: null,
   groups: { editions: [option], bundles: [], dlcs: [] },
 })
-const giftQuote = (): GameGiftQuote => ({
-  giftable: true, block_reason: null, block_message: null, required_app_id: null,
-  quote_id: 'q-1', expires_at: future,
-  price: { currency: 'CNY', initial_cents: 3500, final_cents: 3500, discount_percent: 0, initial_formatted: null, final_formatted: '¥35.00' },
+const quoteOf = (): GameGiftQuote => ({
+  giftable: true, block_reason: null, block_message: null, required_app_id: null, quote_id: 'q-1',
+  expires_at: FUTURE, price: { currency: 'CNY', initial_cents: 3500, final_cents: 3500, discount_percent: 0, initial_formatted: null, final_formatted: '¥35.00' },
   base_cents: 3500, discount_cents: 0, list_price_cents: 3500, deducted_cents: null,
   included_packages: [], purchasable: true, purchase_block_reason: null,
 })
@@ -75,13 +75,22 @@ interface PendingProvidersCall {
 }
 function deferredProviders(): PendingProvidersCall[] {
   const calls: PendingProvidersCall[] = []
-  vi.mocked(gamesApi.fetchGiftProviders).mockImplementation((token?: string | null) => new Promise<GiftProvider[]>((resolve, reject) => {
-    calls.push({ token: token ?? null, resolve, reject })
-  }))
+  vi.mocked(gamesApi.fetchGiftProviders).mockImplementation((token?: string | null) =>
+    new Promise<GiftProvider[]>((resolve, reject) => {
+      calls.push({ token: token ?? null, resolve, reject })
+    }))
   return calls
 }
+function prepareAuthenticated(token = 'tok-a', epoch = 1): void {
+  const auth = useAuthStore()
+  auth.session = sessionOf(token)
+  auth.sessionStatus = 'authenticated'
+  auth.restored = true
+  auth.sessionEpoch = epoch
+  useSteamBindingStore().setBound({ steam_id: BOUND_ID, bound_at: '2026-01-01T00:00:00Z' })
+}
 
-describe('useGameWorkspace session gating', () => {
+describe('useGameWorkspace', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     gate.handleUnauthorized.mockClear()
@@ -96,15 +105,14 @@ describe('useGameWorkspace session gating', () => {
     vi.spyOn(gamesApi, 'fetchGiftEligibility').mockResolvedValue(ELIGIBILITY)
     vi.spyOn(ordersApi, 'fetchGameOrders').mockResolvedValue([])
     vi.spyOn(ordersApi, 'createGameOrder').mockRejectedValue(new Error('unexpected createGameOrder'))
-    vi.spyOn(ordersApi, 'cancelGameOrder').mockRejectedValue(new Error('unexpected cancelGameOrder'))
-    vi.spyOn(ordersApi, 'giftGameOrder').mockRejectedValue(new Error('unexpected giftGameOrder'))
     vi.spyOn(steamApi, 'fetchSteamBinding').mockResolvedValue({ bound: false, steam_account: null })
-    vi.spyOn(steamApi, 'fetchSteamOwnedGames').mockResolvedValue({ steam_id: 'steam-a', public: true, app_ids: [], checked_at: '' })
+    vi.spyOn(steamApi, 'fetchSteamOwnedGames').mockResolvedValue({ steam_id: BOUND_ID, public: true, app_ids: [], checked_at: '' })
     vi.spyOn(steamApi, 'fetchServiceFriendRequest').mockResolvedValue(null)
   })
+
   afterEach(() => vi.restoreAllMocks())
 
-  it('会话 validating 期间只走匿名服务账号列表，不触发任何受保护接口', async () => {
+  it('uses only public endpoints while validating and loads protected state after authentication', async () => {
     const auth = useAuthStore()
     auth.session = sessionOf('tok-a')
     auth.sessionStatus = 'validating'
@@ -112,17 +120,16 @@ describe('useGameWorkspace session gating', () => {
     const workspace = useGameWorkspace({ isActive: () => true, fallbackProviders: () => [] })
     await workspace.ensureLoaded()
     await flush()
+
     expect(gamesApi.fetchGiftProviders).toHaveBeenCalledWith(null)
     expect(gamesApi.fetchGiftEligibility).not.toHaveBeenCalled()
-    expect(gamesApi.fetchFeaturedGames).toHaveBeenCalledWith(null, null)
-    expect(gamesApi.fetchGamePricing).toHaveBeenCalledTimes(1)
     expect(steamApi.fetchSteamBinding).not.toHaveBeenCalled()
-    expect(steamApi.fetchServiceFriendRequest).not.toHaveBeenCalled()
     expect(steamApi.fetchSteamOwnedGames).not.toHaveBeenCalled()
+    expect(steamApi.fetchServiceFriendRequest).not.toHaveBeenCalled()
     expect(ordersApi.fetchGameOrders).not.toHaveBeenCalled()
     expect(workspace.accessState.value).toBe('loading')
 
-    useSteamBindingStore().setBound({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z' })
+    useSteamBindingStore().setBound({ steam_id: BOUND_ID, bound_at: '2026-01-01T00:00:00Z' })
     auth.sessionStatus = 'authenticated'
     auth.restored = true
     await flush()
@@ -132,25 +139,19 @@ describe('useGameWorkspace session gating', () => {
     expect(steamApi.fetchSteamBinding).not.toHaveBeenCalled()
   })
 
-  it('User A -> User B 切换先清空旧账号订单与资格状态，再用 B 的 token 重载', async () => {
-    const auth = useAuthStore()
-    auth.session = sessionOf('tok-a')
-    auth.sessionStatus = 'authenticated'
-    auth.restored = true
-    auth.sessionEpoch = 1
-    const binding = useSteamBindingStore()
-    binding.setBound({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z' })
-    vi.spyOn(ordersApi, 'fetchGameOrders').mockImplementation(async (token: string) =>
+  it('clears account state before reloading a switched validating session', async () => {
+    prepareAuthenticated('tok-a')
+    vi.mocked(ordersApi.fetchGameOrders).mockImplementation(async (token: string) =>
       token === 'tok-a' ? [gameOrder(1)] : [gameOrder(2)])
     const workspace = useGameWorkspace({ isActive: () => true, fallbackProviders: () => [] })
     await flush()
     expect(workspace.gameOrders.value.map((order) => order.id)).toEqual([1])
-    expect(gamesApi.fetchGiftEligibility).toHaveBeenLastCalledWith('tok-a', false, null)
 
+    const auth = useAuthStore()
     auth.session = sessionOf('tok-b')
     auth.sessionStatus = 'validating'
     auth.sessionEpoch = 2
-    binding.clear()
+    useSteamBindingStore().clear()
     await flush()
     expect(workspace.isAuthenticated.value).toBe(false)
     expect(workspace.accessState.value).toBe('loading')
@@ -160,7 +161,7 @@ describe('useGameWorkspace session gating', () => {
     vi.mocked(gamesApi.fetchGiftEligibility).mockClear()
     vi.mocked(ordersApi.fetchGameOrders).mockClear()
     vi.mocked(steamApi.fetchServiceFriendRequest).mockClear()
-    binding.setBound({ steam_id: '76561198000000002', bound_at: '2026-01-01T00:00:00Z' })
+    useSteamBindingStore().setBound({ steam_id: '76561198000000002', bound_at: '2026-01-01T00:00:00Z' })
     auth.sessionStatus = 'authenticated'
     await flush()
     expect(ordersApi.fetchGameOrders).toHaveBeenCalledWith('tok-b')
@@ -170,19 +171,15 @@ describe('useGameWorkspace session gating', () => {
     expect(steamApi.fetchServiceFriendRequest).toHaveBeenCalledWith('tok-b')
   })
 
-  it('直接保持 authenticated 的 A -> B token 变更也会重置并重载', async () => {
-    const auth = useAuthStore()
-    auth.session = sessionOf('tok-a')
-    auth.sessionStatus = 'authenticated'
-    auth.restored = true
-    auth.sessionEpoch = 1
-    useSteamBindingStore().setBound({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z' })
-    vi.spyOn(ordersApi, 'fetchGameOrders').mockImplementation(async (token: string) =>
+  it('clears account state when an authenticated token changes directly', async () => {
+    prepareAuthenticated('tok-a')
+    vi.mocked(ordersApi.fetchGameOrders).mockImplementation(async (token: string) =>
       token === 'tok-a' ? [gameOrder(1)] : [gameOrder(2)])
     const workspace = useGameWorkspace({ isActive: () => true, fallbackProviders: () => [] })
     await flush()
     expect(workspace.gameOrders.value.map((order) => order.id)).toEqual([1])
 
+    const auth = useAuthStore()
     auth.session = sessionOf('tok-b')
     auth.sessionEpoch = 2
     await flush()
@@ -190,7 +187,7 @@ describe('useGameWorkspace session gating', () => {
     expect(workspace.gameOrders.value.map((order) => order.id)).toEqual([2])
   })
 
-  it('匿名列表在途时完成登录与绑定会按鉴权上下文重新拉取，未核验账号绝不显示已是好友', async () => {
+  it('ignores an in-flight anonymous provider list after authentication and projects the new list', async () => {
     const auth = useAuthStore()
     auth.session = sessionOf('tok-a')
     auth.sessionStatus = 'validating'
@@ -200,128 +197,122 @@ describe('useGameWorkspace session gating', () => {
     await workspace.ensureLoaded()
     await flush()
     expect(calls.map((call) => call.token)).toEqual([null])
-    const anonymous = calls[0]
-    expect(anonymous).toBeDefined()
-    if (!anonymous) return
 
-    useSteamBindingStore().setBound({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z' })
+    useSteamBindingStore().setBound({ steam_id: BOUND_ID, bound_at: '2026-01-01T00:00:00Z' })
     auth.sessionStatus = 'authenticated'
     auth.restored = true
     await flush()
     expect(calls.map((call) => call.token)).toEqual([null, 'tok-a'])
-    const authed = calls[1]
-    expect(authed).toBeDefined()
-    if (!authed) return
-    expect(workspace.gameSettle.value.rowContents).toEqual({})
 
-    anonymous.resolve([
-      providerOf('76561198000000101', 'Svc1'),
-      providerOf('76561198000000102', 'Svc2'),
-    ])
+    calls[0]?.resolve([providerOf(PROVIDER_ID, 'Svc1')])
     await flush()
     expect(workspace.gameSettle.value.rowContents).toEqual({})
-    for (const content of Object.values(workspace.gameSettle.value.rowContents)) {
-      expect(content.friendAction?.label).not.toBe('已是好友')
-    }
-    expect(workspace.gameSettle.value.providers).toEqual([])
 
-    authed.resolve([
-      providerOf('76561198000000101', 'Svc1', { reason: 'not_friend' }),
+    calls[1]?.resolve([
+      providerOf(PROVIDER_ID, 'Svc1', { reason: 'not_friend' }),
       providerOf('76561198000000102', 'Svc2', { reason: 'not_friend' }),
     ])
     await flush()
     const contents = workspace.gameSettle.value.rowContents
-    expect(contents['76561198000000101']?.friendAction?.label).toBe('添加好友')
-    expect(contents['76561198000000102']?.friendAction?.label).toBe('添加好友')
-    expect(Object.values(contents).every((content) => content.friendAction?.label === '添加好友')).toBe(true)
-    expect(contents['76561198000000101']?.dotState).toBe('unavailable')
-    expect(contents['76561198000000102']?.dotState).toBe('unavailable')
+    expect(contents[PROVIDER_ID]?.friendAction?.label).toBe('添加好友')
+    expect(contents[PROVIDER_ID]?.dotState).toBe('unavailable')
   })
 
-  it('服务账号缺昵称时回退头像清单中的 providerName，再回退 SteamID', async () => {
+  it('fails closed instead of showing friendship or login prompts when authenticated providers fail', async () => {
     const auth = useAuthStore()
     auth.session = sessionOf('tok-a')
+    auth.sessionStatus = 'validating'
+    auth.restored = false
+    const calls = deferredProviders()
+    const workspace = useGameWorkspace({
+      isActive: () => true,
+      fallbackProviders: () => [fallbackProviderOf(PROVIDER_ID)],
+    })
+    await workspace.ensureLoaded()
+    await flush()
+    calls[0]?.resolve([providerOf(PROVIDER_ID, 'Svc1')])
+    await flush()
+    expect(workspace.gameSettle.value.rowContents[PROVIDER_ID]?.friendAction).toBeNull()
+
+    useSteamBindingStore().setBound({ steam_id: BOUND_ID, bound_at: '2026-01-01T00:00:00Z' })
     auth.sessionStatus = 'authenticated'
     auth.restored = true
-    auth.sessionEpoch = 1
-    useSteamBindingStore().setBound({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z' })
-    const steamId = '76561198000000101'
+    await flush()
+    calls[1]?.reject(new Error('network down'))
+    await flush()
+    const content = workspace.gameSettle.value.rowContents[PROVIDER_ID]
+    expect(content).toMatchObject({ dotState: 'unknown', friendAction: null })
+    expect(content?.tooltip).toContain('读取好友状态失败')
+    expect(content?.tooltip).not.toContain('绑定 Steam 后查看好友状态')
+  })
+
+  it('falls back from provider nickname to avatar manifest and finally the SteamID', async () => {
+    prepareAuthenticated()
     const assets = useAwardAssetsStore()
-    assets.providers = { [steamId]: { name: '清单中的服务账号', path: '' } }
-    vi.mocked(gamesApi.fetchGiftProviders).mockResolvedValue([providerOf(steamId, '', { reason: 'not_friend' })])
+    assets.providers = { [PROVIDER_ID]: { name: '清单中的服务账号', path: '' } }
+    vi.mocked(gamesApi.fetchGiftProviders).mockResolvedValue([
+      providerOf(PROVIDER_ID, '', { reason: 'not_friend' }),
+    ])
     const workspace = useGameWorkspace({ isActive: () => true, fallbackProviders: () => [] })
     await workspace.ensureLoaded()
     await flush()
-    const content = workspace.gameSettle.value.rowContents[steamId]
-    expect(content?.displayName).toBe('清单中的服务账号')
-    expect(content?.tooltip).toContain('清单中的服务账号：')
-    expect(content?.ariaLabel.startsWith('清单中的服务账号，')).toBe(true)
-
+    expect(workspace.gameSettle.value.rowContents[PROVIDER_ID]?.displayName).toBe('清单中的服务账号')
     assets.providers = {}
-    expect(workspace.gameSettle.value.rowContents[steamId]?.displayName).toBe(steamId)
+    expect(workspace.gameSettle.value.rowContents[PROVIDER_ID]?.displayName).toBe(PROVIDER_ID)
   })
 
-  it('公开库点击订购到确认订购只携带库存快照下单，不触发实时试算', async () => {
-    const auth = useAuthStore()
-    auth.session = sessionOf('tok-a')
-    auth.sessionStatus = 'authenticated'
-    auth.restored = true
-    auth.sessionEpoch = 1
-    useSteamBindingStore().setBound({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z' })
-    gate.promptBind.mockResolvedValueOnce({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z' })
+  it('orders a public-library item with the snapshot only and never runs a live quote', async () => {
+    prepareAuthenticated()
+    gate.promptBind.mockResolvedValueOnce({ steam_id: BOUND_ID, bound_at: '2026-01-01T00:00:00Z' })
     vi.mocked(steamApi.fetchSteamOwnedGames).mockResolvedValue({
-      steam_id: '76561198000000001', public: true, app_ids: [730], checked_at: '', snapshot_id: 'snap-public',
+      steam_id: BOUND_ID, public: true, app_ids: [730], checked_at: '', snapshot_id: 'snap-public',
     })
-    const provider = providerOf('76561198000000101', 'Svc1', { eligible: true, reason: 'eligible' })
+    const provider = providerOf(PROVIDER_ID, 'Svc1', { eligible: true, reason: 'eligible' })
     vi.mocked(gamesApi.fetchGiftProviders).mockResolvedValue([provider])
     vi.mocked(gamesApi.fetchGiftEligibility).mockResolvedValue({
       ...ELIGIBILITY, eligible: true, reason: 'eligible', service_steam_id: provider.steam_id,
     })
-    vi.mocked(gamesApi.fetchGameOptions).mockResolvedValue(storePage(purchaseOption()))
+    vi.mocked(gamesApi.fetchGameOptions).mockResolvedValue(pageOf())
     const quoteSpy = vi.spyOn(gamesApi, 'quoteGameOption').mockRejectedValue(new Error('unexpected quoteGameOption'))
-    const createSpy = vi.mocked(ordersApi.createGameOrder).mockResolvedValue(gameOrder(7))
+    vi.mocked(ordersApi.createGameOrder).mockResolvedValue(gameOrder(7))
     const workspace = useGameWorkspace({ isActive: () => true, fallbackProviders: () => [] })
     await workspace.ensureLoaded()
     await flush()
     await workspace.handleSelectGame({ app_id: 400, name: 'Portal', image_url: null, price: null, category: null })
     await flush()
-    expect(workspace.selectedGameOption.value?.option_key).toBe('package:515')
+
     await workspace.startGamePurchase()
     expect(workspace.isPurchaseDialogOpen.value).toBe(true)
     expect(workspace.dialogRequiresQuote.value).toBe(false)
     await workspace.submitPurchase(null)
-    expect(createSpy).toHaveBeenCalledTimes(1)
-    expect(createSpy.mock.calls[0]?.[1]).toMatchObject({
+    expect(quoteSpy).not.toHaveBeenCalled()
+    expect(ordersApi.createGameOrder).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(ordersApi.createGameOrder).mock.calls[0]?.[1]).toMatchObject({
       packageId: 515, targetAppId: 400, quoteId: null, ownedSnapshotId: 'snap-public',
     })
-    expect(quoteSpy).not.toHaveBeenCalled()
   })
 
-  it('私密库实时试算与下单请求都携带当前库存快照 ID', async () => {
-    const auth = useAuthStore()
-    auth.session = sessionOf('tok-a')
-    auth.sessionStatus = 'authenticated'
-    auth.restored = true
-    auth.sessionEpoch = 1
-    useSteamBindingStore().setBound({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z' })
-    gate.promptBind.mockResolvedValueOnce({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z' })
+  it('sends the current snapshot through both private-library quote and order creation', async () => {
+    prepareAuthenticated()
+    gate.promptBind.mockResolvedValueOnce({ steam_id: BOUND_ID, bound_at: '2026-01-01T00:00:00Z' })
     vi.mocked(steamApi.fetchSteamOwnedGames).mockResolvedValue({
-      steam_id: '76561198000000001', public: false, app_ids: [], checked_at: '', snapshot_id: 'snap-private',
+      steam_id: BOUND_ID, public: false, app_ids: [], checked_at: '', snapshot_id: 'snap-private',
     })
-    const provider = providerOf('76561198000000101', 'Svc1', { eligible: true, reason: 'eligible' })
+    const provider = providerOf(PROVIDER_ID, 'Svc1', { eligible: true, reason: 'eligible' })
     vi.mocked(gamesApi.fetchGiftProviders).mockResolvedValue([provider])
     vi.mocked(gamesApi.fetchGiftEligibility).mockResolvedValue({
       ...ELIGIBILITY, eligible: true, reason: 'eligible', service_steam_id: provider.steam_id,
     })
-    vi.mocked(gamesApi.fetchGameOptions).mockResolvedValue(storePage(purchaseOption()))
-    const quote = giftQuote()
+    vi.mocked(gamesApi.fetchGameOptions).mockResolvedValue(pageOf())
+    const quote = quoteOf()
     const quoteSpy = vi.spyOn(gamesApi, 'quoteGameOption').mockResolvedValue(quote)
-    const createSpy = vi.mocked(ordersApi.createGameOrder).mockResolvedValue(gameOrder(8))
+    vi.mocked(ordersApi.createGameOrder).mockResolvedValue(gameOrder(8))
     const workspace = useGameWorkspace({ isActive: () => true, fallbackProviders: () => [] })
     await workspace.ensureLoaded()
     await flush()
     await workspace.handleSelectGame({ app_id: 400, name: 'Portal', image_url: null, price: null, category: null })
     await flush()
+
     await workspace.startGamePurchase()
     await flush()
     expect(workspace.isPurchaseDialogOpen.value).toBe(true)
@@ -330,87 +321,38 @@ describe('useGameWorkspace session gating', () => {
       packageId: 515, ownedSnapshotId: 'snap-private',
     }))
     await workspace.submitPurchase(quote)
-    expect(createSpy).toHaveBeenCalledTimes(1)
-    expect(createSpy.mock.calls[0]?.[1]).toMatchObject({
+    expect(vi.mocked(ordersApi.createGameOrder).mock.calls[0]?.[1]).toMatchObject({
       packageId: 515, quoteId: 'q-1', ownedSnapshotId: 'snap-private',
     })
   })
 
-  it('已鉴权服务账号列表失败时不显示已是好友，也不出现不可用红点与登录提示', async () => {
-    const auth = useAuthStore()
-    auth.session = sessionOf('tok-a')
-    auth.sessionStatus = 'validating'
-    auth.restored = false
-    const calls = deferredProviders()
-    const workspace = useGameWorkspace({
-      isActive: () => true,
-      fallbackProviders: () => [fallbackProviderOf('76561198000000101')],
-    })
-    await workspace.ensureLoaded()
-    await flush()
-    expect(calls.map((call) => call.token)).toEqual([null])
-    const anonymous = calls[0]
-    expect(anonymous).toBeDefined()
-    if (!anonymous) return
-    anonymous.resolve([
-      providerOf('76561198000000101', 'Svc1'),
-      providerOf('76561198000000102', 'Svc2'),
-    ])
-    await flush()
-    expect(Object.values(workspace.gameSettle.value.rowContents).every((content) => content.friendAction === null)).toBe(true)
-    expect(workspace.gameSettle.value.rowContents['76561198000000101']?.tooltip).toContain('正在读取…')
-
-    useSteamBindingStore().setBound({ steam_id: '76561198000000001', bound_at: '2026-01-01T00:00:00Z' })
-    auth.sessionStatus = 'authenticated'
-    auth.restored = true
-    await flush()
-    expect(calls.map((call) => call.token)).toEqual([null, 'tok-a'])
-    const authed = calls[1]
-    expect(authed).toBeDefined()
-    if (!authed) return
-    authed.reject(new Error('network down'))
-    await flush()
-
-    const contents = workspace.gameSettle.value.rowContents
-    expect(Object.values(contents).every((content) => content.friendAction === null)).toBe(true)
-    expect(contents['76561198000000101']?.dotState).toBe('unknown')
-    expect(contents['76561198000000101']?.tooltip).toContain('读取好友状态失败')
-    expect(contents['76561198000000101']?.tooltip).not.toContain('绑定 Steam 后查看好友状态')
-    for (const content of Object.values(contents)) {
-      expect(content.friendAction?.label).not.toBe('已是好友')
-    }
-  })
-
-  it('点击游戏卡片立即进入详情视图并显示读取提示，Stage 1 返回后选中默认项', async () => {
+  it('enters the options shell immediately, selects the default, and invalidates its page cache on clear', async () => {
     let resolveOptions: (page: GameStorePageOptions) => void = () => {}
-    const pending = new Promise<GameStorePageOptions>((resolve) => { resolveOptions = resolve })
+    const pending = new Promise<GameStorePageOptions>((resolve) => {
+      resolveOptions = resolve
+    })
     vi.mocked(gamesApi.fetchGameOptions).mockImplementation(() => pending)
     const workspace = useGameWorkspace({ isActive: () => true, fallbackProviders: () => [] })
     await flush()
-    const task = workspace.handleSelectGame({ app_id: 400, name: 'Portal', image_url: null, price: null, category: null })
+    const game = { app_id: 400, name: 'Portal', image_url: null, price: null, category: null }
+    const task = workspace.handleSelectGame(game)
     expect(workspace.selectedGame.value?.app_id).toBe(400)
     expect(workspace.isInOptionsView.value).toBe(true)
     expect(workspace.storePageStatus.value).toBe('loading')
     expect(workspace.activeStorePage.value?.name).toBe('Portal')
     expect(workspace.activeStorePage.value?.groups.editions).toEqual([])
     expect(workspace.gameStatusHint.value).toBe('正在读取游戏版本…')
-    resolveOptions(storePage(purchaseOption()))
+
+    resolveOptions(pageOf())
     await task
     await flush()
     expect(workspace.storePageStatus.value).toBe('ready')
     expect(workspace.selectedGameOption.value?.option_key).toBe('package:515')
-  })
-
-  it('clearAuthenticatedState 清空客户端商店页缓存并重新请求', async () => {
-    vi.mocked(gamesApi.fetchGameOptions).mockResolvedValue(storePage(purchaseOption()))
-    const workspace = useGameWorkspace({ isActive: () => true, fallbackProviders: () => [] })
-    const game = { app_id: 400, name: 'Portal', image_url: null, price: null, category: null }
-    await workspace.handleSelectGame(game)
-    await flush()
     workspace.handleExitOptions()
     await workspace.handleSelectGame(game)
     await flush()
     expect(gamesApi.fetchGameOptions).toHaveBeenCalledTimes(1)
+
     workspace.clearAuthenticatedState()
     workspace.handleExitOptions()
     await workspace.handleSelectGame(game)

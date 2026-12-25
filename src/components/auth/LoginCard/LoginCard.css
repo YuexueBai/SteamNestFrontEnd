@@ -16,7 +16,6 @@
 .login-card__back-button:disabled { opacity:0.45; }
 .login-card__tabs { display:flex; flex:none; gap:4px; padding:4px; border-radius:10px; background:var(--sn-step-1, #0f0f10); margin-bottom:24px; }
 .login-card__tab { position:relative; flex:1; height:36px; padding:0; border:0; border-radius:var(--sn-r-tab, 7px); background:none; color:var(--sn-text-3, #85858b); font:inherit; font-size:13.5px; font-weight:var(--sn-w-medium, 460); cursor:pointer; transition:background-color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)), color 150ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
-.login-card__tab:hover:not(:disabled) { color:var(--sn-text-2, #a1a1a6); }
 .login-card__tab--active { color:var(--sn-text, #ededed); background:var(--sn-step-2, #232325); }
 .login-card__tab--active::after { content:""; position:absolute; left:50%; bottom:5px; width:16px; height:2px; border-radius:1px; /* 单状态选中统一用 success 绿，对齐荣誉卡勾选。 */ background:var(--sn-success, #4cc38a); transform:translateX(-50%); }
 .login-card__tab:disabled { cursor:default; }
@@ -34,12 +33,10 @@
 .login-card__code-input { flex:1; min-width:0; letter-spacing:0.14em; }
 .login-card__code-input::placeholder { letter-spacing:normal; }
 .login-card__code-button { flex:none; min-width:112px; height:44px; padding:0 14px; border-radius:var(--sn-r-ctl, 8px); font-size:13px; }
-.login-card__code-button:hover:not(:disabled) { background:var(--sn-step-3, #2a2a2d); }
 .login-card__code-button:disabled { background:var(--sn-step-1, #0f0f10); color:var(--sn-text-3, #85858b); cursor:default; }
 .login-card__verify-hint { margin:0; align-self:start; font-size:12px; line-height:1.55; font-weight:var(--sn-w-body, 380); color:var(--sn-text-3, #85858b); overflow-wrap:anywhere; }
 .login-card__remember { display:flex; align-self:start; align-items:center; gap:9px; margin:0; font-size:12.5px; font-weight:var(--sn-w-body, 380); color:var(--sn-text-2, #a1a1a6); cursor:pointer; user-select:none; }
 .login-card__remember input { appearance:none; -webkit-appearance:none; flex:none; width:16px; height:16px; margin:0; border:0; border-radius:var(--sn-r-check, 4px); background:var(--sn-step-3, #2a2a2d); cursor:pointer; transition:background-color 160ms var(--sn-ease, cubic-bezier(0.2, 0.7, 0.2, 1)); }
-.login-card__remember input:hover:not(:disabled) { background:var(--sn-step-4, #333336); }
 .login-card__remember input:checked { background:var(--sn-success, #4cc38a); }
 .login-card__remember input:checked::after { animation:sn-tick-pop 300ms var(--sn-step-enter, steps(9, end)) both; }
 .login-card__remember input:disabled { cursor:default; }
@@ -67,14 +64,27 @@
 @media (max-width:480px) {
   .login-card { --sn-auth-field-row:69px; --sn-auth-submit-row:50px; padding:24px; }
   .login-card--embedded { --sn-auth-field-row:67px; --sn-auth-submit-row:50px; padding:0; }
-  .login-card__tab { height:40px; }
   .login-card__step-header { min-height:48px; }
   .login-card__input, .login-card--embedded .login-card__input, .login-card--embedded :deep(.password-field__input) { height:46px; font-size:14px; }
   .login-card__code-button, .login-card--embedded .login-card__code-button { height:46px; min-width:104px; padding:0 12px; font-size:13px; }
   .login-card__submit, .login-card--embedded .login-card__submit { height:50px; font-size:15px; }
 }
-@media (max-width:640px) {
+@media (max-width:899px) {
+  .login-card__back-button { top:8px; left:8px; width:44px; height:44px; }
+  .login-card__tab { height:44px; }
+  .login-card__remember { min-height:44px; }
   .login-card__input, .login-card--embedded .login-card__input, .login-card :deep(.password-field__input), .login-card--embedded :deep(.password-field__input) { font-size:16px; }
+}
+@media (max-width:640px) {
+  .login-card { min-height:0; }
+  .login-card__form, .login-card--embedded .login-card__form { display:flex; flex-direction:column; gap:16px; }
+  .login-card__alert { display:none; }
+  .login-card__alert--error, .login-card__alert--success { display:flex; min-height:44px; }
+}
+@media (hover:hover) {
+  .login-card__tab:hover:not(:disabled) { color:var(--sn-text-2, #a1a1a6); }
+  .login-card__code-button:hover:not(:disabled) { background:var(--sn-step-3, #2a2a2d); }
+  .login-card__remember input:hover:not(:disabled) { background:var(--sn-step-4, #333336); }
 }
 @media (prefers-reduced-motion:reduce) {
   .login-card, .login-card__remember input:checked::after, .login-card__spinner { animation:none; }

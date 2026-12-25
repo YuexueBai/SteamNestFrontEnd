@@ -2,8 +2,7 @@ import { computed, onMounted } from 'vue'
 
 import { useAwardAssetsStore } from '@/stores/awardAssets'
 import type { AwardProviderView } from '@/types/awards'
-import { providerAvatarUrl } from '@/utils/awards'
-import { AVATAR_BASE } from '@/utils/avatars'
+import { providerAvatarImages } from '@/utils/awards'
 
 import type { ProviderRowContent } from './ProviderRowContent'
 
@@ -29,11 +28,7 @@ export function useAwardProviderRowLogic(
   const awardAssetsStore = useAwardAssetsStore()
   onMounted(() => void awardAssetsStore.ensureLoaded())
   const displayName = computed(() => props.content.displayName)
-  const localAvatarUrl = computed(() => providerAvatarUrl(props.provider.steam_id, null, awardAssetsStore.providers))
-  const apiAvatarUrl = computed(() => props.provider.avatar_url ?? '')
-  const isApiAvatarLocal = computed(() => Boolean(apiAvatarUrl.value) && apiAvatarUrl.value.startsWith(`${AVATAR_BASE}/`))
-  const avatarSources = computed(() => isApiAvatarLocal.value ? [apiAvatarUrl.value, localAvatarUrl.value] : [localAvatarUrl.value, apiAvatarUrl.value])
-  const isAvatarReady = computed(() => isApiAvatarLocal.value || awardAssetsStore.avatarsLoaded)
+  const avatar = computed(() => providerAvatarImages(props.provider, awardAssetsStore.providers, awardAssetsStore.avatarsLoaded))
   const friendAction = computed(() => props.content.friendAction)
   const dotState = computed(() => props.content.dotState)
   const dotStatusAnnouncement = computed(() => props.content.dotAnnouncement)
@@ -65,7 +60,7 @@ export function useAwardProviderRowLogic(
     else if (friendAction.value?.kind === 'copy-code') emit('copy-friend-code', props.provider.steam_id)
   }
   return {
-    displayName, avatarSources, isAvatarReady, dotState, dotStatusAnnouncement,
+    displayName, avatarSources: computed(() => avatar.value.sources), isAvatarReady: computed(() => avatar.value.ready), dotState, dotStatusAnnouncement,
     showPointsCoin: computed(() => props.content.showCoin),
     pointsText: computed(() => props.content.metricText),
     tooltipText: computed(() => props.content.tooltip),

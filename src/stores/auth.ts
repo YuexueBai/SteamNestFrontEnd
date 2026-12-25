@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import { login as loginRequest, logout as logoutRequest, me as meRequest, register as registerRequest } from '@/api/auth'
-import { ApiError } from '@/api/http'
+import { ApiError, isUnauthorizedError } from '@/api/http'
 import { useSteamBindingStore } from '@/stores/steamBinding'
 import type { AuthSession } from '@/types/auth'
 import type { SteamAccount } from '@/types/steam'
@@ -142,7 +142,7 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (error) {
       if (myEpoch !== epoch) return
       if (session.value?.accessToken !== target.accessToken) return
-      if (error instanceof ApiError && error.status === 401) {
+      if (isUnauthorizedError(error)) {
         clearStoredSession()
         session.value = null
         sessionStatus.value = 'anonymous'
@@ -221,7 +221,7 @@ export const useAuthStore = defineStore('auth', () => {
       restored.value = true
       return merged
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
+      if (isUnauthorizedError(error)) {
         if (session.value?.accessToken === next.accessToken) handleUnauthorizedSession(next.accessToken)
         throw error
       }

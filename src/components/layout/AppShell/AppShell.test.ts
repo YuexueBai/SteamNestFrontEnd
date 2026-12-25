@@ -17,43 +17,41 @@ import { useSteamBindingStore } from '@/stores/steamBinding'
 
 import { useAppShellLogic } from './AppShell'
 
-const future = '2099-01-01T00:00:00.000Z'
 const STEAM_ID = '76561198000000001'
+const FUTURE = '2099-01-01T00:00:00.000Z'
 
-describe('useAppShellLogic profile projection', () => {
+describe('useAppShellLogic', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
-  it('manifest 条目只有名称没有路径时仍视为不完整并补拉清单', () => {
+  it('refetches an avatar manifest only when the bound entry lacks a name or path', () => {
     const assets = useAwardAssetsStore()
-    assets.users = { [STEAM_ID]: { name: '只有名称', path: '' } }
     const refresh = vi.spyOn(assets, 'refreshAvatars').mockResolvedValue()
     useSteamBindingStore().setBound({ steam_id: STEAM_ID, bound_at: '2026-01-01T00:00:00Z' })
 
+    assets.users = { [STEAM_ID]: { name: '只有名称', path: '' } }
+    useAppShellLogic()
+    expect(refresh).toHaveBeenCalledTimes(1)
+
+    assets.users = { [STEAM_ID]: { name: '完整昵称', path: `users/${STEAM_ID}.jpg` } }
     useAppShellLogic()
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
-  it('manifest 条目同时具备名称与路径时不重复补拉', () => {
-    const assets = useAwardAssetsStore()
-    assets.users = { [STEAM_ID]: { name: '完整昵称', path: `users/${STEAM_ID}.jpg` } }
-    const refresh = vi.spyOn(assets, 'refreshAvatars').mockResolvedValue()
-    useSteamBindingStore().setBound({ steam_id: STEAM_ID, bound_at: '2026-01-01T00:00:00Z' })
-
-    useAppShellLogic()
-    expect(refresh).not.toHaveBeenCalled()
-  })
-
-  it('顶栏账号优先展示绑定接口返回的昵称与头像，再用清单回退', () => {
+  it('projects the top-bar profile from binding fields before the manifest', () => {
     const auth = useAuthStore()
-    auth.session = { accessToken: 'tok', username: 'alice', expiresAt: future }
+    auth.session = { accessToken: 'tok', username: 'alice', expiresAt: FUTURE }
     auth.sessionStatus = 'authenticated'
+    auth.restored = true
     const assets = useAwardAssetsStore()
     assets.users = { [STEAM_ID]: { name: '清单昵称', path: `users/${STEAM_ID}.jpg` } }
     const binding = useSteamBindingStore()
     binding.setBound({
-      steam_id: STEAM_ID, bound_at: '2026-01-01T00:00:00Z',
-      personaname: '后端昵称', avatar_url: 'https://avatars.example/backend.png',
+      steam_id: STEAM_ID,
+      bound_at: '2026-01-01T00:00:00Z',
+      personaname: '后端昵称',
+      avatar_url: 'https://avatars.example/backend.png',
     })
+
     const logic = useAppShellLogic()
     expect(logic.mobileAccountAvatarSrc.value).toBe('https://avatars.example/backend.png')
     expect(logic.mobileAccountName.value).toBe('后端昵称')

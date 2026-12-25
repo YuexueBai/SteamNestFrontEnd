@@ -37,9 +37,12 @@
   .game-purchase-dialog__panel { padding:20px; }
   .game-purchase-dialog__actions .game-purchase-dialog__button { flex:1; }
 }
-@media (max-width:640px) {
-  .game-purchase-dialog__panel { width:100vw; max-height:88dvh; border-radius:16px 16px 0 0; padding-bottom:calc(20px + env(safe-area-inset-bottom)); }
+@media (max-width:899px) {
+  .game-purchase-dialog__close { width:44px; height:44px; }
   .game-purchase-dialog__button { height:44px; }
+}
+@media (max-width:640px) {
+  .game-purchase-dialog__panel { width:100vw; max-height:88dvh; border-radius:16px 16px 0 0; padding-bottom:calc(20px + var(--sn-safe-bottom, 0px)); }
 }
 @media (prefers-reduced-motion:reduce) {
   .game-purchase-dialog__close, .game-purchase-dialog__button { transition:none; }

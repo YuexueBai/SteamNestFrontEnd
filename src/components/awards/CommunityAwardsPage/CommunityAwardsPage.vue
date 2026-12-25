@@ -1,13 +1,13 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
+
+import { BaseDialog, SmartImage } from '@/framework'
 
 import AwardConfirmDialog from '../AwardConfirmDialog/AwardConfirmDialog.vue'
 import AwardsSelectionPanel from '../AwardsSelectionPanel/AwardsSelectionPanel.vue'
 import AwardsSettlePanel from '../AwardsSettlePanel/AwardsSettlePanel.vue'
 import AwardsTargetBar from '../AwardsTargetBar/AwardsTargetBar.vue'
-import MobileCheckoutDock from '../MobileCheckoutDock/MobileCheckoutDock.vue'
-import MobileProviderBar from '../MobileProviderBar/MobileProviderBar.vue'
-import MobileProviderSheet from '../MobileProviderSheet/MobileProviderSheet.vue'
+import pointsCoinUrl from '../points-coin.svg'
 
 import type { CommunityAwardsPageEmit, CommunityAwardsPageProps } from './CommunityAwardsPage'
 import { useCommunityAwardsPageLogic } from './CommunityAwardsPage'
@@ -34,9 +34,11 @@ const {
   shopQuery, shopItems, shopStatus, shopError, shouldShowShopPending, shouldShowShopClosed, retryShop,
   handleSelectGame, handleExitOptions, handleSelectOption, handleRetryQuote, retryStorePage, retryHydration,
   handleShowFeaturedGames, handleShopSearch, handleRecheckFeatures, handleClosePurchaseDialog, handlePurchaseSubmit,
-  isMobileLayout, isProviderSheetOpen, selectedProvider, selectedProviderContent, isMobileDockVisible,
-  mobileDockSummaryText, mobileDockStatusHint, handleDisabledBuyTap, awardToggleAllLabel,
-  isAwardToggleAllDisabled, handleAwardToggleAll, openProviderSheet, closeProviderSheet,
+  isMobileLayout, isProviderSheetOpen, selectedProviderContent, isMobileDockVisible,
+  mobileProviderLoading, mobileProviderEmpty, mobileProviderName, mobileProviderAvatar, mobileFriendAction,
+  mobileProviderAriaLabel, mobileDockHeadline, showMobileDockDiscount, mobileDockSecondary,
+  handleMobileProviderSelect, handleMobileBuyClick, awardToggleAllLabel, isAwardToggleAllDisabled,
+  handleAwardToggleAll, openProviderSheet, closeProviderSheet,
 } = useCommunityAwardsPageLogic(props, emit)
 defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
 </script>
@@ -73,8 +75,37 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
           </div>
           <div v-else class="community-awards-page__workbench">
             <div v-if="isMobileLayout" class="community-awards-page__provider-sticky">
-              <MobileProviderBar :provider="selectedProvider" :content="selectedProviderContent" :provider-count="settle.providers.length" :loading="isSettleLoading" :is-games-tab="isGamesTab"
-                @open-sheet="openProviderSheet" />
+              <div v-if="mobileProviderLoading" class="mobile-provider-bar mobile-provider-bar--skeleton" aria-hidden="true">
+                <span class="mobile-provider-bar__skeleton-avatar" />
+                <span class="mobile-provider-bar__skeleton-line" />
+                <span class="mobile-provider-bar__skeleton-line mobile-provider-bar__skeleton-line--short" />
+              </div>
+              <button v-else class="mobile-provider-bar sn-focus" type="button" :disabled="mobileProviderEmpty" :aria-label="mobileProviderAriaLabel" :title="selectedProviderContent?.tooltip" @click="openProviderSheet">
+                <template v-if="!mobileProviderEmpty">
+                  <span class="mobile-provider-bar__avatar" aria-hidden="true">
+                    <span class="mobile-provider-bar__avatar-image">
+                      <SmartImage :sources="mobileProviderAvatar.sources" :fallback-text="mobileProviderName" :ready="mobileProviderAvatar.ready" />
+                    </span>
+                    <span class="mobile-provider-bar__dot" :class="[`mobile-provider-bar__dot--${selectedProviderContent?.dotState ?? 'unknown'}`, { 'mobile-provider-bar__dot--pending': selectedProviderContent?.dotState === 'pending' }]" />
+                  </span>
+                  <span class="mobile-provider-bar__identity">
+                    <span class="mobile-provider-bar__name">{{ mobileProviderName }}</span>
+                    <span class="mobile-provider-bar__metric">
+                      <img v-if="selectedProviderContent?.showCoin" class="mobile-provider-bar__coin" :src="pointsCoinUrl" width="12" height="12" alt="" aria-hidden="true" />
+                      <span class="mobile-provider-bar__metric-text">{{ selectedProviderContent?.metricText }}</span>
+                    </span>
+                  </span>
+                  <span v-if="mobileFriendAction" class="mobile-provider-bar__friend-pill" :class="`mobile-provider-bar__friend-pill--${mobileFriendAction.tone ?? 'muted'}`" :title="mobileFriendAction.tooltip">{{ mobileFriendAction.label }}</span>
+                  <span class="mobile-provider-bar__switch">
+                    <span>切换</span>
+                    <span v-if="settle.providers.length > 1" class="mobile-provider-bar__count">{{ settle.providers.length }}</span>
+                    <svg class="mobile-provider-bar__chevron" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m2 3.5 3 3 3-3" />
+                    </svg>
+                  </span>
+                </template>
+                <span v-else class="mobile-provider-bar__empty">暂无可用服务账号</span>
+              </button>
             </div>
             <AwardsSelectionPanel v-if="!isGamesTab" :awards="catalog" :selected-ids="selected" :award-states="awardStates" :addable-count="addableCount" :loading="isSelectionLoading" :hide-toolbar="isMobileLayout" @toggle="toggleAward"
               @select-all="selectAll" @clear="clearSelection" />
@@ -106,12 +137,49 @@ defineExpose({ refreshOffer, resumeAfterAuth, cancelPendingCheckout })
               </template>
             </AwardsSettlePanel>
             <template v-else>
-              <MobileProviderSheet :open="isProviderSheetOpen" :providers="settle.providers" :provider-id="settle.providerId" :row-contents="settle.rowContents" :loading="isSettleLoading"
-                @close="closeProviderSheet" @select-provider="handleSelectSettleProvider" @add-friend="handleAddProviderFriend" @copy-friend-code="handleCopyProviderFriendCode" />
-              <MobileCheckoutDock v-if="isMobileDockVisible" :mode="accessState" :loading="isSettleLoading" :binding-error="bindingError" :is-games-tab="isGamesTab"
-                :price-text="isGamesTab ? selectedGamePayableText : payablePriceText" :discount-label="gameDiscountRateLabel || undefined" :summary-text="mobileDockSummaryText"
-                :status-hint="mobileDockStatusHint" :price-aria-label="priceAriaLabel" :buy-label="buyButtonLabel" :buy-tooltip="buyButtonTooltip" :buy-disabled="isBuyButtonDisabled"
-                :buy-busy="isBuyButtonBusy" @login="handleRequireAuth" @bind="handleBindSteam" @retry="handleRetryBinding" @buy="handleBuyClick" @disabled-buy-tap="handleDisabledBuyTap" />
+              <BaseDialog dialog-class="sn-sheet-dialog" :open="isProviderSheetOpen" aria-label="选择服务账号" @close="closeProviderSheet">
+                <div class="mobile-provider-sheet">
+                  <span class="mobile-provider-sheet__handle" aria-hidden="true" />
+                  <header class="mobile-provider-sheet__header">
+                    <div class="mobile-provider-sheet__title-group">
+                      <h2 class="mobile-provider-sheet__title">服务账号</h2>
+                      <span class="mobile-provider-sheet__count">{{ settle.providers.length }}</span>
+                    </div>
+                    <button class="mobile-provider-sheet__close sn-icon-btn sn-focus sn-focus--3" type="button" aria-label="关闭" title="关闭" @click="closeProviderSheet">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+                      </svg>
+                    </button>
+                  </header>
+                  <div class="mobile-provider-sheet__body">
+                    <AwardsSettlePanel :providers="settle.providers" :provider-id="settle.providerId" :row-contents="settle.rowContents" :loading="isSettleLoading"
+                      @select-provider="handleMobileProviderSelect" @add-friend="handleAddProviderFriend" @copy-friend-code="handleCopyProviderFriendCode" />
+                  </div>
+                </div>
+              </BaseDialog>
+              <aside v-if="isMobileDockVisible" class="mobile-checkout-dock" aria-label="结算">
+                <div class="mobile-checkout-dock__info">
+                  <div class="mobile-checkout-dock__main">
+                    <span class="mobile-checkout-dock__headline" :class="{ 'mobile-checkout-dock__headline--title': accessState === 'anonymous' || accessState === 'error' }"
+                      :aria-label="accessState === 'anonymous' || accessState === 'error' ? undefined : priceAriaLabel">{{ mobileDockHeadline }}</span>
+                    <span v-if="showMobileDockDiscount" class="mobile-checkout-dock__discount">{{ gameDiscountRateLabel }}</span>
+                  </div>
+                  <span v-if="mobileDockSecondary" class="mobile-checkout-dock__hint" :title="mobileDockSecondary">{{ mobileDockSecondary }}</span>
+                </div>
+                <div class="mobile-checkout-dock__actions">
+                  <button v-if="isSettleLoading || accessState === 'loading'" class="mobile-checkout-dock__button mobile-checkout-dock__button--skeleton" type="button" disabled aria-busy="true" aria-label="加载中">
+                    <span class="mobile-checkout-dock__skeleton" aria-hidden="true" />
+                  </button>
+                  <button v-else-if="accessState === 'anonymous'" class="mobile-checkout-dock__button sn-btn sn-btn--paper sn-focus sn-focus--3" type="button" @click="handleRequireAuth">登录</button>
+                  <template v-else-if="accessState === 'unbound'">
+                    <button v-if="bindingError" class="mobile-checkout-dock__button mobile-checkout-dock__button--quiet sn-btn sn-btn--secondary sn-focus sn-focus--3" type="button" @click="handleRetryBinding">重试</button>
+                    <button class="mobile-checkout-dock__button sn-btn sn-btn--paper sn-focus sn-focus--3" type="button" @click="handleBindSteam">绑定 Steam</button>
+                  </template>
+                  <button v-else-if="accessState === 'error'" class="mobile-checkout-dock__button mobile-checkout-dock__button--quiet sn-btn sn-btn--secondary sn-focus sn-focus--3" type="button" @click="handleRetryBinding">重试</button>
+                  <button v-else class="mobile-checkout-dock__button mobile-checkout-dock__button--buy sn-btn sn-focus sn-focus--3" type="button" :aria-disabled="isBuyButtonDisabled || undefined"
+                    :aria-busy="isBuyButtonBusy || undefined" :title="buyButtonTooltip" @click="handleMobileBuyClick">{{ buyButtonLabel }}</button>
+                </div>
+              </aside>
             </template>
           </div>
         </template>

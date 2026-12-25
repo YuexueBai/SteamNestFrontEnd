@@ -19,6 +19,10 @@ export class ApiError extends Error {
     this.params = apiErrorParams(payload)
   }
 }
+/** 判断未知异常是否为 401 未鉴权 ApiError。 */
+export function isUnauthorizedError(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status === 401
+}
 function readDetail(payload: unknown): unknown {
   return payload && typeof payload === 'object' && 'detail' in payload
     ? (payload as { detail?: unknown }).detail
